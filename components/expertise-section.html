@@ -1,0 +1,1477 @@
+<!--
+================================================================================
+COMPONENT METADATA & CONFIGURATION (YAML Format)
+================================================================================
+name: Expertise Section
+description: Display showing UI/UX design, Development, and Branding skills with detailed lists and a call-to-action block.
+category: Services
+version: 1.0.0
+
+variables:
+  - id: section_id
+    label: Section ID
+    type: text
+    default: "Services"
+  - id: section_class
+    label: Section Class
+    type: text
+    default: ""
+  - id: expertise_number
+    label: Number Prefix
+    type: text
+    default: "04.."
+  - id: heading_prefix
+    label: Heading Prefix
+    type: text
+    default: "Whether you’re a"
+  - id: highlight1_text
+    label: Highlight 1 Text
+    type: text
+    default: "startup"
+  - id: heading_mid
+    label: Heading Middle Text
+    type: text
+    default: "or"
+  - id: highlight2_text
+    label: Highlight 2 Text
+    type: text
+    default: "industry star"
+  - id: heading_mid2
+    label: Heading Middle Text 2
+    type: text
+    default: ", now we’re here to promote"
+  - id: highlight3_text
+    label: Highlight 3 Text (Underlined)
+    type: text
+    default: "your brand by AI-Driven design and development."
+  - id: sub_title
+    label: Subtitle
+    type: text
+    default: "Approach, expertise and values"
+  - id: card1_title
+    label: Card 1 Title
+    type: text
+    default: "UI/UX Design"
+  - id: card1_description
+    label: Card 1 Description
+    type: textarea
+    default: "We design intuitive, responsive, and conversion-focused digital experiences that put users first — from wireframes to polished interfaces."
+  - id: card1_image
+    label: Card 1 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38392274fd9935823338b_Services%201.jpg"
+  - id: card1_srcset
+    label: Card 1 Image Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38392274fd9935823338b_Services%201-p-500.jpg 500w, https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38392274fd9935823338b_Services%201-p-800.jpg 800w, https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38392274fd9935823338b_Services%201.jpg 1000w"
+  
+  - id: card2_title
+    label: Card 2 Title
+    type: text
+    default: "No-Code Development"
+  - id: card2_description
+    label: Card 2 Description
+    type: textarea
+    default: "We build modern, scalable websites with no-code platforms like Webflow — fast, flexible, and easy to manage."
+  - id: card2_image
+    label: Card 2 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38391264106c67f216d92_Services%202.jpg"
+  - id: card2_srcset
+    label: Card 2 Image Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38391264106c67f216d92_Services%202-p-500.jpg 500w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c38391264106c67f216d92_Services%202-p-800.jpg 800w, https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c38391264106c67f216d92_Services%202.jpg 1000w"
+
+  - id: card3_title
+    label: Card 3 Title
+    type: text
+    default: "Web App & CRM Design"
+  - id: card3_description
+    label: Card 3 Description
+    type: textarea
+    default: "We craft powerful web applications and CRM systems that streamline workflows, enhance productivity, and scale with your business."
+  - id: card3_image
+    label: Card 3 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c383913b738fa3d035a294_Services%203.jpg"
+  - id: card3_srcset
+    label: Card 3 Image Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c383913b738fa3d035a294_Services%203-p-500.jpg 500w, https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c383913b738fa3d035a294_Services%203-p-800.jpg 800w, https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c383913b738fa3d035a294_Services%203.jpg 1000w"
+
+  - id: card4_title
+    label: Card 4 Title
+    type: text
+    default: "Branding Strategy"
+  - id: card4_description
+    label: Card 4 Description
+    type: textarea
+    default: "We shape strong brand identities with clear strategy, cohesive visuals, and messaging that connect with your audience."
+  - id: card4_image
+    label: Card 4 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69bd734798c067ce7bccf667_Expertise%20Img%205.jpg"
+
+  - id: cta_title_part1
+    label: CTA Title Part 1
+    type: text
+    default: "Let’s Make"
+  - id: cta_title_part2
+    label: CTA Title Part 2 (Highlighted)
+    type: text
+    default: "Something Innovative!"
+  - id: cta_description
+    label: CTA Description
+    type: textarea
+    default: "Book a discovery call. Get a quick audit, a fixed timeline, and a firm price. No sales fluff, no hidden upsells."
+  - id: cta_button_text
+    label: CTA Button Text
+    type: text
+    default: "Start A Project"
+  - id: cta_button_url
+    label: CTA Button Destination
+    type: text
+    default: "/inner-pages/projects"
+
+dependencies:
+  css: []
+  js:
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"
+================================================================================
+-->
+
+<section class="expertise-section" id="{{section_id}}">
+  <div class="expertise-sticky-wrapper">
+    <div class="expertise-intro">
+    <div class="expertise-header-row">
+      <div class="expertise-num-badge">{{expertise_number}}</div>
+      <h2 class="expertise-title-main">
+        {{heading_prefix}} <strong>{{highlight1_text}}</strong> {{heading_mid}} <strong>{{highlight2_text}}</strong>{{heading_mid2}} <em>{{highlight3_text}}</em>
+      </h2>
+    </div>
+    <div class="expertise-section-label">{{sub_title}}</div>
+  </div>
+
+  <div class="expertise-viewport">
+    <div class="expertise-grid">
+      
+      <!-- Card 1: UI/UX Design -->
+      <article class="exp-card">
+        <div class="exp-corner lt"></div>
+        <div class="exp-corner lb"></div>
+        <div class="exp-corner rt"></div>
+        <div class="exp-corner rb"></div>
+        
+        <div class="exp-card-top">
+          <div class="exp-card-icon">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="8" cy="20" r="3" fill="#A49E78"/>
+              <circle cx="20" cy="8" r="3" fill="#A49E78"/>
+              <circle cx="32" cy="20" r="3" fill="#A49E78"/>
+              <circle cx="20" cy="32" r="3" fill="#A49E78"/>
+              <circle cx="20" cy="20" r="4" stroke="#A49E78" stroke-width="2" stroke-dasharray="2 2"/>
+            </svg>
+          </div>
+          <h3 class="exp-card-heading">{{card1_title}}</h3>
+          <ul class="exp-tags-list" aria-label="UI/UX Design Skills">
+            <li class="exp-tag">Website Design</li>
+            <li class="exp-tag">Template Design</li>
+            <li class="exp-tag">Mobile App Design</li>
+            <li class="exp-tag">Dashboard Design</li>
+            <li class="exp-tag">Interface Design</li>
+            <li class="exp-tag">User Research</li>
+            <li class="exp-tag">Wireframe</li>
+            <li class="exp-tag">Prototype</li>
+          </ul>
+        </div>
+
+        <div class="exp-card-bottom">
+          <div class="exp-thumb-box">
+            <img class="exp-thumb-img" src="{{card1_image}}" alt="UI/UX Design Preview" loading="lazy" />
+          </div>
+          <p class="exp-copy">
+            {{card1_description}}
+          </p>
+        </div>
+      </article>
+
+      <!-- Card 2: No-Code Development -->
+      <article class="exp-card">
+        <div class="exp-corner lt"></div>
+        <div class="exp-corner lb"></div>
+        <div class="exp-corner rt"></div>
+        <div class="exp-corner rb"></div>
+
+        <div class="exp-card-top">
+          <div class="exp-card-icon">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="6" width="28" height="28" rx="4" stroke="#A49E78" stroke-width="2" stroke-dasharray="3 3"/>
+              <circle cx="20" cy="20" r="6" fill="#A49E78"/>
+            </svg>
+          </div>
+          <h3 class="exp-card-heading">{{card2_title}}</h3>
+          <ul class="exp-tags-list" aria-label="No-Code Development Skills">
+            <li class="exp-tag">Webflow Development</li>
+            <li class="exp-tag">Template Customization</li>
+            <li class="exp-tag">GSAP Animations</li>
+            <li class="exp-tag">Spline 3D Animation</li>
+            <li class="exp-tag">CMS Integration</li>
+            <li class="exp-tag">E-Commerce</li>
+            <li class="exp-tag">Modern Interaction Animation</li>
+          </ul>
+        </div>
+
+        <div class="exp-card-bottom">
+          <div class="exp-thumb-box">
+            <img class="exp-thumb-img" src="{{card2_image}}" alt="No-Code Development Preview" loading="lazy" />
+          </div>
+          <p class="exp-copy">
+            {{card2_description}}
+          </p>
+        </div>
+      </article>
+
+      <!-- Card 3: Web App & CRM Design -->
+      <article class="exp-card">
+        <div class="exp-corner lt"></div>
+        <div class="exp-corner lb"></div>
+        <div class="exp-corner rt"></div>
+        <div class="exp-corner rb"></div>
+
+        <div class="exp-card-top">
+          <div class="exp-card-icon">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 30L18 20L24 25L32 10" stroke="#A49E78" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="32" cy="10" r="3" fill="#A49E78"/>
+            </svg>
+          </div>
+          <h3 class="exp-card-heading">{{card3_title}}</h3>
+          <ul class="exp-tags-list" aria-label="Web App & CRM Skills">
+            <li class="exp-tag">Dashboard Design</li>
+            <li class="exp-tag">Custom CRM Interfaces</li>
+            <li class="exp-tag">Workflow Automation</li>
+            <li class="exp-tag">Data Visualization</li>
+            <li class="exp-tag">Responsive Web Apps</li>
+          </ul>
+        </div>
+
+        <div class="exp-card-bottom">
+          <div class="exp-thumb-box">
+            <img class="exp-thumb-img" src="{{card3_image}}" alt="Web App & CRM Preview" loading="lazy" />
+          </div>
+          <p class="exp-copy">
+            {{card3_description}}
+          </p>
+        </div>
+      </article>
+
+      <!-- Card 4: Branding Strategy -->
+      <article class="exp-card">
+        <div class="exp-corner lt"></div>
+        <div class="exp-corner lb"></div>
+        <div class="exp-corner rt"></div>
+        <div class="exp-corner rb"></div>
+
+        <div class="exp-card-top">
+          <div class="exp-card-icon">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="20" cy="20" r="14" stroke="#A49E78" stroke-width="2"/>
+              <circle cx="20" cy="10" r="2.5" fill="#A49E78"/>
+              <circle cx="29" cy="24" r="2.5" fill="#A49E78"/>
+              <circle cx="11" cy="24" r="2.5" fill="#A49E78"/>
+            </svg>
+          </div>
+          <h3 class="exp-card-heading">{{card4_title}}</h3>
+          <ul class="exp-tags-list" aria-label="Branding Strategy Skills">
+            <li class="exp-tag">Brand Identity Design</li>
+            <li class="exp-tag">Logo & Visual System</li>
+            <li class="exp-tag">Creative Guidelines</li>
+            <li class="exp-tag">Messaging & Positioning</li>
+            <li class="exp-tag">Marketing Strategy</li>
+            <li class="exp-tag">Copywriting</li>
+          </ul>
+        </div>
+
+        <div class="exp-card-bottom">
+          <div class="exp-thumb-box">
+            <img class="exp-thumb-img" src="{{card4_image}}" alt="Branding Strategy Preview" loading="lazy" />
+          </div>
+          <p class="exp-copy">
+            {{card4_description}}
+          </p>
+        </div>
+      </article>
+
+      <!-- Card 5: CTA Card -->
+      <article class="exp-card exp-card-cta">
+        <div class="exp-corner lt"></div>
+        <div class="exp-corner lb"></div>
+        <div class="exp-corner rt"></div>
+        <div class="exp-corner rb"></div>
+
+        <div class="exp-card-top">
+          <div class="exp-card-icon">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M20 4L23.5 16.5L36 20L23.5 23.5L20 36L16.5 23.5L4 20L16.5 16.5L20 4Z" fill="#A49E78"/>
+            </svg>
+          </div>
+          <h3 class="exp-card-heading exp-cta-title">
+            {{cta_title_part1}} <em>{{cta_title_part2}}</em>
+          </h3>
+          <p class="exp-cta-desc">
+            {{cta_description}}
+          </p>
+        </div>
+
+        <div class="exp-card-bottom">
+          <a href="{{cta_button_url}}" class="exp-btn-cta">
+            <span>{{cta_button_text}}</span>
+            <div class="exp-btn-arrow-wrap">
+              <svg class="exp-btn-arrow one" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 12L12 4M12 4H6M12 4V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <svg class="exp-btn-arrow two" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 12L12 4M12 4H6M12 4V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </a>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</div>
+</section>
+
+<style>
+#{{section_id}}.expertise-section {
+  width: 100%;
+  background-color: var(--exp-bg);
+  color: var(--exp-text-primary);
+  font-family: var(--exp-font-sans);
+  padding: 90px 0 110px 0;
+  position: relative;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media screen and (min-width: 992px) {
+  #{{section_id}}.expertise-section {
+    height: 350vh;
+    padding: 0;
+  }
+
+  #{{section_id}} .expertise-sticky-wrapper {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #{{section_id}} .expertise-viewport {
+    max-width: 100% !important;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+
+  #{{section_id}} .expertise-grid {
+    overflow-x: hidden !important;
+    flex-wrap: nowrap !important;
+    width: max-content !important;
+    scroll-snap-type: none !important;
+  }
+
+  #{{section_id}} .exp-card {
+    flex: 0 0 33.333% !important;
+    min-width: 380px !important;
+  }
+}
+
+#{{section_id}} .shape.rt.hero-shape {
+  inset: auto -1px -9px auto;
+}
+
+#{{section_id}} .shape.rt.top {
+  top: 0;
+}
+
+#{{section_id}} .shape.rt.top-shape {
+  z-index: 10;
+  top: 0;
+  right: 0;
+}
+
+#{{section_id}} .shape.rb.bottom {
+  bottom: 0;
+}
+
+#{{section_id}} .shape.rb.top-shape {
+  bottom: 0;
+  right: 0;
+}
+
+#{{section_id}} .shape.lt {
+  z-index: 0;
+  border-top: 1px solid #a29c5d;
+  border-bottom-style: none;
+  inset: -1px auto auto -1px;
+}
+
+#{{section_id}} .shape.lt.hero-shape {
+  inset: auto auto -9px -1px;
+}
+
+#{{section_id}} .shape.lt.w3 {
+  border-top-width: .4px;
+  border-left-width: .4px;
+  width: 3px;
+  height: 3px;
+  top: -.4px;
+  left: -.4px;
+}
+
+#{{section_id}} .shape.lt.top {
+  top: 0;
+}
+
+#{{section_id}} .shape.lb.bottom {
+  bottom: 0;
+}
+
+#{{section_id}} .expertise-catd-buttons {
+  font-family: var(--_typography---font-family--undefined-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---title-size--lebel-text-undefined);
+  line-height: var(--_typography---line-height--line-height-regular);
+  font-weight: var(--_typography---weights--medium);
+  text-align: center;
+  text-transform: uppercase;
+  border: 1px solid #d5d1b3;
+  border-radius: 30px;
+  padding: 11px 16px 9px;
+  display: inline-block;
+}
+
+#{{section_id}} .expertise-main-img-wrap {
+  grid-column-gap: 30px;
+  grid-row-gap: 30px;
+  flex-flow: wrap;
+  justify-content: flex-start;
+  align-items: flex-start;
+  display: flex;
+}
+
+#{{section_id}} .button-arrow {
+  width: 24px;
+  height: 24px;
+}
+
+#{{section_id}} .expertise-title-wrapper {
+  margin-bottom: var(--section-gap-medium);
+  padding-top: var(--section-gap-medium);
+  grid-column-gap: 20px;
+  grid-row-gap: 20px;
+  justify-content: space-between;
+  display: flex;
+}
+
+#{{section_id}} .expertise-sub-title {
+  max-width: 273px;
+  font-family: var(--_typography---font-family--undefined-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---paragraph-size--paragraph-large);
+  line-height: var(--_typography---line-height--line-height-large);
+  font-weight: var(--_typography---weights--medium);
+  text-transform: uppercase;
+  margin-bottom: 40px;
+}
+
+#{{section_id}} .expertise-single-box {
+  background-color: var(--_colors---page-background);
+  border-left: 1px solid #d5d1b3;
+  flex-flow: column;
+  flex: none;
+  justify-content: space-between;
+  align-self: stretch;
+  width: 100%;
+  max-width: 41%;
+  height: 819px;
+  min-height: 100%;
+  max-height: 819px;
+  padding: 20px;
+  display: flex;
+  position: relative;
+}
+
+#{{section_id}} .expertise-single-box.one {
+  z-index: 1;
+}
+
+#{{section_id}} .expertise-single-box.two {
+  z-index: 2;
+}
+
+#{{section_id}} .expertise-single-box.three {
+  z-index: 3;
+}
+
+#{{section_id}} .expertise-single-box.four {
+  z-index: 4;
+}
+
+#{{section_id}} .expertise-content-box {
+  border-top: 1px solid #d5d1b3;
+  border-bottom: 1px solid #d5d1b3;
+  margin-left: -1px;
+  padding-top: 0;
+  display: flex;
+  position: relative;
+}
+
+#{{section_id}} .section-borderbox {
+  border-left: 1.2px solid #d5d1b399;
+  border-right: 1.2px solid #d5d1b399;
+  width: 100%;
+  max-width: 1860px;
+  margin-left: auto;
+  margin-right: auto;
+  position: relative;
+}
+
+#{{section_id}} .section-borderbox.about-section {
+  padding-top: 0;
+  padding-bottom: var(--section-gap-medium);
+}
+
+#{{section_id}} .section-borderbox.contact-form {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.policy-hero-section {
+  padding-top: 160px;
+  padding-bottom: 140px;
+}
+
+#{{section_id}} .section-borderbox.footer-boder-section {
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.policy {
+  padding-top: 0;
+  padding-bottom: 140px;
+}
+
+#{{section_id}} .section-borderbox.contact {
+  border-bottom: 1px solid #d5d1b399;
+  padding-top: 160px;
+  padding-bottom: 40px;
+}
+
+#{{section_id}} .section-borderbox.about-pages {
+  padding-top: 160px;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.about-genxell {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+  height: 900px;
+}
+
+#{{section_id}} .section-borderbox.plan-design {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.faq {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.faq:where(.w-variant-d6d06077-0f2c-5e45-50b7-d810ddc2736b) {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+}
+
+#{{section_id}} .section-borderbox.testimonial {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.about-me-main {
+  padding-top: 140px;
+  padding-bottom: 140px;
+}
+
+#{{section_id}} .section-borderbox.expertise {
+  height: 600vh;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.companies-logo {
+  border-left-color: #d5d1b300;
+  border-right-color: #d5d1b300;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.about-hero-section {
+  padding-top: 160px;
+  padding-bottom: 80px;
+}
+
+#{{section_id}} .section-borderbox.actually-works {
+  padding-top: 0;
+  padding-bottom: var(--section-gap-extra-large);
+  position: relative;
+}
+
+#{{section_id}} .section-borderbox.pages {
+  padding-top: 160px;
+  padding-bottom: 100px;
+}
+
+#{{section_id}} .section-borderbox.project-section {
+  z-index: 10;
+  border-top: 1px solid var(--_colors---border-color);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.project-single-section {
+  padding-top: 0;
+}
+
+#{{section_id}} .section-borderbox.blog-pages {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.blog-single-pages {
+  padding-top: 160px;
+  padding-bottom: 120px;
+}
+
+#{{section_id}} .section-borderbox.blog-single-wrapper {
+  padding-top: 0;
+  padding-bottom: var(--section-gap-small);
+}
+
+#{{section_id}} .section-borderbox.border-bottom, #{{section_id}} .section-borderbox.bottom-border {
+  border-bottom: 1px solid var(--_colors---border-color);
+}
+
+#{{section_id}} .section-borderbox.smart-project {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.contact-section {
+  border-left-color: #d5d1b333;
+  border-right-width: 1.2px;
+  border-right-color: #d5d1b333;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.blog-section {
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.chengelog {
+  padding-bottom: var(--section-gap-ragular);
+  border-bottom: 1px solid var(--_colors---border-color);
+}
+
+#{{section_id}} .primary-button {
+  grid-column-gap: 10px;
+  grid-row-gap: 10px;
+  background-color: var(--_colors---button-color);
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---white-color);
+  text-transform: capitalize;
+  border-radius: 100px;
+  flex-flow: row;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 19px 30px;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+
+#{{section_id}} .primary-button:where(.w-variant-e996f1f7-2a9d-b589-c001-bbc789538ca9) {
+  background-color: var(--_colors---white-color);
+  color: var(--_colors---primary-color);
+}
+
+#{{section_id}} .primary-button:where(.w-variant-34a21381-cf8d-6e93-b12f-9c9f8d752e64) {
+  border-radius: 0;
+}
+
+#{{section_id}} .primary-button:where(.w-variant-31764259-3059-6f08-7493-001e339a061f) {
+  background-color: var(--_colors---page-background);
+  color: var(--_colors---primary-color);
+}
+
+#{{section_id}} .container {
+  width: 100%;
+  max-width: 1860px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+#{{section_id}} .container.nav-container {
+  background-color: var(--_colors---page-background);
+  border-bottom: 1px solid #d5d1b399;
+  padding-left: 16px;
+  padding-right: 0;
+}
+
+#{{section_id}} .button-text {
+  z-index: 1;
+  font-family: var(--_typography---font-family--primary-font);
+  font-size: var(--_typography---paragraph-size--paragraph-big);
+  line-height: var(--_typography---line-height--line-height-regular);
+  font-weight: var(--_typography---weights--medium);
+  justify-content: flex-start;
+  display: flex;
+  position: relative;
+}
+
+#{{section_id}} .button-text:where(.w-variant-31764259-3059-6f08-7493-001e339a061f) {
+  color: var(--_colors---button-color);
+}
+
+#{{section_id}} .button-text.is-text-absolute {
+  position: absolute;
+}
+
+#{{section_id}} .button-text.is-text-absolute.card-buton-text {
+  color: var(--_colors---button-color);
+}
+
+#{{section_id}} .button-text.card-button-text {
+  color: var(--_colors---button-color);
+  line-height: var(--_typography---line-height--line-height-regular);
+}
+
+#{{section_id}} .expertise-single-button-wrap {
+  justify-content: center;
+  align-items: center;
+  display: flex;
+}
+
+#{{section_id}} .expertise-img {
+  max-width: 60px;
+  height: 60px;
+  margin-bottom: 40px;
+}
+
+#{{section_id}} .expertise-sub-title-box {
+  padding-left: 40px;
+}
+
+#{{section_id}} .expertise-catd-buttons-wrap {
+  grid-column-gap: 10px;
+  grid-row-gap: 10px;
+  flex-flow: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  margin-bottom: 20px;
+  display: flex;
+}
+
+#{{section_id}} .expertise-single-min-box {
+  background-color: #441dcf;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 900px;
+  padding: 80px;
+  display: flex;
+}
+
+#{{section_id}} .expertise-single-min-box.five {
+  z-index: 5;
+  max-width: 46.875vw;
+  position: absolute;
+  inset: 0% 0% 0% auto;
+  transform: translate(100.1%);
+}
+
+#{{section_id}} .expertise-img-details {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---paragraph-size--paragraph-big);
+  line-height: var(--_typography---line-height--line-height-xxlarge);
+  font-weight: var(--_typography---weights--regular);
+  letter-spacing: var(--_typography---letter-spacing--paragraph-small);
+}
+
+#{{section_id}} .expertise-img-details.tow {
+  line-height: var(--_typography---line-height--line-height-xxlarge);
+}
+
+#{{section_id}} .inner-section {
+  z-index: 9;
+  width: 100%;
+  max-width: 1920px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+}
+
+#{{section_id}} .inner-section.genxell-section {
+  z-index: -1;
+  position: relative;
+}
+
+#{{section_id}} .expertise-inner-details {
+  max-width: 600px;
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---white-color);
+  font-size: var(--_typography---paragraph-size--paragraph-big);
+  line-height: var(--_typography---line-height--line-height-xxlarge);
+  font-weight: var(--_typography---weights--light);
+  text-align: center;
+  letter-spacing: var(--_typography---letter-spacing--paragraph-ragular);
+  margin-bottom: 40px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#{{section_id}} .expertise-content-box-sticky {
+  position: sticky;
+  top: -13px;
+  overflow: hidden;
+}
+
+@media screen and (min-width: 1280px) {
+  #{{section_id}} .expertise-catd-title {
+    font-size: 3.3vw;
+  }
+  #{{section_id}} .expertise-number {
+    font-size: 340px;
+    font-weight: var(--_typography---weights--regular);
+  }
+  #{{section_id}} .expertise-number-box {
+    max-width: 508px;
+  }
+  #{{section_id}} .expertise-main-img-wrap {
+    flex-flow: row;
+    display: flex;
+  }
+  #{{section_id}} .expertise-single-box {
+    height: auto;
+    min-height: 749px;
+  }
+  #{{section_id}} .section-borderbox.expertise {
+    height: 500vh;
+  }
+  #{{section_id}} .container {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  #{{section_id}} .container.nav-container {
+    padding-left: 25px;
+  }
+  #{{section_id}} .expertise-img {
+    margin-bottom: 50px;
+  }
+}
+
+@media screen and (min-width: 1440px) {
+  #{{section_id}} .expertise-catd-title {
+    margin-bottom: 50px;
+    font-size: 3.3vw;
+  }
+  #{{section_id}} .expertise-single-box {
+    min-height: 800px;
+    padding: 40px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    height: 980px;
+  }
+}
+
+@media screen and (min-width: 1920px) {
+  #{{section_id}} .expertise-catd-title {
+    font-family: var(--_typography---font-family--seckencry-font);
+    color: var(--_colors---primary-color);
+    font-size: var(--_typography---title-size--h3);
+    line-height: var(--_typography---line-height--line-height-large);
+    font-weight: var(--_typography---weights--regular);
+    letter-spacing: var(--_typography---letter-spacing--h5-letter-spacing);
+  }
+}
+
+@media screen and (max-width: 991px) {
+  #{{section_id}} .expertise-catd-title {
+    font-family: var(--_typography---font-family--seckencry-font);
+    color: var(--_colors---primary-color);
+    font-size: var(--_typography---title-size--h5);
+    line-height: var(--_typography---line-height--line-height-xlarge);
+    font-weight: var(--_typography---weights--regular);
+    letter-spacing: var(--_typography---letter-spacing--h5-letter-spacing);
+    margin-bottom: 16px;
+  }
+  #{{section_id}} .expertise-number {
+    font-family: var(--_typography---font-family--primary-font);
+    color: var(--_colors---primary-color);
+    font-size: 150px;
+    line-height: var(--_typography---line-height--line-height-regular);
+    font-weight: var(--_typography---weights--regular);
+    letter-spacing: normal;
+  }
+  #{{section_id}} .expertise-inner-man-img {
+    height: 103px;
+  }
+  #{{section_id}} .expertise-title {
+    letter-spacing: var(--_typography---letter-spacing--h4-letter-spacing);
+  }
+  #{{section_id}} .expertise-main-img {
+    max-width: 150px;
+    height: 150px;
+  }
+  #{{section_id}} .expertise-inner-man-img-wrap {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .expertise-inner-title {
+    font-size: var(--_typography---title-size--h5);
+    letter-spacing: var(--_typography---letter-spacing--h4-letter-spacing);
+    margin-bottom: 10px;
+  }
+  #{{section_id}} .shape.rt.top {
+    top: -1px;
+  }
+  #{{section_id}} .shape.rb.bottom {
+    bottom: -1px;
+  }
+  #{{section_id}} .shape.lt.top {
+    top: -1px;
+  }
+  #{{section_id}} .shape.lb.bottom {
+    bottom: -1px;
+  }
+  #{{section_id}} .expertise-catd-buttons {
+    padding: 9px 10px 6px;
+    font-size: 12px;
+  }
+  #{{section_id}} .expertise-main-img-wrap {
+    grid-column-gap: 24px;
+    grid-row-gap: 24px;
+  }
+  #{{section_id}} .expertise-title-wrapper {
+    grid-column-gap: 24px;
+    grid-row-gap: 24px;
+    flex-flow: column;
+    margin-bottom: 100px;
+  }
+  #{{section_id}} .expertise-single-box {
+    grid-column-gap: 40px;
+    grid-row-gap: 40px;
+    border-bottom: 1px solid #d5d1b3;
+    width: 100%;
+    height: 709px;
+    min-height: auto;
+    padding: 20px 16px;
+  }
+  #{{section_id}} .expertise-content-box {
+    grid-template-rows: auto auto;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-columns: 1fr;
+  }
+  #{{section_id}} .section-borderbox {
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .section-borderbox.about-section {
+    padding-top: 100px;
+  }
+  #{{section_id}} .section-borderbox.policy-hero-section {
+    padding-top: 100px;
+    padding-bottom: 100px;
+  }
+  #{{section_id}} .section-borderbox.footer-boder-section {
+    padding-bottom: 10px;
+  }
+  #{{section_id}} .section-borderbox.policy {
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.contact {
+    padding-top: 109px;
+  }
+  #{{section_id}} .section-borderbox.about-pages {
+    padding-top: 100px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    height: 100%;
+    min-height: 460px;
+    padding-top: 100px;
+    padding-bottom: 100px;
+  }
+  #{{section_id}} .section-borderbox.testimonial {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.about-me-main {
+    padding-top: var(--section-gap-large);
+    padding-bottom: var(--section-gap-large);
+  }
+  #{{section_id}} .section-borderbox.about-hero-section {
+    padding-top: 130px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.actually-works {
+    padding-bottom: var(--section-gap-large);
+  }
+  #{{section_id}} .section-borderbox.pages {
+    padding-top: 140px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.blog-single-pages {
+    padding-top: 120px;
+    padding-bottom: 100px;
+  }
+  #{{section_id}} .section-borderbox.bottom-border {
+    border-bottom-style: none;
+  }
+  #{{section_id}} .section-borderbox.smart-project, #{{section_id}} .section-borderbox.contact-section, #{{section_id}} .section-borderbox.contact-section {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.chengelog {
+    padding-bottom: var(--section-zero);
+  }
+  #{{section_id}} .primary-button {
+    padding: 14px 24px;
+    font-size: 17px;
+  }
+  #{{section_id}} .container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .container.project-container {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  #{{section_id}} .expertise-img {
+    max-width: 42px;
+    height: 42px;
+    margin-bottom: 16px;
+  }
+  #{{section_id}} .expertise-sub-title-box {
+    margin-bottom: 20px;
+    padding-left: 10px;
+  }
+  #{{section_id}} .expertise-catd-buttons-wrap {
+    grid-column-gap: 6px;
+    grid-row-gap: 6px;
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .expertise-single-min-box {
+    max-width: 100%;
+    padding: 40px;
+  }
+  #{{section_id}} .expertise-single-min-box.five {
+    padding-top: 100px;
+    padding-bottom: 100px;
+    transform: none;
+  }
+  #{{section_id}} .expertise-img-details {
+    letter-spacing: normal;
+  }
+  #{{section_id}} .inner-section {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .expertise-inner-details {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .expertise-content-box-sticky {
+    top: -7px;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  #{{section_id}} .expertise-number {
+    font-size: 120px;
+  }
+  #{{section_id}} .expertise-inner-man-img {
+    max-width: 82px;
+    height: 82px;
+  }
+  #{{section_id}} .expertise-main-img {
+    object-fit: cover;
+    border-radius: 12px;
+    max-width: 300px;
+    height: 200px;
+  }
+  #{{section_id}} .expertise-inner-title {
+    font-size: var(--_typography---title-size--h2);
+    margin-bottom: 10px;
+  }
+  #{{section_id}} .shape.rb.display-none, #{{section_id}} .shape.rb.top-shape, #{{section_id}} .shape.lb.display-none {
+    display: none;
+  }
+  #{{section_id}} .expertise-title-wrapper {
+    margin-bottom: 40px;
+  }
+  #{{section_id}} .expertise-single-box {
+    grid-column-gap: 40px;
+    grid-row-gap: 40px;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+  }
+  #{{section_id}} .expertise-single-box.three {
+    grid-column-gap: 20px;
+    grid-row-gap: 20px;
+  }
+  #{{section_id}} .expertise-content-box {
+    grid-column-gap: 0px;
+    grid-row-gap: 0px;
+    grid-template-rows: auto;
+    grid-template-columns: 1fr;
+    grid-auto-columns: 1fr;
+    display: grid;
+  }
+  #{{section_id}} .section-borderbox {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.about-section {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.policy-hero-section {
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.about-pages {
+    padding-top: 80px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    min-height: 320px;
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.about-me-main {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.expertise {
+    height: auto;
+  }
+  #{{section_id}} .section-borderbox.about-hero-section {
+    padding-top: 120px;
+  }
+  #{{section_id}} .section-borderbox.pages {
+    padding-top: 140px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.blog-single-pages {
+    padding-top: 110px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.border-bottom, #{{section_id}} .section-borderbox.bottom-border {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.smart-project {
+    padding-top: 60px;
+  }
+  #{{section_id}} .primary-button {
+    padding: 16px 20px;
+    font-size: 16px;
+    font-weight: 500;
+  }
+  #{{section_id}} .container.nav-container {
+    padding-left: 10px;
+  }
+  #{{section_id}} .container.project-container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .expertise-img {
+    max-width: 48px;
+    height: 48px;
+  }
+  #{{section_id}} .expertise-catd-buttons-wrap {
+    grid-column-gap: 8px;
+    grid-row-gap: 8px;
+    margin-bottom: 10px;
+  }
+  #{{section_id}} .expertise-single-min-box {
+    max-width: 100%;
+    padding: 20px 30px;
+  }
+  #{{section_id}} .expertise-single-min-box.five {
+    max-width: 100%;
+    padding-top: 80px;
+    padding-bottom: 80px;
+    position: static;
+  }
+  #{{section_id}} .expertise-inner-details {
+    max-width: 473px;
+  }
+  #{{section_id}} .expertise-content-box-sticky {
+    position: static;
+    overflow: visible;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  #{{section_id}} .expertise-catd-title {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .expertise-number {
+    font-size: 80px;
+  }
+  #{{section_id}} .expertise-inner-man-img {
+    height: 80px;
+  }
+  #{{section_id}} .button-arrow-wrap {
+    width: 18px;
+    height: 18px;
+  }
+  #{{section_id}} .expertise-main-img {
+    border-radius: 10px;
+    order: 9999;
+    max-width: 500px;
+    height: 250px;
+  }
+  #{{section_id}} .shape.rt.hero-shape {
+    bottom: -9.5px;
+  }
+  #{{section_id}} .shape.rt.top, #{{section_id}} .shape.rb.bottom {
+    display: none;
+  }
+  #{{section_id}} .shape.lt.hero-shape {
+    bottom: -9.5px;
+  }
+  #{{section_id}} .shape.lt.top, #{{section_id}} .shape.lb.bottom {
+    display: none;
+  }
+  #{{section_id}} .expertise-catd-buttons {
+    font-size: 12px;
+  }
+  #{{section_id}} .expertise-main-img-wrap {
+    grid-column-gap: 17px;
+    grid-row-gap: 17px;
+  }
+  #{{section_id}} .button-arrow {
+    max-width: 18px;
+  }
+  #{{section_id}} .expertise-sub-title {
+    font-size: var(--_typography---paragraph-size--paragraph);
+  }
+  #{{section_id}} .expertise-single-box {
+    border-bottom: 1px solid #d5d1b399;
+    border-left-color: #d5d1b300;
+    flex: 0 auto;
+  }
+  #{{section_id}} .expertise-single-box.four {
+    grid-column-gap: 30px;
+    grid-row-gap: 30px;
+  }
+  #{{section_id}} .expertise-content-box {
+    flex-flow: column;
+    margin-left: 0;
+    overflow: hidden;
+  }
+  #{{section_id}} .section-borderbox {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.about-section {
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.policy-hero-section {
+    padding-top: 93px;
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .section-borderbox.policy {
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.contact {
+    padding-top: 83px;
+  }
+  #{{section_id}} .section-borderbox.about-pages {
+    padding-top: 60px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    min-height: 199px;
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.about-me-main {
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.about-hero-section {
+    padding-top: 110px;
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .section-borderbox.pages {
+    padding-top: 110px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.blog-single-pages {
+    padding-top: 93px;
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .primary-button {
+    grid-column-gap: 7px;
+    grid-row-gap: 7px;
+    padding: 12px 18px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  #{{section_id}} .button-text {
+    font-weight: var(--_typography---weights--regular);
+  }
+  #{{section_id}} .expertise-img {
+    max-width: 46px;
+    height: 46px;
+  }
+  #{{section_id}} .expertise-catd-buttons-wrap {
+    margin-bottom: 0;
+  }
+  #{{section_id}} .expertise-single-min-box.five {
+    padding: 60px 20px;
+  }
+}
+</style>
+
+<script>
+  (function() {
+    document.addEventListener("DOMContentLoaded", function() {
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+      
+      gsap.registerPlugin(ScrollTrigger);
+
+      const section = document.getElementById("{{section_id}}");
+      if (!section) return;
+
+      // 1. Intro block entry animation (runs on both mobile and desktop when scrolling into view)
+      gsap.timeline({
+        scrollTrigger: {
+          trigger: section.querySelector('.expertise-intro'),
+          start: 'top 85%',
+          toggleActions: 'play none none reverse'
+        }
+      })
+      .from(section.querySelector('.expertise-num-badge'), { opacity: 0, scale: 0.8, rotationY: 90, duration: 0.8, ease: 'back.out(1.7)' })
+      .from(section.querySelector('.expertise-title-main'), { opacity: 0, y: 40, duration: 0.9, ease: 'power3.out' }, '-=0.4')
+      .from(section.querySelector('.expertise-section-label'), { opacity: 0, y: 20, duration: 0.6, ease: 'power2.out' }, '-=0.3');
+
+      const grid = section.querySelector('.expertise-grid');
+      const viewport = section.querySelector('.expertise-viewport');
+      const cards = gsap.utils.toArray(section.querySelectorAll('.exp-card'));
+
+      const mm = gsap.matchMedia();
+
+      // 2. Desktop Animations (min-width: 992px)
+      mm.add("(min-width: 992px)", () => {
+        // Horizontal scroll animation driven by vertical scroll pinning
+        const scrollTween = gsap.to(grid, {
+          x: () => -(grid.scrollWidth - viewport.offsetWidth),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 1,
+            pin: section.querySelector('.expertise-sticky-wrapper'),
+            invalidateOnRefresh: true
+          }
+        });
+
+        // Rotate the badge continuously during scroll
+        gsap.to(section.querySelector('.expertise-num-badge'), {
+          rotation: 720,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 1
+          }
+        });
+
+        // Card entrance animations triggered on containerAnimation
+        cards.forEach((card) => {
+          const cornerLines = card.querySelectorAll('.exp-corner');
+          const title = card.querySelector('.exp-card-heading');
+          const tags = card.querySelectorAll('.exp-tag');
+          const desc = card.querySelector('.exp-copy, .exp-cta-desc');
+
+          const cardTimeline = gsap.timeline({
+            scrollTrigger: {
+              trigger: card,
+              containerAnimation: scrollTween,
+              start: 'left 85%',
+              toggleActions: 'play none none reverse'
+            }
+          });
+
+          // Set initial states
+          gsap.set(cornerLines, { scale: 0, opacity: 0 });
+          if (title) gsap.set(title, { y: 20, opacity: 0 });
+          if (tags.length) gsap.set(tags, { scale: 0.8, opacity: 0 });
+          if (desc) gsap.set(desc, { y: 10, opacity: 0 });
+
+          cardTimeline
+            .to(cornerLines, { scale: 1, opacity: 1, duration: 0.4, ease: 'power2.out' })
+            .to(title, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, '-=0.3')
+            .to(tags, { scale: 1, opacity: 1, duration: 0.4, stagger: 0.05, ease: 'back.out(1.5)' }, '-=0.3')
+            .to(desc, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, '-=0.3');
+        });
+      });
+
+      // 3. Mobile Animations (max-width: 991px)
+      mm.add("(max-width: 991px)", () => {
+        // Reset properties in case of window resize from desktop
+        gsap.set(grid, { clearProps: 'all' });
+        gsap.set(section.querySelector('.expertise-num-badge'), { clearProps: 'transform,rotation' });
+
+        // Trigger animations vertically as cards scroll into view
+        cards.forEach((card) => {
+          const cornerLines = card.querySelectorAll('.exp-corner');
+          const title = card.querySelector('.exp-card-heading');
+          const tags = card.querySelectorAll('.exp-tag');
+          const desc = card.querySelector('.exp-copy, .exp-cta-desc');
+
+          const cardTimeline = gsap.timeline({
+            scrollTrigger: {
+              trigger: card,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse'
+            }
+          });
+
+          gsap.set(cornerLines, { scale: 0, opacity: 0 });
+          if (title) gsap.set(title, { y: 20, opacity: 0 });
+          if (tags.length) gsap.set(tags, { scale: 0.8, opacity: 0 });
+          if (desc) gsap.set(desc, { y: 10, opacity: 0 });
+
+          cardTimeline
+            .to(cornerLines, { scale: 1, opacity: 1, duration: 0.4, ease: 'power2.out' })
+            .to(title, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, '-=0.3')
+            .to(tags, { scale: 1, opacity: 1, duration: 0.4, stagger: 0.05, ease: 'back.out(1.5)' }, '-=0.3')
+            .to(desc, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' }, '-=0.3');
+        });
+      });
+    });
+  })();
+</script>

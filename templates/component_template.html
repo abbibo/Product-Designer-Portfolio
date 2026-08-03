@@ -1,0 +1,83 @@
+<!--
+================================================================================
+COMPONENT METADATA & CONFIGURATION (YAML Format)
+================================================================================
+name: Section Component Template
+description: A standard single-file template for modular website sections.
+category: General
+version: 1.0.0
+
+variables:
+  - id: section_id
+    label: Section unique HTML ID
+    type: text
+    default: "section-id"
+  - id: section_class
+    label: Additional CSS classes
+    type: text
+    default: ""
+  - id: heading_text
+    label: Section Header
+    type: text
+    default: "Section Heading"
+
+dependencies:
+  css:
+    - "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Manrope:wght@200..800&display=swap"
+  js:
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"
+================================================================================
+-->
+
+<!-- ========================================================================= -->
+<!-- COMPONENT MARKUP                                                          -->
+<!-- ========================================================================= -->
+<section id="{{section_id}}" class="section-container {{section_class}}">
+  <div class="container">
+    <h2 class="section-title">{{heading_text}}</h2>
+    <div class="section-content">
+      <!-- Insert section content markup here -->
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================= -->
+<!-- COMPONENT STYLES                                                          -->
+<!-- ========================================================================= -->
+<style>
+  /* Scoped styles using the section ID prefix */
+  #{{section_id}} {
+    position: relative;
+    padding: 60px 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  
+  #{{section_id}} .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+  
+  #{{section_id}} .section-title {
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+  }
+</style>
+
+<!-- ========================================================================= -->
+<!-- COMPONENT SCRIPTS                                                         -->
+<!-- ========================================================================= -->
+<script>
+  (function() {
+    // Encapsulate script scope to prevent global variable namespace collisions
+    document.addEventListener("DOMContentLoaded", function() {
+      const section = document.getElementById("{{section_id}}");
+      if (!section) return;
+      
+      // Component-scoped interactive logic (e.g. GSAP animations)
+      console.log("Component loaded: Section Component Template (ID: {{section_id}})");
+    });
+  })();
+</script>

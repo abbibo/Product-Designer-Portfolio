@@ -1,0 +1,842 @@
+<!--
+================================================================================
+COMPONENT METADATA & CONFIGURATION (YAML Format)
+================================================================================
+name: Recent Works Section
+description: Portfolio display showing selected projects with custom details and hover zoom effects.
+category: Portfolio
+version: 1.0.0
+
+variables:
+  - id: section_id
+    label: Section ID
+    type: text
+    default: "Webflow-Work"
+  - id: section_class
+    label: Section Class
+    type: text
+    default: ""
+  - id: works_title
+    label: Works Year Range Title
+    type: text
+    default: "©2020 ~ 2026 Works"
+  - id: recent_works_label
+    label: Section Label
+    type: text
+    default: "Recent works"
+  - id: browse_more_label
+    label: Browse More Link Text
+    type: text
+    default: "browse more (10)"
+  - id: browse_more_url
+    label: Browse More Link Destination
+    type: text
+    default: "/inner-pages/projects"
+  - id: project1_name
+    label: Project 1 Name
+    type: text
+    default: "Crypto Rock"
+  - id: project1_details
+    label: Project 1 Details
+    type: text
+    default: "USA – Crypto Currency Website Design"
+  - id: project1_year
+    label: Project 1 Year
+    type: text
+    default: "2026"
+  - id: project1_url
+    label: Project 1 Destination
+    type: text
+    default: "/project/crypto-rock"
+  - id: project1_image
+    label: Project 1 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c770d5c2abd7bc03bd4690_Work%201.jpg"
+  - id: project1_srcset
+    label: Project 1 Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c770d5c2abd7bc03bd4690_Work%201-p-500.jpg 500w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c770d5c2abd7bc03bd4690_Work%201-p-800.jpg 800w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c770d5c2abd7bc03bd4690_Work%201.jpg 870w"
+  
+  - id: project2_name
+    label: Project 2 Name
+    type: text
+    default: "Wowra Ring"
+  - id: project2_details
+    label: Project 2 Details
+    type: text
+    default: "Canada – Fitness Tracker Finger Ring Branding"
+  - id: project2_year
+    label: Project 2 Year
+    type: text
+    default: "2026"
+  - id: project2_url
+    label: Project 2 Destination
+    type: text
+    default: "/project/wowra-ring"
+  - id: project2_image
+    label: Project 2 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c77127995ee9fc116ac7df_Work%202.jpg"
+  - id: project2_srcset
+    label: Project 2 Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c77127995ee9fc116ac7df_Work%202-p-500.jpg 500w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c77127995ee9fc116ac7df_Work%202-p-800.jpg 800w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c77127995ee9fc116ac7df_Work%202.jpg 870w"
+
+  - id: project3_name
+    label: Project 3 Name
+    type: text
+    default: "Realistic Green"
+  - id: project3_details
+    label: Project 3 Details
+    type: text
+    default: "USA – Education LMS Platform Application Design"
+  - id: project3_year
+    label: Project 3 Year
+    type: text
+    default: "2026"
+  - id: project3_url
+    label: Project 3 Destination
+    type: text
+    default: "/project/realistic-green"
+  - id: project3_image
+    label: Project 3 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c76fe56a27450e9081c899_Work%203.jpg"
+  - id: project3_srcset
+    label: Project 3 Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c76fe56a27450e9081c899_Work%203-p-500.jpg 500w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c76fe56a27450e9081c899_Work%203-p-800.jpg 800w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c76fe56a27450e9081c899_Work%203.jpg 870w"
+
+  - id: project4_name
+    label: Project 4 Name
+    type: text
+    default: "Ese Agency"
+  - id: project4_details
+    label: Project 4 Details
+    type: text
+    default: "Canada – Creative Agency Website Development"
+  - id: project4_year
+    label: Project 4 Year
+    type: text
+    default: "2026"
+  - id: project4_url
+    label: Project 4 Destination
+    type: text
+    default: "/project/ese-agency"
+  - id: project4_image
+    label: Project 4 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c0210857a69405e891472b_Work%204.jpg"
+  - id: project4_srcset
+    label: Project 4 Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c0210857a69405e891472b_Work%204-p-500.jpg 500w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c0210857a69405e891472b_Work%204-p-800.jpg 800w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c0210857a69405e891472b_Work%204-p-1080.jpg 1080w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c0210857a69405e891472b_Work%204-p-1600.jpg 1600w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c0210857a69405e891472b_Work%204.jpg 1760w"
+
+  - id: project5_name
+    label: Project 5 Name
+    type: text
+    default: "Dark RedOne"
+  - id: project5_details
+    label: Project 5 Details
+    type: text
+    default: "Germany – LED Display Provider Company Website Design"
+  - id: project5_year
+    label: Project 5 Year
+    type: text
+    default: "2026"
+  - id: project5_url
+    label: Project 5 Destination
+    type: text
+    default: "/project/dark-redone"
+  - id: project5_image
+    label: Project 5 Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c01cb2ee5bc0f674a7adbb_Work%205.jpg"
+  - id: project5_srcset
+    label: Project 5 Srcset
+    type: text
+    default: "https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c01cb2ee5bc0f674a7adbb_Work%205-p-500.jpg 500w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c01cb2ee5bc0f674a7adbb_Work%205-p-800.jpg 800w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c01cb2ee5bc0f674a7adbb_Work%205-p-1080.jpg 1080w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c01cb2ee5bc0f674a7adbb_Work%205-p-1600.jpg 1600w, https://cdn.prod.website-files.com/69c01bcea53c4b37f2c4a775/69c01cb2ee5bc0f674a7adbb_Work%205.jpg 1760w"
+
+dependencies:
+  css: []
+  js:
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"
+================================================================================
+-->
+
+<section class="work-section {{section_class}}" data-w-id="c7669a00-c372-7045-1205-f07ebf15d7d6" id="{{section_id}}">
+ <div class="w-layout-blockcontainer container w-container">
+  <div class="works-brand">
+   <div class="works-brand-wrap">
+    <div class="works-brand-box" data-w-id="c7669a00-c372-7045-1205-f07ebf15d7da" style="opacity:0">
+     <img alt="Service Icon" class="works-brand-icon" loading="lazy" src="https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c00c7f28e003e2f87c7d0b_Ico%201.svg"/>
+    </div>
+    <div class="works-brand-box webflow" data-w-id="c7669a00-c372-7045-1205-f07ebf15d7dc" style="opacity:0">
+     <img alt="Service Icon" class="works-brand-icon" loading="lazy" src="https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c00c85f6eb1083e1ef57ea_Ico%202.svg"/>
+    </div>
+    <div class="works-brand-box" data-w-id="c7669a00-c372-7045-1205-f07ebf15d7de" style="opacity:0">
+     <img alt="Service Icon" class="works-brand-icon" loading="lazy" src="https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69c00c7f99dbab006142a497_Ico%203.svg"/>
+    </div>
+   </div>
+  </div>
+  <div class="work-title-wrap">
+   <div class="work-title" data-w-id="c7669a00-c372-7045-1205-f07ebf15d7e1">
+    {{works_title}}
+   </div>
+  </div>
+  <div class="work-content-wrapper">
+   <div class="work-box">
+    <div class="work-text">
+     {{recent_works_label}}
+    </div>
+    <a class="work-text" href="{{browse_more_url}}">
+     {{browse_more_label}}
+    </a>
+   </div>
+   <div class="work-flex">
+    <div class="w-dyn-list">
+     <div class="work-grid w-dyn-items" role="list">
+      <div class="w-dyn-item" role="listitem">
+       <div class="work-single-card">
+        <a class="works-img-link w-inline-block" href="{{project1_url}}">
+         <img alt="Work Img" class="works-img" loading="lazy" sizes="100vw" src="{{project1_image}}" srcset="{{project1_srcset}}"/>
+        </a>
+        <div class="works-inner-flex">
+         <div class="works-inner">
+          <div class="works-title-link">
+           <h4 class="works-title">
+            {{project1_name}}
+           </h4>
+          </div>
+          <p class="works-details">
+           {{project1_details}}
+          </p>
+         </div>
+         <div class="works-yers">
+          {{project1_year}}
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="w-dyn-item" role="listitem">
+       <div class="work-single-card">
+        <a class="works-img-link w-inline-block" href="{{project2_url}}">
+         <img alt="Work Img" class="works-img" loading="lazy" sizes="100vw" src="{{project2_image}}" srcset="{{project2_srcset}}"/>
+        </a>
+        <div class="works-inner-flex">
+         <div class="works-inner">
+          <div class="works-title-link">
+           <h4 class="works-title">
+            {{project2_name}}
+           </h4>
+          </div>
+          <p class="works-details">
+           {{project2_details}}
+          </p>
+         </div>
+         <div class="works-yers">
+          {{project2_year}}
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="w-dyn-item" role="listitem">
+       <div class="work-single-card">
+        <a class="works-img-link w-inline-block" href="{{project3_url}}">
+         <img alt="Work Img" class="works-img" loading="lazy" sizes="100vw" src="{{project3_image}}" srcset="{{project3_srcset}}"/>
+        </a>
+        <div class="works-inner-flex">
+         <div class="works-inner">
+          <div class="works-title-link">
+           <h4 class="works-title">
+            {{project3_name}}
+           </h4>
+          </div>
+          <p class="works-details">
+           {{project3_details}}
+          </p>
+         </div>
+         <div class="works-yers">
+          {{project3_year}}
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="w-dyn-list">
+     <div class="work-grid items w-dyn-items" role="list">
+      <div class="w-dyn-item" role="listitem">
+       <div class="work-single-card">
+        <a class="works-img-link w-inline-block" href="{{project4_url}}">
+         <img alt="Work Img" class="works-img" loading="lazy" sizes="100vw" src="{{project4_image}}" srcset="{{project4_srcset}}"/>
+        </a>
+        <div class="works-inner-flex">
+         <div class="works-inner">
+          <div class="works-title-link">
+           <h4 class="works-title">
+            {{project4_name}}
+           </h4>
+          </div>
+          <p class="works-details">
+           {{project4_details}}
+          </p>
+         </div>
+         <div class="works-yers">
+          {{project4_year}}
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="w-dyn-item" role="listitem">
+       <div class="work-single-card">
+        <a class="works-img-link w-inline-block" href="{{project5_url}}">
+         <img alt="Work Img" class="works-img" loading="lazy" sizes="100vw" src="{{project5_image}}" srcset="{{project5_srcset}}"/>
+        </a>
+        <div class="works-inner-flex">
+         <div class="works-inner">
+          <div class="works-title-link">
+           <h4 class="works-title">
+            {{project5_name}}
+           </h4>
+          </div>
+          <p class="works-details">
+           {{project5_details}}
+          </p>
+         </div>
+         <div class="works-yers">
+          {{project5_year}}
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+#{{section_id}} .works-img {
+  object-fit: cover;
+  width: 100%;
+  max-width: 100%;
+  height: 365px;
+  transition: all .5s;
+}
+
+#{{section_id}} .works-img:hover {
+  transform: scale(1.02);
+}
+
+#{{section_id}} .works-img-link {
+  margin-bottom: 20px;
+  display: block;
+  overflow: hidden;
+}
+
+#{{section_id}} .actually-works-card-img {
+  object-fit: cover;
+  width: 100%;
+  height: 296px;
+}
+
+#{{section_id}} .works-brand-box {
+  background-color: #f8f7eb;
+  border-radius: 100%;
+  justify-content: center;
+  align-items: center;
+  width: 160px;
+  height: 160px;
+  display: flex;
+}
+
+#{{section_id}} .works-brand-box.webflow {
+  background-color: #4353ff;
+}
+
+#{{section_id}} .work-text {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---paragraph-size--sub-heading);
+  line-height: var(--_typography---line-height--line-height-regular);
+  font-weight: var(--_typography---weights--medium);
+  letter-spacing: var(--_typography---letter-spacing--paragraph-small);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+#{{section_id}} .work-grid {
+  grid-column-gap: 20px;
+  grid-row-gap: 20px;
+  grid-template-rows: auto;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-auto-columns: 1fr;
+  display: grid;
+}
+
+#{{section_id}} .work-grid.items {
+  grid-template-columns: 1fr 1fr;
+}
+
+#{{section_id}} .works-img {
+  object-fit: cover;
+  width: 100%;
+  max-width: 100%;
+  height: 365px;
+  transition: all .5s;
+}
+
+#{{section_id}} .works-img:hover {
+  transform: scale(1.02);
+}
+
+#{{section_id}} .works-title {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---title-size--h6);
+  line-height: var(--_typography---line-height--line-height-large);
+  font-weight: var(--_typography---weights--regular);
+  letter-spacing: var(--_typography---letter-spacing--h6-letter-spacing);
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+#{{section_id}} .works-img-link {
+  margin-bottom: 20px;
+  display: block;
+  overflow: hidden;
+}
+
+#{{section_id}} .works-inner-flex {
+  justify-content: space-between;
+  align-items: flex-start;
+  display: flex;
+}
+
+#{{section_id}} .work-title-wrap {
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 190px;
+  transform: translate(0);
+}
+
+#{{section_id}} .works-details {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---paragraph-size--paragraph-big);
+  line-height: var(--_typography---line-height--line-height-large);
+  font-weight: var(--_typography---weights--regular);
+  letter-spacing: var(--_typography---letter-spacing--paragraph-ragular);
+}
+
+#{{section_id}} {
+  margin-top: var(--section-gap-extra-large);
+}
+
+#{{section_id}} .works-brand {
+  margin-bottom: var(--section-gap-medium);
+  justify-content: center;
+  align-items: center;
+  display: flex;
+}
+
+#{{section_id}} .container {
+  width: 100%;
+  max-width: 1860px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+#{{section_id}} .container.nav-container {
+  background-color: var(--_colors---page-background);
+  border-bottom: 1px solid #d5d1b399;
+  padding-left: 16px;
+  padding-right: 0;
+}
+
+#{{section_id}} .works-yers {
+  font-family: var(--_typography---font-family--undefined-font);
+  color: var(--_colors---primary-color);
+  font-size: var(--_typography---paragraph-size--paragraph);
+  line-height: var(--_typography---line-height--line-height-regular);
+  font-weight: var(--_typography---weights--medium);
+  letter-spacing: var(--_typography---letter-spacing--label);
+}
+
+#{{section_id}} .work-title {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---primary-color);
+  text-align: center;
+  letter-spacing: -13px;
+  text-transform: uppercase;
+  font-size: 14vw;
+  font-weight: 500;
+  line-height: 100%;
+}
+
+#{{section_id}} .works-title-link {
+  margin-bottom: 10px;
+  text-decoration: none;
+}
+
+#{{section_id}} .work-flex {
+  grid-row-gap: 60px;
+  flex-flow: column;
+  display: flex;
+}
+
+#{{section_id}} .work-box {
+  grid-column-gap: 10px;
+  grid-row-gap: 10px;
+  flex-flow: wrap;
+  justify-content: space-between;
+  margin-bottom: 60px;
+  display: flex;
+}
+
+#{{section_id}} .works-brand-wrap {
+  background-color: #0f1013;
+  border-radius: 100px;
+  padding: 5px;
+  display: flex;
+}
+
+#{{section_id}} .works-brand-icon {
+  max-width: 80px;
+  height: 80px;
+}
+
+@media screen and (min-width: 1280px) {
+  #{{section_id}} .works-img {
+    height: 480px;
+  }
+  #{{section_id}} .making-project-work-title-wrap {
+    margin-bottom: 97px;
+  }
+  #{{section_id}} .work-title-wrap {
+    margin-bottom: 190px;
+  }
+  #{{section_id}} .container {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  #{{section_id}} .container.nav-container {
+    padding-left: 25px;
+  }
+  #{{section_id}} .work-title {
+    letter-spacing: -11px;
+    font-size: 14vw;
+  }
+  #{{section_id}} .actually-works-card {
+    height: auto;
+    padding: 20px 20px 24px;
+  }
+  #{{section_id}} .actually-works-card.two {
+    padding-right: 19px;
+  }
+}
+
+@media screen and (min-width: 1440px) {
+  #{{section_id}} .works-img {
+    height: 580px;
+  }
+  #{{section_id}} .making-project-work-title-wrap {
+    padding-top: 31px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  #{{section_id}} .work-title-wrap {
+    margin-bottom: 160px;
+  }
+  #{{section_id}} .work-title {
+    letter-spacing: -22px;
+    font-size: 222px;
+    font-weight: 500;
+    line-height: 91%;
+  }
+  #{{section_id}} .work-box {
+    margin-bottom: 60px;
+  }
+  #{{section_id}} .actually-works-card {
+    height: 380px;
+  }
+  #{{section_id}} .actually-works-card-img {
+    height: 380px;
+  }
+}
+
+@media screen and (min-width: 1920px) {
+  #{{section_id}} .actually-works-card.two {
+    width: 361.203px;
+  }
+}
+
+@media screen and (max-width: 991px) {
+  #{{section_id}} .works-brand-box {
+    width: 100px;
+    height: 100px;
+  }
+  #{{section_id}} .work-text {
+    font-size: var(--_typography---paragraph-size--sub-heading);
+  }
+  #{{section_id}} .work-grid {
+    grid-column-gap: 16px;
+    grid-row-gap: 16px;
+  }
+  #{{section_id}} .works-img {
+    height: 273px;
+  }
+  #{{section_id}} .making-project-work-title-wrap {
+    margin-bottom: 20px;
+    padding-top: 20px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .works-img-link {
+    width: 100%;
+  }
+  #{{section_id}} .work-title-wrap {
+    margin-bottom: 100px;
+  }
+  #{{section_id}} .works-details {
+    font-size: var(--_typography---paragraph-size--paragraph);
+  }
+  #{{section_id}} {
+    margin-top: 100px;
+  }
+  #{{section_id}} .container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .container.project-container {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  #{{section_id}} .work-title {
+    font-size: var(--_typography---title-size--h2);
+    letter-spacing: -2px;
+  }
+  #{{section_id}} .making-project-work-title {
+    font-size: var(--_typography---title-size--h6);
+    margin-bottom: 10px;
+  }
+  #{{section_id}} .work-flex {
+    grid-row-gap: 40px;
+  }
+  #{{section_id}} .work-box {
+    margin-bottom: 40px;
+  }
+  #{{section_id}} .works-brand-icon {
+    height: 100%;
+    max-height: 36px;
+  }
+  #{{section_id}} .actually-works-card {
+    height: 100%;
+  }
+  #{{section_id}} .actually-works-grid {
+    grid-template-columns: 1fr 1fr;
+    place-items: stretch stretch;
+  }
+  #{{section_id}} .actually-works-card-number {
+    margin-bottom: 60px;
+  }
+  #{{section_id}} .actually-works-card-title {
+    max-width: 100%;
+  }
+  #{{section_id}} .actually-works-card-flex {
+    grid-row-gap: 8px;
+  }
+  #{{section_id}} .actually-works-card-img {
+    height: 600px;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  #{{section_id}} .works-brand-box {
+    width: 80px;
+    height: 80px;
+  }
+  #{{section_id}} .work-grid {
+    grid-column-gap: 60px;
+    grid-row-gap: 60px;
+    grid-template-columns: 1fr;
+  }
+  #{{section_id}} .work-grid.items {
+    grid-template-columns: 1fr;
+  }
+  #{{section_id}} .works-img {
+    max-width: 100%;
+    height: 519px;
+  }
+  #{{section_id}} .works-img-link {
+    margin-bottom: 15px;
+  }
+  #{{section_id}} .work-title-wrap {
+    margin-bottom: 60px;
+  }
+  #{{section_id}} {
+    margin-top: 80px;
+  }
+  #{{section_id}} .works-brand {
+    margin-bottom: var(--section-gap-small);
+  }
+  #{{section_id}} .container.nav-container {
+    padding-left: 10px;
+  }
+  #{{section_id}} .container.project-container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .works-title-link {
+    margin-bottom: 8px;
+  }
+  #{{section_id}} .work-flex {
+    grid-row-gap: 60px;
+  }
+  #{{section_id}} .works-brand-icon {
+    max-height: 32px;
+  }
+  #{{section_id}} .actually-works-card {
+    height: auto;
+    min-height: 240px;
+  }
+  #{{section_id}} .actually-works-card-number {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .actually-works-card-details {
+    max-width: 515px;
+  }
+  #{{section_id}} .actually-works-card-img {
+    height: 500px;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  #{{section_id}} .works-brand-box {
+    width: 60px;
+    height: 60px;
+  }
+  #{{section_id}} .work-grid {
+    grid-row-gap: 40px;
+  }
+  #{{section_id}} .work-grid.items {
+    grid-row-gap: 48px;
+  }
+  #{{section_id}} .works-img {
+    height: 320px;
+  }
+  #{{section_id}} .making-project-work-title-wrap {
+    padding-top: 10px;
+  }
+  #{{section_id}} .works-img-link {
+    margin-bottom: 16px;
+  }
+  #{{section_id}} .work-title-wrap {
+    margin-bottom: 40px;
+  }
+  #{{section_id}} {
+    margin-top: 60px;
+  }
+  #{{section_id}} .works-brand {
+    margin-bottom: 40px;
+  }
+  #{{section_id}} .works-title-link {
+    margin-bottom: 6px;
+  }
+  #{{section_id}} .work-flex {
+    grid-row-gap: 48px;
+  }
+  #{{section_id}} .work-box {
+    grid-column-gap: 20px;
+    grid-row-gap: 20px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 30px;
+  }
+  #{{section_id}} .works-brand-icon {
+    max-height: 22px;
+  }
+  #{{section_id}} .actually-works-card {
+    padding: 16px;
+  }
+  #{{section_id}} .actually-works-grid {
+    grid-template-columns: 1fr;
+  }
+  #{{section_id}} .actually-works-card-number {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .actually-works-card-title {
+    font-size: var(--_typography---title-size--h6);
+  }
+  #{{section_id}} .actually-works-card-img {
+    height: 370px;
+  }
+}
+</style>
+
+<script>
+  (function() {
+    document.addEventListener("DOMContentLoaded", function() {
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+      gsap.registerPlugin(ScrollTrigger);
+      
+      const section = document.getElementById("{{section_id}}");
+      if (!section) return;
+      
+      // Brand boxes fade-in
+      gsap.fromTo(section.querySelectorAll(".works-brand-box"),
+        { opacity: 0, y: 30 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.8,
+          stagger: 0.15,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: section.querySelector(".works-brand"),
+            start: "top 85%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+      
+      // Title fade-in
+      gsap.fromTo(section.querySelector(".work-title"),
+        { opacity: 0, y: 20 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.8,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: section.querySelector(".work-title-wrap"),
+            start: "top 85%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+      
+      // Grid items fade-in
+      gsap.fromTo(section.querySelectorAll(".work-single-card"),
+        { opacity: 0, y: 40 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.8,
+          stagger: 0.2,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: section.querySelector(".work-content-wrapper"),
+            start: "top 80%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+    });
+  })();
+</script>

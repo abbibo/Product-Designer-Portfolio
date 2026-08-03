@@ -1,0 +1,174 @@
+<!--
+================================================================================
+COMPONENT METADATA & CONFIGURATION (YAML Format)
+================================================================================
+name: Hero Section
+description: The main landing hero section featuring integrated navbar, description, services, completed projects counter, and animated rating summary.
+category: Hero
+version: 1.0.0
+
+variables:
+  - id: logo_text
+    label: Logo Text
+    type: text
+    default: "Damian"
+  - id: hero_name
+    label: Designer Name
+    type: text
+    default: "Damian Madison"
+  - id: hero_description
+    label: Description
+    type: textarea
+    default: "Building interfaces where every design decision serves a purpose, merging strategic thinking, visual storytelling, and deep user empathy."
+  - id: service_1
+    label: Service Point 1
+    type: text
+    default: "Brand identity"
+  - id: service_2
+    label: Service Point 2
+    type: text
+    default: "Website Design"
+  - id: service_3
+    label: Service Point 3
+    type: text
+    default: "Development"
+  - id: counter_text
+    label: Counter Label
+    type: text
+    default: "Project successfully completed"
+  - id: rating_value
+    label: Rating Value
+    type: text
+    default: "4.9/5"
+  - id: rating_description
+    label: Rating Description
+    type: text
+    default: "Trusted by 100+ businesses"
+  - id: hero_bg_image
+    label: Background Image URL
+    type: text
+    default: "images/hero-bg.jpg"
+  - id: hero_bg_srcset
+    label: Background Image Srcset
+    type: text
+    default: ""
+  - id: hero_bg_alt
+    label: Background Image Alt Text
+    type: text
+    default: "Portrait of a man with a beard and black cap in front of the ocean"
+
+dependencies:
+  css:
+    - "https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/css/damian-madison.webflow.shared.4cc0c0871.css"
+  js:
+    - "https://d3e54v103j8qbb.cloudfront.net/js/jquery-3.5.1.min.dc5e7f18c8.js?site=69ecdae4f952febf06f568ef"
+    - "https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/js/webflow.schunk.7a143ecb35f54dba.js"
+    - "https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/js/webflow.schunk.81e84d375e916845.js"
+    - "https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/js/webflow.schunk.9ee5554dda6302e0.js"
+    - "https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/js/webflow.schunk.576b8a98db5a86f0.js"
+    - "https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/js/webflow.0f587c5d.ce63b3cd3334c5f3.js"
+    - "https://cdn.prod.website-files.com/gsap/3.15.0/gsap.min.js"
+    - "https://cdn.prod.website-files.com/gsap/3.15.0/ScrollTrigger.min.js"
+    - "https://cdn.prod.website-files.com/gsap/3.15.0/SplitText.min.js"
+    - "https://cdn.prod.website-files.com/gsap/3.15.0/EasePack.min.js"
+================================================================================
+-->
+
+<!-- ========================================================================= -->
+<!-- COMPONENT MARKUP                                                          -->
+<!-- ========================================================================= -->
+        <section>
+            <header class="navbar-header" id="navbar">
+                <div class="container navbar-container">
+                    <a href="#" class="navbar-logo">
+                        {{logo_text}}<span class="logo-dot">.</span>
+                    </a>
+                    <nav class="navbar-links" id="navbar-links">
+                        <a href="#Webflow-Work" class="nav-link">Works</a>
+                        <a href="#services" class="nav-link">Services</a>
+                        <a href="#ceo-message" class="nav-link">About</a>
+                        <a href="#contact" class="nav-link">Contact</a>
+                    </nav>
+                    <div class="navbar-actions">
+                        <a href="#contact" class="navbar-cta">Let's Talk</a>
+                        <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+                            <span class="hamburger-bar"></span>
+                            <span class="hamburger-bar"></span>
+                            <span class="hamburger-bar"></span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            <div class="hero-min-height">
+    <div class="section-spacing">
+        <div class="container">
+            <div class="hero-middle-content">
+                <div class="hero-middle-row">
+                    <p class="text-base-medium hero-middle-p">{{hero_description}}</p>
+                    <div class="hero-second-left">
+                        <div class="hero-bottom-block-title">How can I help you?</div>
+                        <div class="service-list-points">
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>{{service_1}}</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>{{service_2}}</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>{{service_3}}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-middle-botto">
+                    <div class="hero-middle-bottom-left">
+                        <div class="rt-counter-box">
+                            <div class="w-layout-hflex rt-counter-number-wrap">
+                                <div class="w-layout-vflex rt-counter rt-heading-three-counter">
+                                    <div class="w-layout-vflex rt-counter-train">
+                                        <div class="rt-small-counter-text rt-text-white-two white-text">0</div>
+                                    </div>
+                                    <div class="w-layout-vflex rt-counter-train">
+                                        <div class="rt-small-counter-text rt-text-white-two white-text">1</div>
+                                    </div>
+                                </div>
+                                <div class="w-layout-vflex rt-counter rt-heading-three-counter margin-left-for-one">
+                                    <div class="w-layout-vflex rt-counter-train">
+                                        <div class="rt-small-counter-text rt-text-white-two white-text">0</div>
+                                        <div class="rt-small-counter-text rt-text-white-two white-text">1</div>
+                                    </div>
+                                    <div class="w-layout-vflex rt-counter-train">
+                                        <div class="rt-small-counter-text rt-text-white-two white-text">2</div>
+                                        <div class="rt-small-counter-text rt-text-white-two white-text">0</div>
+                                    </div>
+                                </div>
+                                <div class="_0-text-block-for-counter">0</div>
+                            </div>
+                        </div>
+                        <div class="text-base-medium hero-counter-bottom-text">{{counter_text}}</div>
+                    </div>
+                    <div class="hero-middle-bottom-right">
+                        <div class="w-layout-hflex hero-rating-wrap">
+                            <div class="w-layout-hflex hero-rating-stars"><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg" loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg"
+                                    loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg" loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg"
+                                    loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg" loading="lazy" alt="" /></div>
+                            <div class="text-base-medium">{{rating_value}}</div>
+                        </div>
+                        <div class="text-base-medium">{{rating_description}}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-text-block name-for-mobile">{{hero_name}}</div>
+        </div>
+    </div>
+    <div class="hero-text-block">{{hero_name}}</div><img src="{{hero_bg_image}}" loading="eager" alt="{{hero_bg_alt}}" class="hero-bg" /></div>
+    </section>

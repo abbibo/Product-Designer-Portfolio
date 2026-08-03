@@ -1,0 +1,656 @@
+<!--
+================================================================================
+COMPONENT METADATA & CONFIGURATION (YAML Format)
+================================================================================
+name: CEO Message Section
+description: Quotes section display featuring the message from the CEO/Founder with profile details and background images.
+category: Profile
+version: 1.0.0
+
+variables:
+  - id: section_id
+    label: Section ID
+    type: text
+    default: "ceo-message"
+  - id: section_class
+    label: Section Class
+    type: text
+    default: ""
+  - id: sub_title
+    label: Subtitle Label
+    type: text
+    default: "Message of CEO"
+  - id: message_part1
+    label: Message Body Part 1
+    type: textarea
+    default: "When we started this agency, our goal was simple: make digital products easier, faster, and smarter for businesses."
+  - id: message_part2
+    label: Message Body Part 2 (Underlined)
+    type: textarea
+    default: "Today, with AI and no-code, we’re helping clients turn ideas into solutions without the old limits of cost or time."
+  - id: ceo_image
+    label: Author Image URL
+    type: text
+    default: "https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69bf8d1f273121e5d57e8a84_Menue%20Author.jpg"
+  - id: ceo_name
+    label: Author Name
+    type: text
+    default: "Marco Jr."
+  - id: ceo_title
+    label: Author Credentials
+    type: text
+    default: "Founder AT Genxell"
+
+dependencies:
+  css: []
+  js:
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"
+    - "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"
+================================================================================
+-->
+
+<section id="{{section_id}}" class="section about-me-section {{section_class}}">
+ <div class="inner-section">
+  <div class="section-borderbox about-me-main">
+   <div class="w-layout-blockcontainer container w-container">
+    <div class="about-me-wrapper">
+     <div class="about-me-inner" data-w-id="c7669a00-c372-7045-1205-f07ebf15d916" style="opacity:0">
+      <div class="about-me-sub-title">
+       {{sub_title}}
+      </div>
+      <h3 class="about-me-message">
+       "{{message_part1}}
+       <span class="span-title">
+        {{message_part2}}"
+       </span>
+      </h3>
+      <img alt="Thin horizontal black border with small vertical white lines evenly spaced." class="about-me-divider" loading="lazy" src="https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69bd734798c067ce7bccf67f_Border.png"/>
+      <div class="about-me-flex">
+       <img alt="Author Img" class="about-me-img" loading="lazy" src="{{ceo_image}}"/>
+       <div class="about-me-box">
+        <h4 class="about-me">
+         {{ceo_name}}
+        </h4>
+        <div class="about-me-title">
+         {{ceo_title}}
+        </div>
+       </div>
+      </div>
+      <div class="shape-white">
+      </div>
+      <div class="shape-white tr">
+      </div>
+      <div class="shape-white bl">
+      </div>
+      <div class="shape-white br">
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+#{{section_id}} .about-me-img {
+  max-width: 60px;
+  height: 54px;
+}
+
+#{{section_id}} {
+  background-image: url("https://cdn.prod.website-files.com/69bd734798c067ce7bccf62f/69bd734798c067ce7bccf67e_x%20Bg.jpg");
+  background-position: 50%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: var(--section-gap-extra-large, 100px);
+}
+
+#{{section_id}} .about-me-title {
+  font-family: var(--_typography---font-family--undefined-font);
+  color: var(--_colors---white-color);
+  font-size: var(--_typography---title-size--lebel-text-undefined);
+  line-height: var(--_typography---line-height--line-height-small);
+  font-weight: var(--_typography---weights--medium);
+  letter-spacing: var(--_typography---letter-spacing--label);
+  text-transform: uppercase;
+}
+
+#{{section_id}} .about-me-sub-title {
+  font-family: var(--_typography---font-family--undefined-font);
+  color: var(--_colors---white-color);
+  font-size: var(--_typography---paragraph-size--paragraph-large);
+  line-height: var(--_typography---line-height--line-height-large);
+  font-weight: var(--_typography---weights--medium);
+  letter-spacing: var(--_typography---letter-spacing--label);
+  text-transform: uppercase;
+  margin-bottom: 50px;
+}
+
+#{{section_id}} .shape-white {
+  border-top: 1px solid #fff;
+  border-left: 1px solid #fff;
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  inset: -1px auto auto -1px;
+}
+
+#{{section_id}} .shape-white.tr {
+  border-left-style: none;
+  border-right: 1px solid #fff;
+  inset: -1px -1px auto auto;
+}
+
+#{{section_id}} .shape-white.bl {
+  border-top-style: none;
+  border-bottom: 1px solid #fff;
+  inset: auto auto -1px -1px;
+}
+
+#{{section_id}} .shape-white.br {
+  border-style: none solid solid none;
+  border-bottom-width: 1px;
+  border-bottom-color: #fff;
+  border-right-width: 1px;
+  border-right-color: #fff;
+  inset: auto -1px -1px auto;
+}
+
+#{{section_id}} .about-me-inner {
+  -webkit-backdrop-filter: blur(154px);
+  backdrop-filter: blur(154px);
+  background-color: #23252a33;
+  border: 1px solid #fff3;
+  max-width: 520px;
+  margin-left: auto;
+  padding: 50px;
+  position: relative;
+}
+
+#{{section_id}} .about-me {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---white-color);
+  font-size: var(--_typography---paragraph-size--paragraph-extra-large);
+  line-height: var(--_typography---line-height--line-height-regular);
+  font-weight: var(--_typography---weights--medium);
+  letter-spacing: var(--_typography---letter-spacing--paragraph-ragular);
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
+#{{section_id}} .about-me-message {
+  font-family: var(--_typography---font-family--primary-font);
+  color: var(--_colors---white-color);
+  font-size: var(--_typography---title-size--h6);
+  line-height: var(--_typography---line-height--line-height-large);
+  font-weight: var(--_typography---weights--regular);
+  letter-spacing: -.8px;
+  margin-top: 0;
+  margin-bottom: 130px;
+}
+
+#{{section_id}} .about-me-divider {
+  height: 9.9375px;
+}
+
+#{{section_id}} .section-borderbox {
+  border-left: 1.2px solid #d5d1b399;
+  border-right: 1.2px solid #d5d1b399;
+  width: 100%;
+  max-width: 1860px;
+  margin-left: auto;
+  margin-right: auto;
+  position: relative;
+}
+
+#{{section_id}} .section-borderbox.about-section {
+  padding-top: 0;
+  padding-bottom: var(--section-gap-medium);
+}
+
+#{{section_id}} .section-borderbox.contact-form {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.policy-hero-section {
+  padding-top: 160px;
+  padding-bottom: 140px;
+}
+
+#{{section_id}} .section-borderbox.footer-boder-section {
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.policy {
+  padding-top: 0;
+  padding-bottom: 140px;
+}
+
+#{{section_id}} .section-borderbox.contact {
+  border-bottom: 1px solid #d5d1b399;
+  padding-top: 160px;
+  padding-bottom: 40px;
+}
+
+#{{section_id}} .section-borderbox.about-pages {
+  padding-top: 160px;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.about-genxell {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+  height: 900px;
+}
+
+#{{section_id}} .section-borderbox.plan-design {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.faq {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.faq:where(.w-variant-d6d06077-0f2c-5e45-50b7-d810ddc2736b) {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+}
+
+#{{section_id}} .section-borderbox.testimonial {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.about-me-main {
+  padding-top: 140px;
+  padding-bottom: 140px;
+}
+
+#{{section_id}} .section-borderbox.expertise {
+  height: 600vh;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.companies-logo {
+  border-left-color: #d5d1b300;
+  border-right-color: #d5d1b300;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.about-hero-section {
+  padding-top: 160px;
+  padding-bottom: 80px;
+}
+
+#{{section_id}} .section-borderbox.actually-works {
+  padding-top: 0;
+  padding-bottom: var(--section-gap-extra-large);
+  position: relative;
+}
+
+#{{section_id}} .section-borderbox.pages {
+  padding-top: 160px;
+  padding-bottom: 100px;
+}
+
+#{{section_id}} .section-borderbox.project-section {
+  z-index: 10;
+  border-top: 1px solid var(--_colors---border-color);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.project-single-section {
+  padding-top: 0;
+}
+
+#{{section_id}} .section-borderbox.blog-pages {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.blog-single-pages {
+  padding-top: 160px;
+  padding-bottom: 120px;
+}
+
+#{{section_id}} .section-borderbox.blog-single-wrapper {
+  padding-top: 0;
+  padding-bottom: var(--section-gap-small);
+}
+
+#{{section_id}} .section-borderbox.border-bottom, #{{section_id}} .section-borderbox.bottom-border {
+  border-bottom: 1px solid var(--_colors---border-color);
+}
+
+#{{section_id}} .section-borderbox.smart-project {
+  border-left-color: #d5d1b333;
+  border-right-color: #d5d1b333;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.contact-section {
+  border-left-color: #d5d1b333;
+  border-right-width: 1.2px;
+  border-right-color: #d5d1b333;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.blog-section {
+  padding-bottom: 0;
+}
+
+#{{section_id}} .section-borderbox.chengelog {
+  padding-bottom: var(--section-gap-ragular);
+  border-bottom: 1px solid var(--_colors---border-color);
+}
+
+#{{section_id}} .container {
+  width: 100%;
+  max-width: 1860px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+#{{section_id}} .container.nav-container {
+  background-color: var(--_colors---page-background);
+  border-bottom: 1px solid #d5d1b399;
+  padding-left: 16px;
+  padding-right: 0;
+}
+
+#{{section_id}} .about-me-img {
+  max-width: 60px;
+  height: 54px;
+}
+
+#{{section_id}} .inner-section {
+  z-index: 9;
+  width: 100%;
+  max-width: 1920px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 30px;
+  padding-right: 30px;
+}
+
+#{{section_id}} .inner-section.genxell-section {
+  z-index: -1;
+  position: relative;
+}
+
+#{{section_id}} .about-me-flex {
+  grid-column-gap: 15px;
+  grid-row-gap: 15px;
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 23px;
+  display: flex;
+}
+
+@media screen and (min-width: 1280px) {
+  #{{section_id}} .section-borderbox.expertise {
+    height: 500vh;
+  }
+  #{{section_id}} .container {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+  #{{section_id}} .container.nav-container {
+    padding-left: 25px;
+  }
+}
+
+@media screen and (min-width: 1440px) {
+  #{{section_id}} .section-borderbox.about-genxell {
+    height: 980px;
+  }
+}
+
+@media screen and (max-width: 991px) {
+  #{{section_id}} .about-me-sub-title {
+    margin-bottom: 40px;
+  }
+  #{{section_id}} .about-me-inner {
+    max-width: 100%;
+    padding: 40px;
+  }
+  #{{section_id}} .about-me {
+    font-weight: var(--_typography---weights--regular);
+    margin-bottom: 8px;
+  }
+  #{{section_id}} .about-me-message {
+    letter-spacing: -.2px;
+    margin-bottom: 100px;
+  }
+  #{{section_id}} .about-me-divider {
+    width: 100%;
+  }
+  #{{section_id}} .section-borderbox {
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .section-borderbox.about-section {
+    padding-top: 100px;
+  }
+  #{{section_id}} .section-borderbox.policy-hero-section {
+    padding-top: 100px;
+    padding-bottom: 100px;
+  }
+  #{{section_id}} .section-borderbox.footer-boder-section {
+    padding-bottom: 10px;
+  }
+  #{{section_id}} .section-borderbox.policy {
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.contact {
+    padding-top: 109px;
+  }
+  #{{section_id}} .section-borderbox.about-pages {
+    padding-top: 100px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    height: 100%;
+    min-height: 460px;
+    padding-top: 100px;
+    padding-bottom: 100px;
+  }
+  #{{section_id}} .section-borderbox.testimonial {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.about-me-main {
+    padding-top: var(--section-gap-large);
+    padding-bottom: var(--section-gap-large);
+  }
+  #{{section_id}} .section-borderbox.about-hero-section {
+    padding-top: 130px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.actually-works {
+    padding-bottom: var(--section-gap-large);
+  }
+  #{{section_id}} .section-borderbox.pages {
+    padding-top: 140px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.blog-single-pages {
+    padding-top: 120px;
+    padding-bottom: 100px;
+  }
+  #{{section_id}} .section-borderbox.bottom-border {
+    border-bottom-style: none;
+  }
+  #{{section_id}} .section-borderbox.smart-project, #{{section_id}} .section-borderbox.contact-section, #{{section_id}} .section-borderbox.contact-section {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.chengelog {
+    padding-bottom: var(--section-zero);
+  }
+  #{{section_id}} .container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .container.project-container {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  #{{section_id}} .inner-section {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  #{{section_id}} .about-me-flex {
+    grid-column-gap: 10px;
+    grid-row-gap: 10px;
+    margin-top: 20px;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  #{{section_id}} .about-me-sub-title {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .about-me-inner {
+    padding: 30px;
+  }
+  #{{section_id}} .about-me-message {
+    margin-bottom: 20px;
+  }
+  #{{section_id}} .section-borderbox {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.about-section {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.policy-hero-section {
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.about-pages {
+    padding-top: 80px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    min-height: 320px;
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.about-me-main {
+    padding-top: 80px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.expertise {
+    height: auto;
+  }
+  #{{section_id}} .section-borderbox.about-hero-section {
+    padding-top: 120px;
+  }
+  #{{section_id}} .section-borderbox.pages {
+    padding-top: 140px;
+    padding-bottom: 80px;
+  }
+  #{{section_id}} .section-borderbox.blog-single-pages {
+    padding-top: 110px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.border-bottom, #{{section_id}} .section-borderbox.bottom-border {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.smart-project {
+    padding-top: 60px;
+  }
+  #{{section_id}} .container.nav-container {
+    padding-left: 10px;
+  }
+  #{{section_id}} .container.project-container {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  #{{section_id}} .about-me-inner {
+    padding: 20px;
+  }
+  #{{section_id}} .section-borderbox {
+    padding-bottom: 0;
+  }
+  #{{section_id}} .section-borderbox.about-section {
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.policy-hero-section {
+    padding-top: 93px;
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .section-borderbox.policy {
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.contact {
+    padding-top: 83px;
+  }
+  #{{section_id}} .section-borderbox.about-pages {
+    padding-top: 60px;
+  }
+  #{{section_id}} .section-borderbox.about-genxell {
+    min-height: 199px;
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.about-me-main {
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.about-hero-section {
+    padding-top: 110px;
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .section-borderbox.pages {
+    padding-top: 110px;
+    padding-bottom: 60px;
+  }
+  #{{section_id}} .section-borderbox.blog-single-pages {
+    padding-top: 93px;
+    padding-bottom: 40px;
+  }
+  #{{section_id}} .about-me-img {
+    max-width: 54px;
+  }
+}
+</style>
+
+<script>
+  (function() {
+    document.addEventListener("DOMContentLoaded", function() {
+      if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+      gsap.registerPlugin(ScrollTrigger);
+      
+      const section = document.getElementById("{{section_id}}");
+      if (!section) return;
+      
+      // Fade in the message block
+      gsap.fromTo(section.querySelector(".about-me-inner"),
+        { opacity: 0, scale: 0.96, y: 30 },
+        {
+          opacity: 1,
+          scale: 1,
+          y: 0,
+          duration: 1,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: section.querySelector(".about-me-wrapper"),
+            start: "top 85%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+    });
+  })();
+</script>
