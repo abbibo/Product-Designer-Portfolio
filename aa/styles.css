@@ -8726,3 +8726,205 @@ body {
   }
 }
 
+/* ==========================================================================
+   Mobile Hero Section Positioning & Visual Hierarchy (Refined Layout)
+   ========================================================================== */
+@media screen and (max-width: 991px) {
+  .hero-min-height {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+    padding-bottom: 0;
+  }
+
+  /* Subtle bottom gradient overlay to guarantee maximum legibility */
+  .hero-min-height::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(15, 16, 19, 0.15) 0%,
+      rgba(15, 16, 19, 0.1) 40%,
+      rgba(15, 16, 19, 0.75) 80%,
+      rgba(15, 16, 19, 0.95) 100%
+    );
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .hero-bg {
+    object-position: 50% 12% !important;
+    height: 100% !important;
+  }
+
+  .hero-min-height .section-spacing {
+    position: relative;
+    z-index: 2;
+    padding-top: 100px;
+    padding-bottom: 28px;
+    margin-top: auto;
+    width: 100%;
+  }
+
+  /* Hide top description text & services list on mobile, matching reference */
+  .hero-middle-row,
+  .text-base-medium.hero-middle-p,
+  .hero-second-left {
+    display: none !important;
+  }
+
+  .hero-middle-content {
+    grid-column-gap: 0;
+    grid-row-gap: 0;
+    gap: 0;
+    margin-bottom: 0;
+  }
+
+  /* Bottom statistics and rating stack */
+  .hero-middle-botto {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    grid-column-gap: 0 !important;
+    grid-row-gap: 20px !important;
+    gap: 20px !important;
+    margin-bottom: 20px !important;
+  }
+
+  .hero-middle-bottom-left {
+    margin-bottom: 0 !important;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rt-counter-number-wrap {
+    align-items: flex-end;
+  }
+
+  .rt-small-counter-text.rt-text-white-two,
+  ._0-text-block-for-counter {
+    font-size: 42px !important;
+    line-height: 48px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+  }
+
+  .text-base-medium.hero-counter-bottom-text {
+    font-size: 15px !important;
+    line-height: 20px !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-weight: 500 !important;
+    margin-top: 4px;
+    max-width: 220px;
+  }
+
+  .hero-middle-bottom-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+  }
+
+  .hero-rating-wrap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .hero-rating-stars img {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hero-rating-wrap .text-base-medium {
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+  }
+
+  .hero-middle-bottom-right > .text-base-medium:not(.hero-rating-wrap .text-base-medium) {
+    font-size: 15px !important;
+    line-height: 20px !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-weight: 500 !important;
+  }
+
+  /* Main heading (name) at the very bottom */
+  .hero-text-block.name-for-mobile,
+  .hero-min-height .name-for-mobile {
+    display: block !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    position: relative;
+    z-index: 2;
+    font-family: var(--font-family-heading, 'Manrope', sans-serif) !important;
+    font-size: clamp(38px, 15.5vw, 76px) !important;
+    line-height: 1.08 !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.5px !important;
+    text-align: center !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    color: #ffffff !important;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  /* Hide desktop text block at bottom */
+  .hero-min-height > .hero-text-block:not(.name-for-mobile) {
+    display: none !important;
+  }
+}
+
+/* Move Desktop "Abey Paul" text upward so the entire name is fully visible within its container without clipping or overlap */
+@media screen and (min-width: 992px) {
+  .hero-min-height {
+    padding-bottom: 50px !important;
+  }
+  .hero-min-height .name-for-mobile,
+  .hero-text-block.name-for-mobile {
+    display: none !important;
+  }
+  .hero-min-height > .hero-text-block:not(.name-for-mobile),
+  .hero-text-block:not(.name-for-mobile) {
+    position: relative;
+    z-index: 2;
+    transform: translateY(-80px) !important;
+    margin-bottom: 0 !important;
+  }
+}
+
+@media screen and (max-width: 479px) {
+  .hero-min-height .section-spacing {
+    padding-top: 90px;
+    padding-bottom: 20px;
+  }
+  .hero-middle-botto {
+    gap: 16px !important;
+    margin-bottom: 16px !important;
+  }
+  .rt-small-counter-text.rt-text-white-two,
+  ._0-text-block-for-counter {
+    font-size: 38px !important;
+    line-height: 44px !important;
+  }
+  .hero-text-block.name-for-mobile,
+  .hero-min-height .name-for-mobile {
+    font-size: clamp(38px, 15.5vw, 68px) !important;
+    text-align: center !important;
+  }
+}
+
+
+
+

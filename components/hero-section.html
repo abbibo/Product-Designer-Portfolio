@@ -11,39 +11,43 @@ variables:
   - id: logo_text
     label: Logo Text
     type: text
-    default: "Damian"
+    default: "Abey"
   - id: hero_name
     label: Designer Name
     type: text
-    default: "Damian Madison"
+    default: "Abey Paul"
   - id: hero_description
     label: Description
     type: textarea
-    default: "Building interfaces where every design decision serves a purpose, merging strategic thinking, visual storytelling, and deep user empathy."
+    default: "Designing digital products that combine strategic thinking, user-centered design, and AI-powered workflows to transform complex ideas into intuitive, scalable experiences. From research and wireframes to polished interfaces and developer handoff."
   - id: service_1
     label: Service Point 1
     type: text
-    default: "Brand identity"
+    default: "UX/UI Design"
   - id: service_2
     label: Service Point 2
     type: text
-    default: "Website Design"
+    default: "Design Systems"
   - id: service_3
     label: Service Point 3
     type: text
-    default: "Development"
+    default: "AI Prototyping"
+  - id: service_4
+    label: Service Point 4
+    type: text
+    default: "MVP Development."
   - id: counter_text
     label: Counter Label
     type: text
-    default: "Project successfully completed"
+    default: "3+ Years of Experience in:"
   - id: rating_value
     label: Rating Value
     type: text
-    default: "4.9/5"
+    default: ""
   - id: rating_description
     label: Rating Description
     type: text
-    default: "Trusted by 100+ businesses"
+    default: ""
   - id: hero_bg_image
     label: Background Image URL
     type: text
@@ -106,7 +110,7 @@ dependencies:
                 <div class="hero-middle-row">
                     <p class="text-base-medium hero-middle-p">{{hero_description}}</p>
                     <div class="hero-second-left">
-                        <div class="hero-bottom-block-title">How can I help you?</div>
+                        <div class="hero-bottom-block-title">Product Design</div>
                         <div class="service-list-points">
                             <div class="hero-overflow-hidden-for-animate">
                                 <div class="service-list-block">
@@ -126,6 +130,12 @@ dependencies:
                                     <div>{{service_3}}</div>
                                 </div>
                             </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>{{service_4}}</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -133,37 +143,64 @@ dependencies:
                     <div class="hero-middle-bottom-left">
                         <div class="rt-counter-box">
                             <div class="w-layout-hflex rt-counter-number-wrap">
-                                <div class="w-layout-vflex rt-counter rt-heading-three-counter">
-                                    <div class="w-layout-vflex rt-counter-train">
-                                        <div class="rt-small-counter-text rt-text-white-two white-text">0</div>
-                                    </div>
-                                    <div class="w-layout-vflex rt-counter-train">
-                                        <div class="rt-small-counter-text rt-text-white-two white-text">1</div>
-                                    </div>
-                                </div>
-                                <div class="w-layout-vflex rt-counter rt-heading-three-counter margin-left-for-one">
-                                    <div class="w-layout-vflex rt-counter-train">
-                                        <div class="rt-small-counter-text rt-text-white-two white-text">0</div>
-                                        <div class="rt-small-counter-text rt-text-white-two white-text">1</div>
-                                    </div>
-                                    <div class="w-layout-vflex rt-counter-train">
-                                        <div class="rt-small-counter-text rt-text-white-two white-text">2</div>
-                                        <div class="rt-small-counter-text rt-text-white-two white-text">0</div>
-                                    </div>
-                                </div>
-                                <div class="_0-text-block-for-counter">0</div>
+                                <div class="_0-text-block-for-counter">3+</div>
                             </div>
                         </div>
-                        <div class="text-base-medium hero-counter-bottom-text">{{counter_text}}</div>
+                        <div class="text-base-medium hero-counter-bottom-text">Years of Experience in:</div>
+                        <div class="service-list-points" style="margin-top: 6px;">
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>SaaS Products</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>AI Products &amp; Automation</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>B2B Software</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>B2C Digital Products</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>Digital Marketing</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>Brand Identity &amp; Visual Systems</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="hero-middle-bottom-right">
-                        <div class="w-layout-hflex hero-rating-wrap">
-                            <div class="w-layout-hflex hero-rating-stars"><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg" loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg"
-                                    loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg" loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg"
-                                    loading="lazy" alt="" /><img src="https://cdn.prod.website-files.com/69ecdae4f952febf06f568ef/69eceddc9ac78c139c7debf0_Vector%20(98).svg" loading="lazy" alt="" /></div>
-                            <div class="text-base-medium">{{rating_value}}</div>
+                        <div class="service-list-points">
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>End-to-End Product Design Process</div>
+                                </div>
+                            </div>
+                            <div class="hero-overflow-hidden-for-animate">
+                                <div class="service-list-block">
+                                    <div class="service-list-point"></div>
+                                    <div>AI-First Rapid Prototyping Workflow</div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-base-medium">{{rating_description}}</div>
                     </div>
                 </div>
             </div>
