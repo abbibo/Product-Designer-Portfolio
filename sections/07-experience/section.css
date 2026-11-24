@@ -1,0 +1,13 @@
+/* [SECTION: experience | 07 / PROFESSIONAL EXPERIENCE] Scoped Styles */
+#experience {
+  .experience-list-wrap { display: flex; flex-direction: column; gap: 28px; margin-top: 56px; }
+  .experience-item-card { display: grid; grid-template-columns: 240px 1fr; gap: 40px; padding: 36px; }
+  .experience-item-card:hover { border-color: var(--border-active); transform: translateX(6px); }
+  .exp-period-label, .exp-type-meta { color: var(--gold); }
+  .exp-period-label { font-size: 0.85rem; margin-bottom: 6px; }
+  .exp-type-meta { font-size: 0.75rem; margin-top: 4px; }
+  .exp-company-text { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; }
+  .exp-role-title { font-size: 1.35rem; margin-bottom: 12px; }
+  .exp-duties-copy { font-size: 0.95rem; color: var(--text-muted); line-height: 1.65; }
+  @media (max-width: 768px) { .experience-item-card { grid-template-columns: 1fr; gap: 16px; padding: 24px; } }
+}

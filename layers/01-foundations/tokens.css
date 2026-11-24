@@ -1,0 +1,89 @@
+/* [LAYER 01: Global Design Foundations] Design Tokens — Dark & Light Theme Matrix */
+:root {
+  --font-display: 'Syne', -apple-system, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-heading: 'Manrope', -apple-system, sans-serif;
+  --font-body: 'Inter', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --max-w: 1380px;
+  --pad-x: 32px;
+  --section-pad-y: clamp(88px, 9.5vw, 136px);
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 0.2s;
+  --dur-mid: 0.4s;
+  --dur-slow: 0.8s;
+  --t-fast: all 0.2s ease;
+  --t-mid: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Default & Dark Theme Palette */
+  --canvas: #090a0d;
+  --surface-1: #101319;
+  --surface-2: #161922;
+  --card-bg: rgba(18, 22, 30, 0.76);
+  --card-hover: rgba(25, 30, 42, 0.92);
+  --card-subtle-bg: rgba(255, 255, 255, 0.04);
+  --glass-bg: rgba(12, 14, 18, 0.82);
+  --header-scrolled-bg: rgba(9, 10, 13, 0.94);
+  --overlay-bg: rgba(6, 7, 10, 0.92);
+  --text-main: #f5f6f8;
+  --text-muted: #8b93a5;
+  --text-dim: #555e71;
+  --text-inverse: #090a0d;
+  --gold: #e5c378;
+  --gold-soft: #f4e8c1;
+  --gold-glow: rgba(229, 195, 120, 0.25);
+  --gold-tint: rgba(229, 195, 120, 0.08);
+  --emerald: #22c55e;
+  --emerald-glow: rgba(34, 197, 94, 0.25);
+  --red: #ef4444;
+  --border-light: rgba(255, 255, 255, 0.08);
+  --border-card: rgba(255, 255, 255, 0.12);
+  --border-active: rgba(229, 195, 120, 0.45);
+  --hero-grad: radial-gradient(circle at 55% 45%, rgba(9, 10, 13, 0.4) 0%, rgba(9, 10, 13, 0.82) 65%, rgba(9, 10, 13, 0.98) 100%);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="light"] {
+  --canvas: #f8f9fc;
+  --surface-1: #ffffff;
+  --surface-2: #f1f3f8;
+  --card-bg: rgba(255, 255, 255, 0.88);
+  --card-hover: #ffffff;
+  --card-subtle-bg: rgba(15, 23, 42, 0.03);
+  --glass-bg: rgba(248, 249, 252, 0.88);
+  --header-scrolled-bg: rgba(255, 255, 255, 0.95);
+  --overlay-bg: rgba(15, 23, 42, 0.65);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+  --text-inverse: #ffffff;
+  --gold: #9a6f1a;
+  --gold-soft: #fef3c7;
+  --gold-glow: rgba(154, 111, 26, 0.2);
+  --gold-tint: rgba(154, 111, 26, 0.08);
+  --emerald: #15803d;
+  --emerald-glow: rgba(21, 128, 61, 0.2);
+  --red: #dc2626;
+  --border-light: rgba(15, 23, 42, 0.08);
+  --border-card: rgba(15, 23, 42, 0.12);
+  --border-active: rgba(154, 111, 26, 0.45);
+  --hero-grad: radial-gradient(circle at 55% 45%, rgba(248, 249, 252, 0.45) 0%, rgba(248, 249, 252, 0.85) 65%, rgba(248, 249, 252, 0.98) 100%);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.12);
+}
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, stroke 0.3s ease, fill 0.3s ease !important;
+  transition-delay: 0s !important;
+}

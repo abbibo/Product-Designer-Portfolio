@@ -1,0 +1,30 @@
+/* [SECTION: contact | 09 / CONTACT & INQUIRIES] Scoped Styles */
+#contact {
+  .contact-split-stage { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: flex-start; margin-top: 56px; }
+  .contact-meta-channels, .contact-availability-card, .contact-links-stack, .contact-interactive-form, .input-field-wrap { display: flex; flex-direction: column; }
+  .contact-meta-channels { gap: 24px; }
+  .contact-channel-kicker { font-size: 0.8rem; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
+  .direct-email-big { font-size: clamp(1.65rem, 3vw, 2.5rem); letter-spacing: -0.03em; color: var(--gold); word-break: break-word; }
+  .direct-email-big:hover { color: var(--gold-soft); }
+  .contact-links-stack { margin-top: 16px; gap: 10px; }
+  .contact-detail-link, .contact-detail-text, .contact-detail-accent { font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; }
+  .contact-detail-text { color: var(--text-muted); }
+  .contact-detail-accent { color: var(--gold); }
+  .contact-availability-card { padding: 24px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border-light); gap: 12px; }
+  .availability-row { display: flex; align-items: center; gap: 8px; }
+  .availability-status-text { font-size: 0.82rem; color: var(--emerald); font-weight: 600; }
+  .availability-copy { font-size: 0.92rem; color: var(--text-muted); }
+  .contact-sla-note { font-size: 0.82rem; color: var(--text-dim); }
+  .contact-interactive-form { padding: 44px; box-shadow: var(--shadow-md); gap: 22px; }
+  .honeypot-field { display: none; }
+  .input-field-wrap { gap: 8px; }
+  .field-label { font-size: 0.88rem; font-weight: 600; color: var(--text-muted); }
+  .field-control { width: 100%; padding: 15px 18px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border-card); color: var(--text-main); font-family: var(--font-body); font-size: 0.95rem; transition: var(--t-fast); }
+  select.field-control option { background: var(--surface-1); color: var(--text-main); }
+  .field-control:focus { border-color: var(--gold); background: var(--surface-1); box-shadow: 0 0 0 3px var(--gold-glow); }
+  .field-control.textarea { min-height: 130px; resize: vertical; }
+  .form-response-alert { padding: 16px; border-radius: var(--radius-sm); font-size: 0.92rem; display: none; }
+  .form-response-alert.success { display: block; background: var(--emerald-glow); border: 1px solid var(--emerald); color: var(--emerald); }
+  .form-response-alert.error { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); color: var(--red); }
+  @media (max-width: 991px) { .contact-split-stage { grid-template-columns: 1fr; gap: 40px; } .contact-interactive-form { padding: 28px; } }
+}

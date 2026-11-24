@@ -1,0 +1,527 @@
+/* [SECTION: process | 05 / DESIGN PROCESS] Scoped Styles */
+/* Allow position: sticky inside #process even though base.css sets body overflow-x: hidden */
+html:has(#process) body {
+  overflow-x: clip;
+}
+
+#process {
+  padding: 0;
+  overflow: clip;
+
+  --wheel-size: clamp(580px, 76vw, 1140px);
+  --wheel-top-offset: clamp(102px, 12vh, 134px);
+  --stem-height: clamp(104px, 14vh, 176px);
+
+  .process-inner-section {
+    width: 100%;
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 0 var(--pad-x);
+  }
+
+  .process-borderbox {
+    border-left: 1px solid var(--border-light);
+    border-right: 1px solid var(--border-light);
+    position: relative;
+  }
+
+  .plan-design-cercle-main-vh {
+    height: 400vh;
+    position: relative;
+  }
+
+  .plan-design-cercle-main-box {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 660px;
+    max-height: 980px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .plan-design-border-box {
+    padding: clamp(86px, 9.5vh, 112px) clamp(20px, 3vw, 44px) clamp(24px, 3vh, 34px);
+    border-bottom: 1px solid var(--border-light);
+    position: relative;
+    z-index: 6;
+    background: var(--canvas);
+  }
+
+  .process-header-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+
+  .plan-design-title-box {
+    max-width: 760px;
+  }
+
+  .plan-design-title {
+    margin: 0;
+    font-size: clamp(1.65rem, 3.85vw, 3.55rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  .span-title {
+    display: block;
+  }
+
+  .plan-design-title em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--gold);
+  }
+
+  .process-step-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    border: 1px solid var(--border-light);
+    flex-wrap: wrap;
+  }
+
+  .process-step-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    transition: var(--t-fast);
+  }
+
+  .process-step-pill:hover {
+    color: var(--text-main);
+  }
+
+  .process-step-pill.is-active {
+    background: var(--gold-tint);
+    color: var(--gold);
+    border-color: var(--border-active);
+    font-weight: 700;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .process-step-pill .pill-num {
+    opacity: 0.72;
+  }
+
+  /* Signature 10px L-corner ticks on header divider */
+  .shape {
+    width: 10px;
+    height: 10px;
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .shape.lb {
+    left: -1px;
+    bottom: -1px;
+    border-left: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+  }
+
+  .shape.rb {
+    right: -1px;
+    bottom: -1px;
+    border-right: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+  }
+
+  /* Centered "STEP" pill straddling bottom divider line */
+  .step-text-box {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    z-index: 7;
+  }
+
+  .step-text {
+    background-color: var(--text-main);
+    color: var(--text-inverse);
+    min-width: 76px;
+    padding: 4px 14px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+    border-radius: 2px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Lower stage holding rotating wheel + centered active step card */
+  .plan-design-main-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .process-wheel-anchor {
+    position: absolute;
+    top: var(--wheel-top-offset);
+    left: 50%;
+    width: var(--wheel-size);
+    height: var(--wheel-size);
+    transform: translateX(-50%);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .plan-design-cercle-box {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--border-card);
+    border-radius: 50%;
+    position: relative;
+    transform: rotate(90deg);
+    will-change: transform;
+  }
+
+  /* Subtle concentric architectural tick ring */
+  .plan-design-cercle-box::before {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 1px dashed var(--border-light);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .wheel-spoke {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .wheel-spoke.one { transform: rotate(-90deg); }
+  .wheel-spoke.two { transform: rotate(0deg); }
+  .wheel-spoke.three { transform: rotate(90deg); }
+  .wheel-spoke.four { transform: rotate(180deg); }
+
+  .border-shape-number-box {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, calc(-100% + 10px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .plan-design-single-number-box {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 1px solid var(--border-card);
+    background: var(--canvas);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color var(--dur-mid) var(--ease-cinematic),
+                background-color var(--dur-mid) var(--ease-cinematic),
+                box-shadow var(--dur-mid) var(--ease-cinematic),
+                transform var(--dur-fast) ease;
+  }
+
+  .plan-design-single-number-box:hover {
+    border-color: var(--gold);
+    transform: scale(1.06);
+  }
+
+  .plan-design-single-number {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-muted);
+    transition: color var(--dur-mid) ease;
+  }
+
+  .wheel-crosshair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--border-active);
+    transition: color var(--dur-mid) ease, transform var(--dur-mid) var(--ease-cinematic);
+  }
+
+  .border-shape-number-box.is-active .plan-design-single-number-box {
+    border-color: var(--gold);
+    background: var(--surface-1);
+    box-shadow: 0 0 28px var(--gold-glow);
+  }
+
+  .border-shape-number-box.is-active .plan-design-single-number {
+    color: var(--gold);
+  }
+
+  .border-shape-number-box.is-active .wheel-crosshair {
+    color: var(--gold);
+    transform: scale(1.12);
+  }
+
+  /* Center Active Card Stack */
+  .plan-design-wrap {
+    position: relative;
+    z-index: 4;
+    margin-top: calc(var(--wheel-top-offset) + 18px);
+    width: 100%;
+    max-width: 480px;
+    padding: 0 24px;
+    pointer-events: none;
+  }
+
+  .plan-design-single-flex {
+    display: grid;
+    place-items: start center;
+    position: relative;
+  }
+
+  .plan-design-single-inner-card {
+    grid-area: 1 / 1;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+
+  .plan-design-single-inner-card.is-active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .border-shape {
+    width: 1px;
+    height: var(--stem-height);
+    background: linear-gradient(to bottom, var(--gold) 0%, var(--border-active) 72%, transparent 100%);
+    margin: 0 auto;
+  }
+
+  .plan-design-title-inner {
+    text-align: center;
+    margin-top: clamp(20px, 2.8vh, 32px);
+  }
+
+  .plan-phase-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .plan-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.2vw, 2rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+    margin: 0 0 14px;
+  }
+
+  .plan-details {
+    font-size: clamp(0.94rem, 1.15vw, 1.04rem);
+    line-height: 1.65;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  /* Bottom Gradient Fade */
+  .plan-design-shape {
+    position: absolute;
+    inset: auto 0 0 0;
+    width: 100%;
+    height: clamp(72px, 12vh, 140px);
+    background: linear-gradient(to bottom, transparent 0%, var(--canvas) 92%);
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  @media (max-width: 991px) {
+    --wheel-size: clamp(540px, 94vw, 760px);
+    --wheel-top-offset: clamp(86px, 10vh, 108px);
+    --stem-height: clamp(76px, 11vh, 120px);
+
+    .plan-design-cercle-main-vh {
+      height: 340vh;
+    }
+
+    .plan-design-cercle-main-box {
+      min-height: 600px;
+    }
+
+    .plan-design-border-box {
+      padding: 84px 20px 22px;
+    }
+
+    .process-header-row {
+      gap: 16px;
+    }
+
+    .plan-design-single-number-box {
+      width: 48px;
+      height: 48px;
+    }
+
+    .plan-design-single-number {
+      font-size: 0.9rem;
+    }
+
+    .border-shape-number-box {
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    --wheel-size: clamp(410px, 118vw, 560px);
+    --wheel-top-offset: 78px;
+    --stem-height: 68px;
+
+    .process-inner-section {
+      padding: 0 12px;
+    }
+
+    .plan-design-cercle-main-vh {
+      height: 300vh;
+    }
+
+    .plan-design-cercle-main-box {
+      min-height: 540px;
+    }
+
+    .plan-design-border-box {
+      padding: 76px 14px 20px;
+    }
+
+    .plan-design-title {
+      font-size: clamp(1.38rem, 6vw, 2.15rem);
+    }
+
+    .process-step-pills {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .process-step-pill {
+      flex: 1;
+      min-width: 0;
+      justify-content: center;
+      padding: 6px 4px;
+      font-size: 0.62rem;
+      letter-spacing: 0.02em;
+    }
+
+    .process-step-pill .pill-num {
+      display: none;
+    }
+
+    .step-text-box {
+      display: none;
+    }
+
+    .plan-design-single-number-box {
+      width: 40px;
+      height: 40px;
+    }
+
+    .plan-design-single-number {
+      font-size: 0.82rem;
+    }
+
+    .wheel-crosshair {
+      width: 16px;
+      height: 16px;
+    }
+
+    .border-shape-number-box {
+      gap: 6px;
+      transform: translate(-50%, calc(-100% + 8px));
+    }
+
+    .plan-design-wrap {
+      margin-top: calc(var(--wheel-top-offset) + 14px);
+      padding: 0 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .plan-design-cercle-main-vh {
+      height: auto;
+    }
+
+    .plan-design-cercle-main-box {
+      position: static;
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .process-wheel-anchor,
+    .plan-design-shape,
+    .step-text-box,
+    .border-shape {
+      display: none;
+    }
+
+    .plan-design-wrap {
+      margin-top: 0;
+      max-width: 100%;
+      padding: 36px 24px 64px;
+    }
+
+    .plan-design-single-flex {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 24px;
+    }
+
+    .plan-design-single-inner-card {
+      grid-area: auto;
+      opacity: 1 !important;
+      transform: none !important;
+      pointer-events: auto;
+      padding: 28px 24px;
+      border-radius: var(--radius-lg);
+      background: var(--card-bg);
+      border: 1px solid var(--border-card);
+    }
+
+    .plan-design-title-inner {
+      margin-top: 0;
+      text-align: left;
+    }
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "$schema": "./architecture.schema.json",
+  "project": "Abey Paul — Product Designer Portfolio",
+  "version": "4.0.0",
+  "layers": [
+    {
+      "id": "layer-01-foundations",
+      "title": "Global Design Foundations & Runtime",
+      "label": "LAYER 01 / FOUNDATIONS",
+      "description": "Design tokens (Dark/Light/System), CSS reset, shared UI primitives, Web Audio synthesizer, custom cursor, scroll motion, and module registry.",
+      "path": "layers/01-foundations"
+    },
+    {
+      "id": "layer-02-navigation",
+      "title": "Persistent Site Header & Navigation",
+      "label": "LAYER 02 / NAVIGATION",
+      "description": "Sticky frosted glass header, auto-synced section links, 3-state theme switcher, sound toggle, and responsive mobile drawer."
+    },
+    {
+      "id": "layer-03-content",
+      "title": "Editorial Story & Portfolio Sections",
+      "label": "LAYER 03 / PAGE SECTIONS",
+      "description": "Ordered, self-contained page sections inside <main>. Reorder, toggle enabled, or edit any section directory independently."
+    },
+    {
+      "id": "layer-04-overlays",
+      "title": "Interactive Overlays & Dialogs",
+      "label": "LAYER 04 / OVERLAYS",
+      "description": "Decoupled fullscreen modal dialogs and floating telemetry layers listening via the module event bus."
+    },
+    {
+      "id": "layer-05-footer",
+      "title": "Site Footer & Colophon",
+      "label": "LAYER 05 / FOOTER",
+      "description": "Closing brand colophon, social channels, live IST clock, and smooth back-to-top navigation."
+    }
+  ],
+  "sections": [
+    {
+      "id": "header",
+      "anchor": "navbar",
+      "layerId": "layer-02-navigation",
+      "title": "Site Header & Global Controls",
+      "label": "HEADER / NAVIGATION",
+      "enabled": true,
+      "path": "sections/00-header"
+    },
+    {
+      "id": "hero",
+      "anchor": "hero",
+      "layerId": "layer-03-content",
+      "title": "Hero & Positioning",
+      "label": "01 / HERO & AVAILABILITY",
+      "navLabel": "Home",
+      "showInNav": false,
+      "enabled": true,
+      "path": "sections/01-hero"
+    },
+    {
+      "id": "philosophy",
+      "anchor": "philosophy",
+      "layerId": "layer-03-content",
+      "title": "Design Philosophy & Principles",
+      "label": "02 / DESIGN PHILOSOPHY",
+      "navLabel": "Philosophy",
+      "showInNav": false,
+      "enabled": true,
+      "path": "sections/02-philosophy"
+    },
+    {
+      "id": "projects",
+      "anchor": "work",
+      "layerId": "layer-03-content",
+      "title": "Featured Case Studies",
+      "label": "03 / SIGNATURE CASE STUDIES",
+      "navLabel": "Work",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/03-projects"
+    },
+    {
+      "id": "about",
+      "anchor": "about",
+      "layerId": "layer-03-content",
+      "title": "About Abey Paul",
+      "label": "04 / ABOUT THE DESIGNER",
+      "navLabel": "About",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/04-about"
+    },
+    {
+      "id": "process",
+      "anchor": "process",
+      "layerId": "layer-03-content",
+      "title": "Design Process & Methodology",
+      "label": "05 / DESIGN PROCESS",
+      "navLabel": "Process",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/05-process"
+    },
+    {
+      "id": "skills",
+      "anchor": "skills",
+      "layerId": "layer-03-content",
+      "title": "Technical Skills & Toolchains",
+      "label": "06 / SKILLS & TOOLCHAINS",
+      "navLabel": "Skills",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/06-skills"
+    },
+    {
+      "id": "experience",
+      "anchor": "experience",
+      "layerId": "layer-03-content",
+      "title": "Professional Experience Timeline",
+      "label": "07 / PROFESSIONAL EXPERIENCE",
+      "navLabel": "Experience",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/07-experience"
+    },
+    {
+      "id": "education",
+      "anchor": "education",
+      "layerId": "layer-03-content",
+      "title": "Education & Certifications",
+      "label": "08 / EDUCATION & CERTIFICATIONS",
+      "navLabel": "Education",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/08-education"
+    },
+    {
+      "id": "contact",
+      "anchor": "contact",
+      "layerId": "layer-03-content",
+      "title": "Contact & Project Inquiry",
+      "label": "09 / CONTACT & INQUIRIES",
+      "navLabel": "Contact",
+      "showInNav": true,
+      "enabled": true,
+      "path": "sections/09-contact"
+    },
+    {
+      "id": "case-study-modal",
+      "anchor": "case-study-modal",
+      "layerId": "layer-04-overlays",
+      "title": "Interactive Case Study Reader",
+      "label": "OVERLAY / CASE STUDY MODAL",
+      "enabled": true,
+      "path": "sections/10-case-study-modal"
+    },
+    {
+      "id": "footer",
+      "anchor": "site-footer",
+      "layerId": "layer-05-footer",
+      "title": "Site Footer & Colophon",
+      "label": "FOOTER / SITE INDEX",
+      "enabled": true,
+      "path": "sections/11-footer"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<!-- [SECTION 10 | Layer: layer-04-overlays | Label: OVERLAY / CASE STUDY MODAL | Title: Interactive Case Study Reader] -->
+<div
+  id="case-study-modal"
+  class="case-study-modal-overlay"
+  data-layer-id="layer-04-overlays"
+  data-section-id="case-study-modal"
+  data-section-title="Interactive Case Study Reader"
+  data-section-label="OVERLAY / CASE STUDY MODAL"
+  aria-hidden="true"
+  aria-label="Product Case Study Reader Modal"
+  role="dialog"
+  aria-modal="true"
+>
+  <div class="case-study-modal-window">
+    <div class="modal-sticky-bar">
+      <span class="modal-sticky-kicker mono">
+        OVERLAY / CASE STUDY DEEP DIVE
+      </span>
+      <button type="button" class="modal-close-trigger mono" id="modal-close-trigger" data-cursor="CLOSE" aria-label="Close Case Study Window">
+        <span>ESC / CLOSE</span>
+        <span class="modal-close-x">&times;</span>
+      </button>
+    </div>
+    <div class="modal-body-scroller" id="modal-content-area">
+      <!-- Populated dynamically when case-study:open event fires -->
+    </div>
+  </div>
+</div>

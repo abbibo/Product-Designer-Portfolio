@@ -1,0 +1,19 @@
+/* [SECTION: about | 04 / ABOUT THE DESIGNER] Scoped Styles */
+#about {
+  .about-split-layout { display: grid; grid-template-columns: 1fr 1.35fr; gap: 72px; align-items: flex-start; }
+  .about-portrait-frame { position: sticky; top: 120px; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-card); box-shadow: var(--shadow-lg); }
+  .about-portrait-img { width: 100%; aspect-ratio: 4/5; object-fit: cover; filter: contrast(1.05); }
+  .about-details-content { display: flex; flex-direction: column; gap: 28px; }
+  .about-lead-quote { font-size: clamp(1.8rem, 3.2vw, 2.6rem); font-weight: 700; line-height: 1.28; letter-spacing: -0.03em; }
+  .about-lead-quote em { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--gold); }
+  .about-narrative-prose { font-size: 1.05rem; color: var(--text-muted); line-height: 1.75; }
+  .philosophy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
+  .philosophy-card { padding: 24px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); }
+  .philosophy-card h4 { font-size: 1.05rem; margin-bottom: 8px; }
+  .philosophy-card p { font-size: 0.9rem; color: var(--text-muted); }
+  @media (max-width: 991px) {
+    .about-split-layout { grid-template-columns: 1fr; gap: 40px; }
+    .about-portrait-frame { position: static; max-width: 480px; margin: 0 auto; }
+    .philosophy-grid { grid-template-columns: 1fr; }
+  }
+}

@@ -1,0 +1,46 @@
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Scoped Styles */
+#work {
+  .project-editorial-card { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; padding: 48px; margin-bottom: 56px; position: relative; }
+  .project-editorial-card:last-child { margin-bottom: 0; }
+  .project-editorial-card.reverse-grid { grid-template-columns: 1fr 1.25fr; }
+  .project-editorial-card.reverse-grid .project-visual-col { order: 2; }
+  .project-editorial-card:hover { border-color: var(--border-active); box-shadow: var(--shadow-lg); }
+  .mockup-browser-frame { width: 100%; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); border: 1px solid var(--border-card); box-shadow: var(--shadow-md); }
+  .mockup-browser-header { height: 36px; background: var(--surface-1); border-bottom: 1px solid var(--border-light); display: flex; align-items: center; padding: 0 16px; gap: 14px; }
+  .mockup-window-dots { display: flex; gap: 6px; }
+  .mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mockup-dot.red { background: #ef4444; } .mockup-dot.yellow { background: #f59e0b; } .mockup-dot.green { background: #10b981; }
+  .mockup-url-bar { flex-grow: 1; max-width: 280px; height: 22px; background: var(--card-subtle-bg); border: 1px solid var(--border-light); border-radius: var(--radius-xs); display: flex; align-items: center; padding: 0 10px; font-size: 0.7rem; color: var(--text-dim); }
+  .mockup-controls-row { margin-left: auto; display: flex; gap: 6px; }
+  .mockup-switch-btn { padding: 2px 8px; font-size: 0.65rem; transition: var(--t-fast); }
+  .mockup-switch-btn.active { background: var(--gold); color: var(--text-inverse); border-color: var(--gold); }
+  .mockup-browser-body { position: relative; width: 100%; height: 380px; overflow: hidden; }
+  .mockup-project-img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-slow) var(--ease-cinematic); }
+  .project-editorial-card:hover .mockup-project-img { transform: scale(1.04); }
+  .mockup-hud-pill { position: absolute; padding: 10px 16px; background: var(--glass-bg); backdrop-filter: blur(12px); border-radius: var(--radius-sm); border: 1px solid var(--border-light); font-size: 0.8rem; box-shadow: var(--shadow-sm); z-index: 10; transition: var(--t-mid); }
+  .hud-bottom-left { bottom: 16px; left: 16px; display: flex; gap: 12px; align-items: center; }
+  .hud-bottom-right { bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 4px; text-align: right; }
+  .hud-label, .hud-sublabel, .hud-score-desc { color: var(--text-muted); }
+  .hud-value { font-weight: 700; }
+  .hud-delta { color: var(--emerald); font-weight: 600; }
+  .hud-sublabel { font-size: 0.72rem; }
+  .hud-score-row { display: flex; align-items: baseline; gap: 6px; justify-content: flex-end; }
+  .hud-score-big { color: var(--gold); font-size: 1.4rem; font-weight: 800; }
+  .hud-score-denom { color: var(--text-dim); }
+  .hud-score-desc { font-size: 0.7rem; }
+  .project-meta-pill-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .project-year-pill, .detail-unit-title { font-size: 0.72rem; color: var(--text-dim); }
+  .detail-unit-title { text-transform: uppercase; margin-bottom: 4px; }
+  .project-title-editorial { font-size: 2.2rem; font-weight: 700; line-height: 1.15; margin-bottom: 14px; }
+  .project-summary-copy { font-size: 0.98rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 24px; }
+  .project-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; padding: 18px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); }
+  .detail-unit-val { font-size: 0.92rem; font-weight: 600; }
+  .project-stack-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+  .btn-open-case-study { display: inline-flex; align-items: center; gap: 10px; padding: 13px 28px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border-card); font-weight: 600; font-size: 0.92rem; transition: var(--t-mid); }
+  .btn-open-case-study:hover { background: var(--gold); border-color: var(--gold); color: var(--text-inverse); transform: translateX(4px); }
+  @media (max-width: 991px) {
+    .project-editorial-card, .project-editorial-card.reverse-grid { grid-template-columns: 1fr; padding: 28px; gap: 32px; }
+    .project-editorial-card.reverse-grid .project-visual-col { order: 1; }
+  }
+  @media (max-width: 600px) { .mockup-browser-body { height: 260px; } .mockup-url-bar { display: none; } }
+}

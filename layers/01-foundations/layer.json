@@ -1,0 +1,7 @@
+{
+  "id": "layer-01-foundations",
+  "title": "Global Design Foundations & Runtime",
+  "label": "LAYER 01 / FOUNDATIONS",
+  "styles": ["tokens.css", "base.css"],
+  "scripts": ["registry.js", "theme.js", "audio.js", "cursor.js", "motion.js"]
+}

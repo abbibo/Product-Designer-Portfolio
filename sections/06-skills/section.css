@@ -1,0 +1,11 @@
+/* [SECTION: skills | 06 / SKILLS & TOOLCHAINS] Scoped Styles */
+#skills {
+  .skills-matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 56px; }
+  .skills-category-card { padding: 40px 32px; border-radius: var(--radius-lg); background: var(--surface-2); border: 1px solid var(--border-card); }
+  .category-icon-header { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  .category-icon-header h3 { font-size: 1.3rem; }
+  .skills-pill-cloud { display: flex; flex-wrap: wrap; gap: 10px; }
+  .skill-matrix-pill { font-size: 0.85rem; font-weight: 500; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--card-subtle-bg); border: 1px solid var(--border-light); transition: var(--t-fast); }
+  .skill-matrix-pill:hover { background: var(--gold-tint); border-color: var(--border-active); color: var(--gold); }
+  @media (max-width: 991px) { .skills-matrix-grid { grid-template-columns: 1fr; } }
+}
