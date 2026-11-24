@@ -8855,29 +8855,29 @@ body {
     font-weight: 500 !important;
   }
 
-  /* Main heading (name) at the very bottom */
+  /* Main heading (name) repositioned to upper-left of container on mobile */
   .hero-text-block.name-for-mobile,
   .hero-min-height .name-for-mobile {
     display: block !important;
     margin-top: 0 !important;
-    margin-bottom: 0 !important;
+    margin-bottom: 24px !important;
     position: relative;
     z-index: 2;
     font-family: var(--font-family-heading, 'Manrope', sans-serif) !important;
-    font-size: clamp(38px, 15.5vw, 76px) !important;
+    font-size: clamp(32px, 8.5vw, 64px) !important;
     line-height: 1.08 !important;
     font-weight: 700 !important;
     letter-spacing: -0.5px !important;
-    text-align: center !important;
-    margin-left: auto !important;
+    text-align: left !important;
+    margin-left: 0 !important;
     margin-right: auto !important;
     color: #ffffff !important;
     white-space: nowrap !important;
     word-break: normal !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    padding-left: 16px !important;
-    padding-right: 16px !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
   }
 
   /* Hide desktop text block at bottom */
@@ -8920,8 +8920,11 @@ body {
   }
   .hero-text-block.name-for-mobile,
   .hero-min-height .name-for-mobile {
-    font-size: clamp(38px, 15.5vw, 68px) !important;
-    text-align: center !important;
+    font-size: clamp(28px, 8.5vw, 44px) !important;
+    text-align: left !important;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+    margin-bottom: 20px !important;
   }
 }
 
