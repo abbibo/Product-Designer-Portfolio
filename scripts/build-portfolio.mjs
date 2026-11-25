@@ -284,11 +284,17 @@ export function buildPortfolio({ quiet = false } = {}) {
   // -------------------------------------------------------------------------
   // 3. ASSEMBLE MODULAR ES6 RUNTIME (FOUNDATIONS + SECTION CONTROLLERS)
   // -------------------------------------------------------------------------
+  const caseStudiesSeedJson = readText('data/case-studies.json').trim();
+  writeText('aa/data/case-studies.json', caseStudiesSeedJson + '\n');
+  writeText('aa/public/data/case-studies.json', caseStudiesSeedJson + '\n');
+
   const registryMod = transformEsmToScopedClosure(readText('layers/01-foundations/registry.js'), ['createPortfolioContext']);
   const themeMod = transformEsmToScopedClosure(readText('layers/01-foundations/theme.js'), ['initThemeEngine']);
   const audioMod = transformEsmToScopedClosure(readText('layers/01-foundations/audio.js'), ['initSoundSystem']);
   const cursorMod = transformEsmToScopedClosure(readText('layers/01-foundations/cursor.js'), ['initCustomCursor']);
   const motionMod = transformEsmToScopedClosure(readText('layers/01-foundations/motion.js'), ['initGlobalMotion']);
+  const caseStudiesStoreMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudiesStore.js'), ['initCaseStudiesStore']);
+  const caseStudyStudioMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudyStudio.js'), ['initCaseStudyStudio']);
 
   const sectionModulesJs = activeSections
     .map((sec) => {
@@ -319,13 +325,16 @@ export function buildPortfolio({ quiet = false } = {}) {
   'use strict';
 
   /* =========================================================================
-     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion)
+     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion, Case Studies)
      ========================================================================= */
   const RegistryModule = ${registryMod};
   const ThemeModule = ${themeMod};
   const AudioModule = ${audioMod};
   const CursorModule = ${cursorMod};
   const MotionModule = ${motionMod};
+  const CaseStudiesStoreModule = ${caseStudiesStoreMod};
+  const CaseStudyStudioModule = ${caseStudyStudioMod};
+  const CASE_STUDIES_SEED = ${caseStudiesSeedJson};
 
   /* =========================================================================
      LAYERS 02-05: ISOLATED SELF-CONTAINED SECTION CONTROLLERS
@@ -341,6 +350,8 @@ ${sectionModulesJs}
     ctx.audio = AudioModule.initSoundSystem();
     ctx.theme = ThemeModule.initThemeEngine(ctx);
     ctx.cursor = CursorModule.initCustomCursor(ctx.audio);
+    ctx.caseStudies = CaseStudiesStoreModule.initCaseStudiesStore(ctx, CASE_STUDIES_SEED);
+    ctx.createStudio = CaseStudyStudioModule.initCaseStudyStudio;
     MotionModule.initGlobalMotion();
 
     // Mount all enabled section controllers independently
@@ -351,7 +362,8 @@ ${mountStatementsJs}
       layers: ctx.manifest.layers,
       sections: ctx.inspect(),
       getSection: (id) => document.querySelector(\`[data-section-id="\${id}"]\`),
-      events: ctx.events
+      events: ctx.events,
+      caseStudies: ctx.caseStudies
     };
   });
 })();

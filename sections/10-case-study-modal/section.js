@@ -1,4 +1,4 @@
-/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Decoupled Reader Engine */
+/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Reference-Inspired Case Study Detail Reader */
 export const meta = {
   id: 'case-study-modal',
   anchor: 'case-study-modal',
@@ -7,277 +7,686 @@ export const meta = {
   label: 'OVERLAY / CASE STUDY MODAL'
 };
 
-const CASE_STUDIES_DB = {
-  'crypto-rock': {
-    title: 'Crypto Rock',
-    category: 'Fintech SaaS & Web3 Trading Terminal',
-    client: 'Crypto Rock Global Inc.',
-    year: '2026',
-    country: 'USA',
-    role: 'Lead Product Designer & UX Architect',
-    duration: '4 Months (Q1 2026)',
-    heroImage: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg',
-    overview: 'Crypto Rock is a mission-critical digital asset tracking and trading terminal engineered for decentralized finance (DeFi) traders and algorithmic asset managers.',
-    problem: 'Existing decentralized exchanges suffered from fragmented liquidity indicators, cluttered interfaces, high cognitive strain, and delayed execution states that caused costly slippage for active traders.',
-    objectives: [
-      'Streamline order execution from 6 clicks down to a 2-click instant workflow',
-      'Consolidate multi-chain liquidity metrics into a unified real-time depth graph',
-      'Engineer a dark, high-contrast visual design system compliant with WCAG 2.1 AA standards'
-    ],
-    audience: 'High-volume crypto day traders, institutional asset managers, and yield strategists demanding sub-second telemetry and minimal UI friction.',
-    research: 'Conducted 16 user interviews with active crypto traders across North America and Europe, paired with eye-tracking studies on multi-monitor trading desks.',
-    painPoints: [
-      'Cognitive fatigue during rapid market volatility',
-      'Ambiguous confirmation dialogs that slow execution',
-      'Lack of modular desktop customization'
-    ],
-    ia: 'Architected a 3-tier modular workspace: Global Telemetry Header → Dockable Trading Canvas (Chart, Order Book, Depth, Trade History) → Unified Asset Migration Drawer.',
-    designSystem: 'Designed the "Obsidian Gold" component library with 140+ verified Figma components, WCAG AAA contrast ratios, and modular CSS design tokens.',
-    challengesSolutions: 'Challenge: Rendering thousands of real-time WebSocket order updates without CPU lag. Solution: Designed a minimal canvas-based micro-graph system paired with batched visual delta animations.',
-    results: [
-      '+42% increase in average trading session duration',
-      '68% reduction in order submission errors',
-      'Adopted by over 40,000 active traders in the first 60 days of private beta'
-    ],
-    stack: ['Figma', 'Design Systems', 'Data Visualization', 'Webflow/React', 'Tailwind CSS']
-  },
-  'wowra-ring': {
-    title: 'Wowra Ring',
-    category: 'Wearable IoT HealthTech & Mobile App',
-    client: 'Wowra Technologies Ltd.',
-    year: '2026',
-    country: 'Canada',
-    role: 'Senior Product Designer & Interaction Specialist',
-    duration: '5 Months (2026)',
-    heroImage: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg',
-    overview: 'Wowra Ring is an ultra-lightweight smart titanium ring tracking continuous body telemetry: heart-rate variability (HRV), peripheral blood oxygen, skin temperature, and sleep stages.',
-    problem: 'Traditional wearable health applications bombard users with raw scientific charts and unstructured graphs, leading to anxiety and premature app abandonment.',
-    objectives: [
-      'Translate raw PPG biometric data into 3 daily actionable holistic scores: Sleep, Recovery, and Readiness',
-      'Design an ultra-smooth iOS and Android companion app with dynamic haptic feedback',
-      'Increase 30-day user retention above industry average (target > 75%)'
-    ],
-    audience: 'Performance athletes, health-conscious professionals, and biohackers seeking non-intrusive 24/7 health tracking.',
-    research: 'Card-sorting exercises with 30 wearable users and usability testing with prototypes across Apple Watch, Oura, and Whoop cohorts.',
-    painPoints: [
-      'Information overload with raw sensor logs',
-      'Lack of actionable behavioral recommendations',
-      'Clunky Bluetooth ring pairing flows'
-    ],
-    ia: 'Streamlined 3-tab bottom navigation: Daily Dashboard → Trends & Biomarkers → Profile & Device Status.',
-    designSystem: 'Built a sleek biometric design system with circadian color palettes that dynamically shift from morning gold to twilight indigo.',
-    challengesSolutions: 'Challenge: Communicating complex sleep architecture (REM, Deep, Light) intuitively on small smartphone screens. Solution: Created interactive hypnogram bar charts with tactile tap-to-inspect gestures.',
-    results: [
-      '94% 30-day active user retention rate',
-      '4.9 / 5 App Store user rating at launch',
-      'Pre-orders sold out in 72 hours across Canada and the US'
-    ],
-    stack: ['Mobile UI/UX', 'iOS / Android Guidelines', 'Biometric Data Viz', 'Micro-interactions']
-  },
-  'realistic-green': {
-    title: 'Realistic Green',
-    category: 'Interactive Enterprise LMS & Knowledge Platform',
-    client: 'Realistic Green Education Group',
-    year: '2026',
-    country: 'USA',
-    role: 'Product Designer & Design Strategist',
-    duration: '3.5 Months (2026)',
-    heroImage: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg',
-    overview: 'Realistic Green is an enterprise education portal delivering interactive climate technology, ESG compliance, and environmental engineering courses for universities and Fortune 500 sustainability teams.',
-    problem: 'Corporate compliance and university LMS tools suffer from 80%+ dropout rates, passive video lectures, and disconnected student grading pipelines.',
-    objectives: [
-      'Transform passive video lectures into interactive sandbox learning simulations',
-      'Provide educators with real-time student engagement analytics and automated feedback modules',
-      'Create a responsive web platform that performs smoothly even in low-bandwidth university environments'
-    ],
-    audience: 'University engineering students, corporate sustainability officers, and academic faculty.',
-    research: 'Comprehensive audit of Canvas, Coursera, and Blackboard; user journey mapping with 40 university educators.',
-    painPoints: [
-      'Disjointed assignment submission interfaces',
-      'Lack of real-world problem-solving exercises',
-      'Non-responsive mobile views for students on the move'
-    ],
-    ia: 'Unified Course Dashboard → Sandbox Lab Environment → Interactive Forum & Verified Credentials Vault.',
-    designSystem: 'Crafted the "Eco-Tech" component system pairing warm earthy neutrals with crisp accessible typography.',
-    challengesSolutions: 'Challenge: Encouraging students to complete multi-week courses. Solution: Designed a milestone badge rewards system and dynamic cohort progress visualization.',
-    results: [
-      '3.4x improvement in module completion rates',
-      'Adopted by 18 university departments in North America',
-      'Ranked #1 for Student Usability in ESG Academic Reviews'
-    ],
-    stack: ['Enterprise UX', 'Gamification Mechanics', 'Responsive Web', 'Design Systems']
-  },
-  'ese-agency': {
-    title: 'Ese Agency',
-    category: 'Creative Studio Platform & Digital Showcase',
-    client: 'Ese Creative Studios',
-    year: '2026',
-    country: 'Canada',
-    role: 'Creative Director & Lead Frontend Designer',
-    duration: '3 Months (2026)',
-    heroImage: 'images/cdn/69c0210857a69405e891472b_Work_4.jpg',
-    overview: 'Ese Agency is an award-winning Canadian boutique studio specializing in 3D architectural animation, spatial brand films, and luxury creative experiences.',
-    problem: 'Their legacy portfolio was sluggish, visually cluttered, and failed to reflect the cinematic fidelity of their 3D brand film productions.',
-    objectives: [
-      'Build a lightning-fast, typography-led digital showroom with 60fps video streaming',
-      'Attain a 95+ Google Lighthouse performance score on mobile and desktop',
-      'Generate qualified enterprise creative direction inquiries'
-    ],
-    audience: 'Global luxury brand managers, creative agency producers, and architectural developers.',
-    research: 'Analyzed benchmark digital showrooms (Awwwards Site of the Year nominees) to extract optimal media compression and typography scaling.',
-    painPoints: [
-      'Heavy video assets that stalled initial page rendering',
-      'Lack of distinctive typography and editorial personality'
-    ],
-    ia: 'Fullscreen Horizontal Reel → Deep-Dive Project Dossiers → Direct Consultation Gateway.',
-    designSystem: 'Monochrome luxury architecture with gold metallic accents and smooth viewport transitions.',
-    challengesSolutions: 'Challenge: Seamless full-bleed video transitions without buffering. Solution: Implemented progressive lazy image buffers and hardware-composited canvas transforms.',
-    results: [
-      '+130% increase in inbound enterprise lead requests',
-      '98 Google Lighthouse Performance Score',
-      'Featured as Site of the Day on multiple international design platforms'
-    ],
-    stack: ['Creative Direction', 'GSAP Motion', 'Responsive Architecture', 'Performance Tuning']
-  },
-  'dark-redone': {
-    title: 'Dark RedOne',
-    category: 'Enterprise Hardware Showcase & B2B Portal',
-    client: 'RedOne Displays GmbH',
-    year: '2026',
-    country: 'Germany',
-    role: 'Lead Product Designer',
-    duration: '4 Months (2026)',
-    heroImage: 'images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg',
-    overview: 'Dark RedOne is a premier German engineering manufacturer of massive architectural LED installations and digital stadium lighting systems.',
-    problem: 'Architectural procurement teams struggled with cumbersome 200-page PDF spec sheets and lacked an interactive tool to calculate power grids, module dimensions, and LED pitch.',
-    objectives: [
-      'Develop an interactive product configurator allowing architects to customize LED wall dimensions',
-      'Automatically generate exportable CAD packages, electrical load budgets, and formal quote requests',
-      'Support multi-lingual German and English procurement workflows'
-    ],
-    audience: 'Architects, stadium lighting engineers, stage producers, and corporate procurement directors.',
-    research: 'Contextual inquiries with 12 German architectural firms and event production companies.',
-    painPoints: [
-      'Lengthy back-and-forth email quote cycles',
-      'Manual errors in LED wattage calculations',
-      'Inability to visualize installation scale'
-    ],
-    ia: 'Interactive 3D Configurator → Instant Spec Generator → Enterprise RFP Submission Portal.',
-    designSystem: 'Rigorous industrial design system with precision technical data grids and high-visibility status indicators.',
-    challengesSolutions: 'Challenge: Making complex industrial hardware specifications accessible to both technical engineers and creative architects. Solution: Built an interactive visual calculator with immediate visual feedback.',
-    results: [
-      '€2.4M in qualified pipeline generated in Q1',
-      '45% reduction in technical customer support inquiry time',
-      'Standardized across all international sales teams in Europe'
-    ],
-    stack: ['B2B Enterprise UX', 'Product Configurator', 'Technical Data Viz', 'Design Tokens']
-  }
-};
-
 export function mount(modalOverlay, ctx) {
   if (!modalOverlay) return;
 
+  const shell = modalOverlay.querySelector('#cs-shell');
+  const readerScroll = modalOverlay.querySelector('#cs-reader-scroll');
   const modalContent = modalOverlay.querySelector('#modal-content-area');
-  const closeTrigger = modalOverlay.querySelector('#modal-close-trigger');
+  const studioDrawer = modalOverlay.querySelector('#cs-studio-drawer');
+  const lightbox = modalOverlay.querySelector('#cs-lightbox');
+  const lightboxImg = modalOverlay.querySelector('#cs-lightbox-img');
+  const lightboxCap = modalOverlay.querySelector('#cs-lightbox-caption');
+  const lightboxClose = modalOverlay.querySelector('#cs-lightbox-close');
+
+  if (!modalContent || !readerScroll) return;
+
+  let activeStudyId = null;
+  let studioOpen = false;
   let lastFocusedEl = null;
+  let scrollSpyCleanup = null;
+  const carouselIndexMap = new Map();
 
-  if (!modalContent) return;
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-  function openCaseStudy(id, overrideImgSrc = null, returnFocusEl = null) {
-    const p = CASE_STUDIES_DB[id];
-    if (!p) return;
+  function resolveImg(src) {
+    return ctx.caseStudies?.resolveAssetUrl(src) || src || '';
+  }
 
-    lastFocusedEl = returnFocusEl || document.activeElement;
-    const imgUrl = overrideImgSrc || p.heroImage;
-    const objList = p.objectives.map((o) => `<li>${o}</li>`).join('');
-    const painList = p.painPoints.map((pt) => `<li>${pt}</li>`).join('');
-    const resList = p.results.map((r) => `<li class="cs-outcome-item">${r}</li>`).join('');
-    const stackBadges = p.stack.map((s) => `<span class="stack-tag-badge">${s}</span>`).join('');
+  const studio = typeof ctx.createStudio === 'function'
+    ? ctx.createStudio(ctx, {
+        onMutate(studyId) {
+          if (studyId === activeStudyId) {
+            renderCaseStudyView(activeStudyId, { preserveScroll: true });
+          }
+        },
+        onSwitchStudy(nextStudyId) {
+          if (!nextStudyId) return;
+          openCaseStudy(nextStudyId, { studioTab: null, keepStudio: true });
+        },
+        onClose() {
+          setStudioOpen(false);
+        }
+      })
+    : null;
 
-    modalContent.innerHTML = `
-      <div class="cs-modal-head">
-        <span class="pill-badge">${p.category}</span>
-        <h2 class="cs-modal-title display-font">${p.title}</h2>
-        <p class="cs-modal-client mono">${p.client} &bull; ${p.country} (${p.year})</p>
-      </div>
+  function setStudioOpen(open, tab = null) {
+    studioOpen = Boolean(open);
+    shell?.classList.toggle('has-studio', studioOpen);
+    studioDrawer?.setAttribute('aria-hidden', studioOpen ? 'false' : 'true');
+    if (studioOpen && studio && activeStudyId) {
+      if (tab) studio.setTab(tab);
+      studio.render(studioDrawer, activeStudyId, tab);
+    }
+    const toggleBtn = modalContent.querySelector('[data-cs-toggle-studio]');
+    if (toggleBtn) toggleBtn.classList.toggle('is-active', studioOpen);
+  }
 
-      <div class="cs-modal-hero-wrap">
-        <img src="${imgUrl}" alt="${p.title} Full Interface Mockup" class="cs-modal-hero-img">
-      </div>
+  function renderHeroStage(study) {
+    const hero = study.hero || {};
+    const frames = Array.isArray(hero.frames) && hero.frames.length
+      ? hero.frames
+      : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
+    const layout = hero.layout || 'browser-frame';
 
-      <div class="cs-modal-meta-grid">
-        <div><div class="cs-meta-label mono">My Role</div><div class="cs-meta-val">${p.role}</div></div>
-        <div><div class="cs-meta-label mono">Timeline</div><div class="cs-meta-val">${p.duration}</div></div>
-        <div><div class="cs-meta-label mono">Target Platform</div><div class="cs-meta-val">Web &bull; Mobile &bull; Cloud</div></div>
-      </div>
+    if (layout === 'triple-mockup') {
+      const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
+      return `
+        <div class="cs-hero-triple">
+          ${displayFrames.map((f) => `
+            <div class="cs-phone-mockup" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+              <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
 
-      <div class="cs-modal-body">
-        <div>
-          <h3 class="cs-block-title">01. Project Overview</h3>
-          <p>${p.overview}</p>
+    if (layout === 'single-frame') {
+      const f = frames[0];
+      return `
+        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
         </div>
-        <div>
-          <h3 class="cs-block-title">02. The Problem Statement</h3>
-          <p>${p.problem}</p>
+      `;
+    }
+
+    if (layout === 'editorial-banner') {
+      const f = frames[0];
+      return `
+        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
         </div>
-        <div>
-          <h3 class="cs-block-title">03. Core Business Objectives</h3>
-          <ul class="cs-list">${objList}</ul>
+      `;
+    }
+
+    const f = frames[0];
+    return `
+      <div class="cs-hero-browser">
+        <div class="cs-browser-bar">
+          <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
         </div>
-        <div>
-          <h3 class="cs-block-title">04. Target Audience &amp; User Insights</h3>
-          <p>${p.audience}</p>
-          <p style="margin-top: 8px;">${p.research}</p>
-          <ul class="cs-list">${painList}</ul>
-        </div>
-        <div>
-          <h3 class="cs-block-title">05. Information Architecture &amp; Design System</h3>
-          <p>${p.ia}</p>
-          <p style="margin-top: 8px;">${p.designSystem}</p>
-        </div>
-        <div>
-          <h3 class="cs-block-title">06. Engineering Challenges &amp; Solutions</h3>
-          <p>${p.challengesSolutions}</p>
-        </div>
-        <div class="cs-outcomes-box">
-          <h3 class="cs-block-title">07. Verified Outcomes &amp; Business Impact</h3>
-          <ul class="cs-list">${resList}</ul>
-        </div>
-        <div>
-          <h3 class="cs-block-title">Tools &amp; Technologies Deployed</h3>
-          <div class="cs-stack-row">${stackBadges}</div>
-        </div>
+        <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}" />
       </div>
     `;
+  }
+
+  function renderBlock(blk) {
+    if (!blk || !blk.type) return '';
+
+    switch (blk.type) {
+      case 'paragraph':
+        return `<p class="cs-paragraph">${esc(blk.text)}</p>`;
+
+      case 'subheading':
+        return `
+          <div class="cs-subheading-block">
+            ${blk.title ? `<h3 class="cs-lead-title">${esc(blk.title)}</h3>` : ''}
+            ${blk.text ? `<p class="cs-paragraph">${esc(blk.text)}</p>` : ''}
+          </div>
+        `;
+
+      case 'metadata-grid':
+        return `
+          <div class="cs-metadata-grid">
+            ${(blk.items || []).map((item) => `
+              <div class="cs-meta-col">
+                <div class="cs-meta-key">${esc(item.label)}</div>
+                <div>
+                  ${(item.values || []).map((v) => `<div class="cs-meta-val">${esc(v)}</div>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+      case 'callout':
+        return `
+          <div class="cs-callout-box">
+            ${blk.eyebrow ? `<div class="cs-callout-eyebrow">${esc(blk.eyebrow)}</div>` : ''}
+            ${blk.title ? `<h3 class="cs-callout-title">${esc(blk.title)}</h3>` : ''}
+            ${blk.text ? `<p class="cs-callout-text">${esc(blk.text)}</p>` : ''}
+          </div>
+        `;
+
+      case 'step-cards-grid': {
+        const cols = Number(blk.columns) === 2 ? 2 : 3;
+        return `
+          <div class="cs-step-grid" style="--cols:${cols}">
+            ${(blk.cards || []).map((card) => `
+              <div class="cs-step-item">
+                ${card.label ? `<div class="cs-step-label">${esc(card.label)}</div>` : ''}
+                <div class="cs-step-card">
+                  ${card.title ? `<div class="cs-step-card-title">${esc(card.title)}</div>` : ''}
+                  ${card.body ? `<p class="cs-step-card-body">${esc(card.body)}</p>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      case 'media-grid': {
+        const cols = Math.min(3, Math.max(1, Number(blk.columns) || 3));
+        return `
+          <div class="cs-media-grid" style="--cols:${cols}">
+            ${(blk.items || []).map((item) => `
+              <figure class="cs-media-card">
+                <div class="cs-media-thumb" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
+                  <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" />
+                </div>
+                ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
+                ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      case 'carousel': {
+        const slides = Array.isArray(blk.slides) ? blk.slides : [];
+        if (slides.length === 0) return '';
+        const cid = blk.id || `car-${Math.random().toString(36).slice(2, 7)}`;
+        const currIdx = Math.min(slides.length - 1, carouselIndexMap.get(cid) || 0);
+        return `
+          <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
+            <div class="cs-carousel-viewport">
+              <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
+                ${slides.map((sl) => {
+                  const frameClass = sl.frame === 'phone' ? 'is-phone' : sl.frame === 'none' ? 'is-none' : 'is-browser';
+                  return `
+                    <div class="cs-carousel-slide">
+                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
+                        <img src="${esc(resolveImg(sl.image))}" alt="${esc(sl.title || sl.caption || 'Carousel slide')}" />
+                      </div>
+                      <div class="cs-slide-meta">
+                        ${sl.title ? `<div class="cs-slide-title">${esc(sl.title)}</div>` : ''}
+                        ${sl.caption ? `<p class="cs-slide-caption">${esc(sl.caption)}</p>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            ${slides.length > 1 ? `
+              <div class="cs-carousel-controls">
+                <div class="cs-carousel-arrows">
+                  <button type="button" class="cs-carousel-arrow" data-car-prev="${esc(cid)}" aria-label="Previous slide">&#8592;</button>
+                  <button type="button" class="cs-carousel-arrow" data-car-next="${esc(cid)}" aria-label="Next slide">&#8594;</button>
+                </div>
+                <div class="cs-carousel-dots" role="tablist" aria-label="Carousel slides">
+                  ${slides.map((_, i) => `
+                    <button type="button" class="cs-carousel-dot ${i === currIdx ? 'is-active' : ''}" data-car-dot="${esc(cid)}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      case 'image-showcase':
+        return `
+          <figure class="cs-image-showcase">
+            <div class="cs-image-wrap" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption)}">
+              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || 'Showcase visual')}" />
+            </div>
+            ${blk.caption ? `<figcaption class="cs-image-caption">${esc(blk.caption)}</figcaption>` : ''}
+          </figure>
+        `;
+
+      case 'bullet-list': {
+        const tag = blk.style === 'numbered' ? 'ol' : 'ul';
+        return `
+          <div class="cs-list-wrap">
+            ${blk.title ? `<div class="cs-list-title">${esc(blk.title)}</div>` : ''}
+            <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
+              ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
+            </${tag}>
+          </div>
+        `;
+      }
+
+      case 'metrics-row':
+        return `
+          <div class="cs-metrics-grid">
+            ${(blk.metrics || []).map((m) => `
+              <div class="cs-metric-card">
+                <div class="cs-metric-val">${esc(m.value)}</div>
+                <div class="cs-metric-label">${esc(m.label)}</div>
+                ${m.context ? `<p class="cs-metric-ctx">${esc(m.context)}</p>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+      case 'quote':
+        return `
+          <blockquote class="cs-quote-card">
+            <p class="cs-quote-text">&ldquo;${esc(blk.quote)}&rdquo;</p>
+            ${blk.attribution ? `<footer class="cs-quote-attr">&mdash; ${esc(blk.attribution)}</footer>` : ''}
+          </blockquote>
+        `;
+
+      case 'split-two-col':
+        return `
+          <div class="cs-split-grid">
+            <div class="cs-split-col">
+              ${blk.left?.title ? `<h3 class="cs-split-title">${esc(blk.left.title)}</h3>` : ''}
+              ${blk.left?.text ? `<p class="cs-split-text">${esc(blk.left.text)}</p>` : ''}
+            </div>
+            <div class="cs-split-col">
+              ${blk.right?.title ? `<h3 class="cs-split-title">${esc(blk.right.title)}</h3>` : ''}
+              ${blk.right?.text ? `<p class="cs-split-text">${esc(blk.right.text)}</p>` : ''}
+            </div>
+          </div>
+        `;
+
+      default:
+        return '';
+    }
+  }
+
+  function setupScrollSpy() {
+    if (scrollSpyCleanup) {
+      scrollSpyCleanup();
+      scrollSpyCleanup = null;
+    }
+
+    const sections = Array.from(modalContent.querySelectorAll('[data-cs-section-id]'));
+    const tocButtons = Array.from(modalContent.querySelectorAll('[data-toc-target]'));
+    if (sections.length === 0 || tocButtons.length === 0) return;
+
+    function setActiveSection(secId) {
+      tocButtons.forEach((btn) => {
+        const isMatch = btn.getAttribute('data-toc-target') === secId;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-current', isMatch ? 'true' : 'false');
+      });
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.getAttribute('data-cs-section-id'));
+        }
+      },
+      { root: readerScroll, rootMargin: '-18% 0px -65% 0px', threshold: 0.01 }
+    );
+
+    sections.forEach((s) => observer.observe(s));
+    setActiveSection(sections[0].getAttribute('data-cs-section-id'));
+
+    scrollSpyCleanup = () => observer.disconnect();
+  }
+
+  function updateCarouselDom(cid, nextIdx) {
+    const carEl = modalContent.querySelector(`[data-carousel-id="${CSS.escape(cid)}"]`);
+    if (!carEl) return;
+    const total = Number(carEl.getAttribute('data-slide-count')) || 1;
+    const clamped = ((nextIdx % total) + total) % total;
+    carouselIndexMap.set(cid, clamped);
+    const track = carEl.querySelector('.cs-carousel-track');
+    if (track) track.style.transform = `translateX(-${clamped * 100}%)`;
+    carEl.querySelectorAll('[data-car-dot]').forEach((dot) => {
+      dot.classList.toggle('is-active', Number(dot.getAttribute('data-slide-idx')) === clamped);
+    });
+  }
+
+  function renderCaseStudyView(id, { preserveScroll = false, targetSection = null } = {}) {
+    const study = ctx.caseStudies?.getById(id) || ctx.caseStudies?.getAll()[0];
+    if (!study) return;
+    activeStudyId = study.id;
+
+    const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
+    const nextStudy = ctx.caseStudies?.getNext(study.id);
+    const sections = study.sections || [];
+    const backdropImg = resolveImg(study.hero?.backdropImage || study.card?.image);
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
+    const ctaUrl = study.hero?.ctaUrl || '#';
+    const ctaIsHash = ctaUrl.startsWith('#');
+
+    const tocLinksHtml = sections.map((sec, idx) => `
+      <button type="button" class="cs-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
+        <span>${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}</span>
+      </button>
+    `).join('');
+
+    const mobilePillsHtml = sections.map((sec, idx) => `
+      <button type="button" class="cs-mobile-pill ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
+        ${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}
+      </button>
+    `).join('');
+
+    const sectionsHtml = sections.map((sec) => {
+      const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
+      const blocksHtml = (sec.blocks || []).map(renderBlock).join('');
+      return `
+        <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
+          <header class="cs-section-head">
+            ${sec.eyebrow ? `<div class="cs-eyebrow">${esc(sec.eyebrow)}</div>` : ''}
+            ${sec.heading ? `<h2 class="cs-section-heading">${esc(sec.heading)}</h2>` : ''}
+          </header>
+          <div class="cs-section-blocks">${blocksHtml}</div>
+        </section>
+      `;
+    }).join('');
+
+    modalContent.innerHTML = `
+      <div class="cs-hero">
+        <div class="cs-topbar">
+          <div class="cs-topbar-left">
+            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Back to Selected Work">
+              <span>&larr;</span>
+              <span>Back to Work</span>
+            </button>
+            <span class="cs-topbar-brand">${esc(study.title)}</span>
+          </div>
+          <div class="cs-topbar-right">
+            <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
+              <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
+            </button>
+            <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
+              <span>Customize</span>
+            </button>
+            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
+              <span>ESC &times;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cs-hero-backdrop" aria-hidden="true">
+          ${backdropImg ? `<img src="${esc(backdropImg)}" alt="" />` : ''}
+        </div>
+        <div class="cs-hero-scrim" aria-hidden="true"></div>
+
+        <div class="cs-hero-stage">${renderHeroStage(study)}</div>
+      </div>
+
+      <div class="cs-mobile-sticky-bar">
+        <div class="cs-mobile-bar-top">
+          <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
+          <div class="cs-mobile-title">${esc(study.title)}</div>
+          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>Edit</button>
+        </div>
+        <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
+          ${mobilePillsHtml}
+        </div>
+      </div>
+
+      <div class="cs-body-shell">
+        <aside class="cs-sidebar" aria-label="Case Study Navigation">
+          <button type="button" class="cs-back-link" data-cs-close>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M13 7H1M1 7L6.5 1.5M1 7L6.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>BACK</span>
+          </button>
+
+          <div class="cs-sidebar-header">
+            <h1 class="cs-sidebar-title">${esc(study.title)}</h1>
+            <div class="cs-sidebar-meta">${esc(study.category)} &bull; ${esc(study.year)}</div>
+          </div>
+
+          <nav class="cs-toc-nav" aria-label="Section Jump Links">
+            ${tocLinksHtml}
+          </nav>
+
+          <div class="cs-sidebar-actions">
+            ${study.hero?.ctaLabel ? (
+              ctaIsHash
+                ? `<button type="button" class="cs-sidebar-cta" data-toc-target="${esc(ctaUrl.replace(/^#/, ''))}">${esc(study.hero.ctaLabel)}</button>`
+                : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
+            ) : ''}
+            <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
+              <span>Customize Layout &amp; Blocks</span>
+            </button>
+          </div>
+        </aside>
+
+        <article class="cs-content-col">
+          ${sectionsHtml}
+
+          ${nextStudy && nextStudy.id !== study.id ? `
+            <div class="cs-next-row">
+              <button type="button" class="cs-next-btn" data-cs-next="${esc(nextStudy.id)}">
+                <span>${esc(nextStudy.title)}: ${esc(nextStudy.category.split('•')[0].trim())}</span>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M1 7H13M13 7L7.5 1.5M13 7L7.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          ` : ''}
+        </article>
+      </div>
+
+      <footer class="cs-reader-footer">
+        <div class="cs-reader-footer-inner">
+          <div class="cs-footer-statement">Making digital products intuitive, scalable, and memorable.</div>
+          <div class="cs-footer-cols">
+            <div>
+              <div class="cs-footer-col-label">Navigate</div>
+              <div class="cs-footer-links">
+                <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
+                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Customize Case Study</button>
+              </div>
+            </div>
+            <div>
+              <div class="cs-footer-col-label">Connect</div>
+              <div class="cs-footer-links">
+                <a href="mailto:Abeypaul13@gmail.com" class="cs-footer-link">Email Abey Paul</a>
+                <a href="https://www.linkedin.com/in/abeypaul" target="_blank" rel="noopener noreferrer" class="cs-footer-link">LinkedIn</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    `;
+
+    bindViewInteractions(study);
+    setupScrollSpy();
+
+    if (preserveScroll) {
+      readerScroll.scrollTop = prevScroll;
+    } else if (targetSection) {
+      const targetEl = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(targetSection)}"]`);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+      else readerScroll.scrollTop = 0;
+    } else {
+      readerScroll.scrollTop = 0;
+    }
+  }
+
+  function bindViewInteractions(study) {
+    modalContent.querySelectorAll('[data-cs-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal());
+    });
+
+    modalContent.querySelectorAll('[data-cs-toggle-studio]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ctx.audio?.click();
+        setStudioOpen(!studioOpen);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-cs-theme-swap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPref = btn.getAttribute('data-cs-theme-swap');
+        ctx.theme?.applyTheme(nextPref, true);
+        ctx.audio?.click();
+        renderCaseStudyView(activeStudyId, { preserveScroll: true });
+      });
+    });
+
+    modalContent.querySelectorAll('[data-toc-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const secId = btn.getAttribute('data-toc-target');
+        const target = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId)}"]`);
+        if (target) {
+          ctx.audio?.click();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          try {
+            history.replaceState(null, '', `#case/${study.id}/${secId}`);
+          } catch (_) {}
+        }
+      });
+    });
+
+    modalContent.querySelectorAll('[data-cs-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = btn.getAttribute('data-cs-next');
+        ctx.audio?.chime(true);
+        openCaseStudy(nextId, { keepStudio: studioOpen });
+      });
+    });
+
+    modalContent.querySelectorAll('[data-car-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-car-prev');
+        ctx.audio?.click();
+        updateCarouselDom(cid, (carouselIndexMap.get(cid) || 0) - 1);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-car-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-car-next');
+        ctx.audio?.click();
+        updateCarouselDom(cid, (carouselIndexMap.get(cid) || 0) + 1);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-car-dot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-car-dot');
+        const idx = Number(btn.getAttribute('data-slide-idx')) || 0;
+        ctx.audio?.click();
+        updateCarouselDom(cid, idx);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-zoom-src]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const src = el.getAttribute('data-zoom-src');
+        const cap = el.getAttribute('data-zoom-cap') || '';
+        if (!src || !lightbox || !lightboxImg) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = cap;
+        if (lightboxCap) lightboxCap.textContent = cap;
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+      });
+    });
+  }
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.classList.remove('is-open');
+    lightbox.setAttribute('aria-hidden', 'true');
+    lightboxImg?.removeAttribute('src');
+  }
+
+  function openCaseStudy(id, options = {}) {
+    const first = ctx.caseStudies?.getAll()[0];
+    const targetId = id || first?.id;
+    if (!targetId) return;
+
+    lastFocusedEl = options.returnFocusEl || lastFocusedEl || document.activeElement;
+    renderCaseStudyView(targetId, { targetSection: options.targetSection || null });
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+
+    if (options.openStudio || options.keepStudio) {
+      setStudioOpen(true, options.studioTab || null);
+    } else {
+      setStudioOpen(false);
+    }
+
+    try {
+      const hash = options.targetSection ? `#case/${targetId}/${options.targetSection}` : `#case/${targetId}`;
+      if (window.location.hash !== hash) history.replaceState(null, '', hash);
+    } catch (_) {}
+
     ctx.audio?.chime(true);
-    closeTrigger?.focus();
+    readerScroll.focus();
     ctx.cursor?.rebind();
   }
 
   function closeModal() {
+    if (!modalOverlay.classList.contains('open')) return;
+    closeLightbox();
+    setStudioOpen(false);
     modalOverlay.classList.remove('open');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (scrollSpyCleanup) {
+      scrollSpyCleanup();
+      scrollSpyCleanup = null;
+    }
+    try {
+      if (window.location.hash.startsWith('#case/')) history.replaceState(null, '', '#work');
+    } catch (_) {}
     ctx.audio?.chime(false);
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') lastFocusedEl.focus();
+    lastFocusedEl = null;
   }
 
-  // Listen to decoupled section events
-  ctx.events.on('case-study:open', ({ id, imageSrc, returnFocusEl }) => {
-    openCaseStudy(id, imageSrc, returnFocusEl);
+  // Event Bus Subscriptions
+  ctx.events.on('case-study:open', (payload = {}) => {
+    openCaseStudy(payload.id, payload);
   });
 
-  closeTrigger?.addEventListener('click', closeModal);
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target === modalOverlay) closeModal();
+  ctx.events.on('case-study:studio', (payload = {}) => {
+    const first = ctx.caseStudies?.getAll()[0];
+    openCaseStudy(payload.id || activeStudyId || first?.id, {
+      openStudio: true,
+      studioTab: payload.tab || 'library',
+      returnFocusEl: payload.returnFocusEl
+    });
   });
+
+  ctx.events.on('theme:change', () => {
+    if (modalOverlay.classList.contains('open') && activeStudyId) {
+      renderCaseStudyView(activeStudyId, { preserveScroll: true });
+    }
+  });
+
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal();
+    if (e.key === 'Escape') {
+      if (lightbox?.classList.contains('is-open')) {
+        closeLightbox();
+      } else if (modalOverlay.classList.contains('open')) {
+        closeModal();
+      }
+    }
   });
+
+  function checkHashRoute() {
+    const h = window.location.hash || '';
+    if (h.startsWith('#case/')) {
+      const parts = h.slice('#case/'.length).split('/').filter(Boolean);
+      if (parts[0]) openCaseStudy(parts[0], { targetSection: parts[1] || null });
+    }
+  }
+  window.addEventListener('hashchange', checkHashRoute);
+  setTimeout(checkHashRoute, 30);
 
   ctx.registerSection(meta, modalOverlay);
 }

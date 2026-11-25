@@ -7,7 +7,7 @@
   'use strict';
 
   /* =========================================================================
-     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion)
+     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion, Case Studies)
      ========================================================================= */
   const RegistryModule = (() => {
 /* [LAYER 01] Modular Section Registry & Inter-Layer Event Bus */
@@ -360,6 +360,2560 @@ function initGlobalMotion() {
 }
 return { initGlobalMotion };
 })();
+  const CaseStudiesStoreModule = (() => {
+/* [LAYER 01] Case Studies Data Store, Schema Factories & Persistent Customization Engine */
+function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
+  const STORAGE_KEY = 'stacure-case-studies-v1';
+  const defaultStudies = Array.isArray(seedPayload?.caseStudies) ? seedPayload.caseStudies : [];
+
+  // Build Vite-hashed / DOM asset resolution index from static markup & registry
+  const assetMap = new Map();
+  function indexDomAssets() {
+    const collect = (rawSrc) => {
+      if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('http')) return;
+      const clean = rawSrc.replace(/^\.\//, '');
+      const filePart = clean.split('/').pop()?.replace(/-[a-zA-Z0-9_-]{8}(?=\.[a-z0-9]+$)/i, '');
+      if (filePart) assetMap.set(filePart, rawSrc);
+    };
+
+    const tpl = document.getElementById('stacure-asset-registry');
+    if (tpl && tpl.content) {
+      tpl.content.querySelectorAll('img[data-asset-key]').forEach((img) => {
+        const key = img.getAttribute('data-asset-key');
+        const resolved = img.getAttribute('src');
+        if (key && resolved) assetMap.set(key, resolved);
+        collect(resolved);
+      });
+    }
+    document.querySelectorAll('img[src]').forEach((img) => {
+      collect(img.getAttribute('src'));
+    });
+  }
+  indexDomAssets();
+
+  function resolveAssetUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    if (assetMap.has(url)) return assetMap.get(url);
+    const filename = url.split('/').pop();
+    if (filename && assetMap.has(filename)) return assetMap.get(filename);
+    return url;
+  }
+
+  function clone(val) {
+    return JSON.parse(JSON.stringify(val));
+  }
+
+  function slugify(text) {
+    return String(text || 'case-study')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || `case-${Date.now()}`;
+  }
+
+  function uniqueId(base, existingIds) {
+    let candidate = slugify(base);
+    let idx = 2;
+    while (existingIds.has(candidate)) {
+      candidate = `${slugify(base)}-${idx++}`;
+    }
+    return candidate;
+  }
+
+  function loadInitialState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.caseStudies) && parsed.caseStudies.length > 0) {
+          return parsed.caseStudies;
+        }
+      }
+    } catch (err) {
+      console.warn('[CaseStudiesStore] Failed to parse localStorage, using defaults.', err);
+    }
+    return clone(defaultStudies);
+  }
+
+  let studies = loadInitialState();
+  let isCustomDirty = false;
+  try {
+    isCustomDirty = Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch (_) {}
+
+  function persist(reason = 'update') {
+    isCustomDirty = true;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        version: seedPayload?.version || '1.0.0',
+        updatedAt: new Date().toISOString(),
+        caseStudies: studies
+      }));
+    } catch (err) {
+      console.error('[CaseStudiesStore] localStorage quota exceeded or blocked:', err);
+    }
+    ctx?.events?.emit('case-studies:change', { reason, caseStudies: getAll() });
+  }
+
+  function getAll() {
+    return clone(studies);
+  }
+
+  function getById(id) {
+    const found = studies.find((c) => c.id === id);
+    return found ? clone(found) : null;
+  }
+
+  function getNext(id) {
+    if (studies.length === 0) return null;
+    const idx = studies.findIndex((c) => c.id === id);
+    if (idx === -1) return clone(studies[0]);
+    const nextIdx = (idx + 1) % studies.length;
+    return clone(studies[nextIdx]);
+  }
+
+  function createDefaultBlock(type = 'paragraph') {
+    const uid = `blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const defaultImg = 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg';
+    switch (type) {
+      case 'paragraph':
+        return { id: uid, type: 'paragraph', text: 'Write your editorial narrative here. Focus on user context, design intent, and concrete decisions.' };
+      case 'subheading':
+        return { id: uid, type: 'subheading', title: 'Feature or Design Step Title', text: 'Describe how this flow solves the core problem with clarity and minimal cognitive friction.' };
+      case 'metadata-grid':
+        return {
+          id: uid,
+          type: 'metadata-grid',
+          items: [
+            { label: 'Role', values: ['Lead Product Designer'] },
+            { label: 'Timeline', values: ['8 Weeks'] },
+            { label: 'Team', values: ['Product Manager', '2 Engineers'] },
+            { label: 'Skills', values: ['User Research', 'UI/UX', 'Prototyping'] }
+          ]
+        };
+      case 'callout':
+        return {
+          id: uid,
+          type: 'callout',
+          eyebrow: 'Key Insight',
+          title: 'Core Synthesis',
+          text: 'Highlight the decisive research takeaway, architectural pivot, or engineering breakthrough here.'
+        };
+      case 'step-cards-grid':
+        return {
+          id: uid,
+          type: 'step-cards-grid',
+          columns: 3,
+          cards: [
+            { label: '[01] DISCOVER', title: 'Initial Friction', body: 'Users struggled to locate primary actions during time-critical tasks.' },
+            { label: '[02] DEFINE', title: 'Mental Model Gap', body: 'Terminology mirrored backend schemas rather than user workflows.' },
+            { label: '[03] DELIVER', title: 'Guided Clarity', body: 'Progressive disclosure reduced cognitive load across key journeys.' }
+          ]
+        };
+      case 'media-grid':
+        return {
+          id: uid,
+          type: 'media-grid',
+          columns: 3,
+          items: [
+            { image: defaultImg, title: 'Insight 01', caption: 'Short editorial caption explaining what this artifact demonstrates.' },
+            { image: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg', title: 'Insight 02', caption: 'Short editorial caption explaining the interaction pattern.' },
+            { image: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg', title: 'Insight 03', caption: 'Short editorial caption comparing before and after states.' }
+          ]
+        };
+      case 'carousel':
+        return {
+          id: uid,
+          type: 'carousel',
+          slides: [
+            { image: defaultImg, title: 'Exploration 01', caption: 'Early wireflow validating the core user interaction.', frame: 'browser' },
+            { image: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg', title: 'Exploration 02', caption: 'Refined visual iteration tested with target users.', frame: 'phone' }
+          ]
+        };
+      case 'image-showcase':
+        return {
+          id: uid,
+          type: 'image-showcase',
+          image: defaultImg,
+          frame: 'browser',
+          caption: 'Full-width product showcase visual with subtle editorial framing.'
+        };
+      case 'bullet-list':
+        return {
+          id: uid,
+          type: 'bullet-list',
+          title: 'Key Objectives',
+          style: 'numbered',
+          items: [
+            'Reduce multi-step workflow friction by 50%',
+            'Establish reusable design tokens and accessible components',
+            'Validate prototype with real target users before engineering handoff'
+          ]
+        };
+      case 'metrics-row':
+        return {
+          id: uid,
+          type: 'metrics-row',
+          metrics: [
+            { value: '+45%', label: 'Task Completion', context: 'Measured across usability benchmark cohort' },
+            { value: '-60%', label: 'Time on Task', context: 'Faster end-to-end flow execution' },
+            { value: '4.8 / 5', label: 'CSAT Score', context: 'Post-launch user satisfaction survey' }
+          ]
+        };
+      case 'quote':
+        return {
+          id: uid,
+          type: 'quote',
+          quote: 'I finally felt confident finishing the whole workflow in under a minute without second-guessing any step.',
+          attribution: 'Usability Study Participant'
+        };
+      case 'split-two-col':
+        return {
+          id: uid,
+          type: 'split-two-col',
+          left: { title: 'Key Takeaway 01', text: 'Visualizing solutions early aligned engineering and product stakeholders far faster than written specs alone.' },
+          right: { title: 'Key Takeaway 02', text: 'Validating mental models through low-friction prototypes prevented costly mid-sprint rework.' }
+        };
+      default:
+        return { id: uid, type: 'paragraph', text: 'Custom text block.' };
+    }
+  }
+
+  function buildTemplateStudy(preset = 'editorial', overrides = {}) {
+    const existingIds = new Set(studies.map((c) => c.id));
+    const title = overrides.title?.trim() || 'Untitled Case Study';
+    const id = uniqueId(overrides.id || title, existingIds);
+    const defaultImg = overrides.image || 'images/cdn/69c38392274fd9935823338b_Services_1.jpg';
+    const year = overrides.year || String(new Date().getFullYear());
+    const category = overrides.category || 'Product Design • UX';
+    const role = overrides.role || 'Lead Product Designer';
+    const impact = overrides.impact || 'Measurable Product Impact';
+
+    const base = {
+      id,
+      title,
+      subtitle: overrides.subtitle || 'End-to-end product design case study',
+      category,
+      fullCategory: overrides.fullCategory || category,
+      client: overrides.client || 'Independent / Client Project',
+      year,
+      country: overrides.country || 'Global',
+      role,
+      duration: overrides.duration || '8 Weeks',
+      card: {
+        summary: overrides.summary || 'End-to-end digital product experience combining user research, structured information architecture, and polished interactive prototyping.',
+        image: defaultImg,
+        imageAlt: `${title} Case Study Mockup`,
+        urlBar: `${id}.app/overview`,
+        roleLabel: role,
+        impactLabel: 'Outcome',
+        impactValue: impact,
+        stack: Array.isArray(overrides.stack) && overrides.stack.length ? overrides.stack : ['Product Design', 'UX Research', 'Design Systems'],
+        hudType: 'none'
+      },
+      hero: {
+        layout: preset === 'interaction' ? 'triple-mockup' : 'browser-frame',
+        backdropImage: defaultImg,
+        accentColor: '#e5c378',
+        urlBar: `${id}.app/overview`,
+        ctaLabel: 'View Prototype',
+        ctaUrl: '#solution',
+        frames: preset === 'interaction'
+          ? [
+              { image: defaultImg, caption: 'Capture Flow', deviceLabel: 'Step 01' },
+              { image: 'images/cdn/69c38391264106c67f216d92_Services_2.jpg', caption: 'Core Experience', deviceLabel: 'Step 02' },
+              { image: 'images/cdn/69c383913b738fa3d035a294_Services_3.jpg', caption: 'Refined Output', deviceLabel: 'Step 03' }
+            ]
+          : [{ image: defaultImg, caption: `${title} Product Showcase`, deviceLabel: 'Showcase' }]
+      },
+      sections: []
+    };
+
+    const tldrSection = {
+      id: 'tldr',
+      navLabel: 'TL;DR',
+      eyebrow: 'TL;DR',
+      heading: 'Overview',
+      variant: 'default',
+      blocks: [
+        {
+          id: `${id}-ov`,
+          type: 'paragraph',
+          text: overrides.summary || `${title} explores how thoughtful interaction design and systems thinking solve high-friction user workflows.`
+        },
+        {
+          id: `${id}-meta`,
+          type: 'metadata-grid',
+          items: [
+            { label: 'Role', values: [role] },
+            { label: 'Timeline', values: [overrides.duration || '8 Weeks'] },
+            { label: 'Client', values: [overrides.client || 'Confidential / Studio', overrides.country || 'Global'] },
+            { label: 'Skills', values: Array.isArray(overrides.stack) && overrides.stack.length ? overrides.stack : ['User Research', 'UI/UX Design', 'Prototyping'] }
+          ]
+        }
+      ]
+    };
+
+    if (preset === 'blank') {
+      base.sections = [
+        tldrSection,
+        {
+          id: 'problem',
+          navLabel: 'Problem',
+          eyebrow: 'The Problem',
+          heading: 'Define the core problem statement here.',
+          variant: 'default',
+          blocks: [createDefaultBlock('paragraph')]
+        }
+      ];
+    } else if (preset === 'interaction') {
+      base.sections = [
+        tldrSection,
+        {
+          id: 'problem',
+          navLabel: 'Problem',
+          eyebrow: 'The Problem',
+          heading: 'Users capture ideas in scattered fragments — causing friction before momentum begins.',
+          variant: 'callout-band',
+          blocks: [
+            { id: `${id}-prob`, type: 'paragraph', text: 'How might we design a lightweight, personal interaction that takes users from rough input to a refined draft effortlessly?' }
+          ]
+        },
+        {
+          id: 'research',
+          navLabel: 'Research',
+          eyebrow: 'Research',
+          heading: 'Key insights from user interviews and workflow studies',
+          variant: 'default',
+          blocks: [createDefaultBlock('media-grid')]
+        },
+        {
+          id: 'solution',
+          navLabel: 'Solution',
+          eyebrow: 'The Solution',
+          heading: 'Guided end-to-end flow keeping creative control firmly with the user',
+          variant: 'default',
+          blocks: [createDefaultBlock('subheading'), createDefaultBlock('carousel')]
+        },
+        {
+          id: 'learnings',
+          navLabel: 'Learnings',
+          eyebrow: 'Learnings',
+          heading: 'Key Takeaways',
+          variant: 'default',
+          blocks: [createDefaultBlock('metrics-row'), createDefaultBlock('split-two-col')]
+        }
+      ];
+    } else if (preset === 'systems') {
+      base.sections = [
+        tldrSection,
+        {
+          id: 'problem',
+          navLabel: 'Problem',
+          eyebrow: 'The Challenge',
+          heading: 'Replacing fragmented enterprise tools with a unified, precision workflow.',
+          variant: 'callout-band',
+          blocks: [createDefaultBlock('bullet-list')]
+        },
+        {
+          id: 'research',
+          navLabel: 'Field Study',
+          eyebrow: 'Research & Audit',
+          heading: 'Mapping critical pain points across enterprise users',
+          variant: 'default',
+          blocks: [createDefaultBlock('step-cards-grid'), createDefaultBlock('callout')]
+        },
+        {
+          id: 'architecture',
+          navLabel: 'Architecture',
+          eyebrow: 'System Architecture',
+          heading: 'Scalable tokens, modular workflows, and instant feedback',
+          variant: 'default',
+          blocks: [createDefaultBlock('image-showcase'), createDefaultBlock('split-two-col')]
+        },
+        {
+          id: 'impact',
+          navLabel: 'Impact',
+          eyebrow: 'Outcomes',
+          heading: 'Verified business & user impact',
+          variant: 'default',
+          blocks: [createDefaultBlock('metrics-row')]
+        }
+      ];
+    } else {
+      // 'editorial' (Stitch benchmark)
+      base.sections = [
+        tldrSection,
+        {
+          id: 'problem',
+          navLabel: 'Problem',
+          eyebrow: 'The Problem',
+          heading: 'Everyone has a workflow goal — but existing tools add overwhelming complexity.',
+          variant: 'default',
+          blocks: [
+            { id: `${id}-prob`, type: 'paragraph', text: 'How can we empower everyday users to move from raw starting inputs to finished outcomes with confidence?' }
+          ]
+        },
+        {
+          id: 'research',
+          navLabel: 'Research',
+          eyebrow: 'Research',
+          heading: 'Competitive landscape & user journey friction',
+          variant: 'default',
+          blocks: [createDefaultBlock('paragraph'), createDefaultBlock('callout'), createDefaultBlock('step-cards-grid')]
+        },
+        {
+          id: 'ideation',
+          navLabel: 'Ideation',
+          eyebrow: 'Ideation',
+          heading: 'Exploring and testing alternative product directions',
+          variant: 'default',
+          blocks: [createDefaultBlock('carousel')]
+        },
+        {
+          id: 'solution',
+          navLabel: 'Solution',
+          eyebrow: 'The Solution',
+          heading: 'An intuitive, guided experience built around user momentum',
+          variant: 'default',
+          blocks: [createDefaultBlock('subheading'), createDefaultBlock('image-showcase')]
+        },
+        {
+          id: 'learnings',
+          navLabel: 'Learnings',
+          eyebrow: 'Learnings',
+          heading: 'Key Takeaways & Impact',
+          variant: 'default',
+          blocks: [createDefaultBlock('metrics-row'), createDefaultBlock('split-two-col')]
+        }
+      ];
+    }
+
+    return base;
+  }
+
+  function createCaseStudy(preset = 'editorial', overrides = {}) {
+    const newStudy = buildTemplateStudy(preset, overrides);
+    studies.unshift(newStudy);
+    persist('create-case-study');
+    return clone(newStudy);
+  }
+
+  function updateCaseStudy(id, updater) {
+    const idx = studies.findIndex((c) => c.id === id);
+    if (idx === -1) return null;
+    const current = clone(studies[idx]);
+    const updated = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
+    if (!updated.id) updated.id = current.id;
+    studies[idx] = updated;
+    persist('update-case-study');
+    return clone(updated);
+  }
+
+  function duplicateCaseStudy(id) {
+    const src = studies.find((c) => c.id === id);
+    if (!src) return null;
+    const existingIds = new Set(studies.map((c) => c.id));
+    const copy = clone(src);
+    copy.id = uniqueId(`${src.id}-copy`, existingIds);
+    copy.title = `${src.title} (Copy)`;
+    const idx = studies.findIndex((c) => c.id === id);
+    studies.splice(idx + 1, 0, copy);
+    persist('duplicate-case-study');
+    return clone(copy);
+  }
+
+  function deleteCaseStudy(id) {
+    if (studies.length <= 1) return false;
+    const next = studies.filter((c) => c.id !== id);
+    if (next.length === studies.length) return false;
+    studies = next;
+    persist('delete-case-study');
+    return true;
+  }
+
+  function moveCaseStudy(id, delta) {
+    const idx = studies.findIndex((c) => c.id === id);
+    const target = idx + delta;
+    if (idx === -1 || target < 0 || target >= studies.length) return false;
+    const [item] = studies.splice(idx, 1);
+    studies.splice(target, 0, item);
+    persist('reorder-case-studies');
+    return true;
+  }
+
+  function addSection(caseId, sectionDraft = {}) {
+    return updateCaseStudy(caseId, (cs) => {
+      const existingSecIds = new Set((cs.sections || []).map((s) => s.id));
+      const label = sectionDraft.navLabel || 'New Chapter';
+      const secId = uniqueId(sectionDraft.id || label, existingSecIds);
+      const sec = {
+        id: secId,
+        navLabel: label,
+        eyebrow: sectionDraft.eyebrow || label.toUpperCase(),
+        heading: sectionDraft.heading || 'New Section Heading',
+        variant: sectionDraft.variant || 'default',
+        blocks: Array.isArray(sectionDraft.blocks) ? sectionDraft.blocks : [createDefaultBlock('paragraph')]
+      };
+      cs.sections = [...(cs.sections || []), sec];
+      return cs;
+    });
+  }
+
+  function updateSection(caseId, secIndex, patch) {
+    return updateCaseStudy(caseId, (cs) => {
+      if (!cs.sections?.[secIndex]) return cs;
+      cs.sections[secIndex] = { ...cs.sections[secIndex], ...patch };
+      return cs;
+    });
+  }
+
+  function removeSection(caseId, secIndex) {
+    return updateCaseStudy(caseId, (cs) => {
+      if (!cs.sections || cs.sections.length <= 1) return cs;
+      cs.sections.splice(secIndex, 1);
+      return cs;
+    });
+  }
+
+  function moveSection(caseId, secIndex, delta) {
+    return updateCaseStudy(caseId, (cs) => {
+      const target = secIndex + delta;
+      if (!cs.sections || target < 0 || target >= cs.sections.length) return cs;
+      const [sec] = cs.sections.splice(secIndex, 1);
+      cs.sections.splice(target, 0, sec);
+      return cs;
+    });
+  }
+
+  function addBlock(caseId, secIndex, blockType = 'paragraph', insertAt = null) {
+    return updateCaseStudy(caseId, (cs) => {
+      const sec = cs.sections?.[secIndex];
+      if (!sec) return cs;
+      const newBlock = createDefaultBlock(blockType);
+      sec.blocks = Array.isArray(sec.blocks) ? sec.blocks : [];
+      if (insertAt !== null && insertAt >= 0 && insertAt <= sec.blocks.length) {
+        sec.blocks.splice(insertAt, 0, newBlock);
+      } else {
+        sec.blocks.push(newBlock);
+      }
+      return cs;
+    });
+  }
+
+  function updateBlock(caseId, secIndex, blockIndex, patch) {
+    return updateCaseStudy(caseId, (cs) => {
+      const sec = cs.sections?.[secIndex];
+      if (!sec?.blocks?.[blockIndex]) return cs;
+      sec.blocks[blockIndex] = { ...sec.blocks[blockIndex], ...patch };
+      return cs;
+    });
+  }
+
+  function removeBlock(caseId, secIndex, blockIndex) {
+    return updateCaseStudy(caseId, (cs) => {
+      const sec = cs.sections?.[secIndex];
+      if (!sec?.blocks) return cs;
+      sec.blocks.splice(blockIndex, 1);
+      return cs;
+    });
+  }
+
+  function duplicateBlock(caseId, secIndex, blockIndex) {
+    return updateCaseStudy(caseId, (cs) => {
+      const sec = cs.sections?.[secIndex];
+      if (!sec?.blocks?.[blockIndex]) return cs;
+      const copy = clone(sec.blocks[blockIndex]);
+      copy.id = `blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      sec.blocks.splice(blockIndex + 1, 0, copy);
+      return cs;
+    });
+  }
+
+  function moveBlock(caseId, secIndex, blockIndex, delta) {
+    return updateCaseStudy(caseId, (cs) => {
+      const sec = cs.sections?.[secIndex];
+      const target = blockIndex + delta;
+      if (!sec?.blocks || target < 0 || target >= sec.blocks.length) return cs;
+      const [blk] = sec.blocks.splice(blockIndex, 1);
+      sec.blocks.splice(target, 0, blk);
+      return cs;
+    });
+  }
+
+  function exportJson() {
+    return JSON.stringify({ version: seedPayload?.version || '1.0.0', caseStudies: studies }, null, 2);
+  }
+
+  function importJson(rawText) {
+    const parsed = JSON.parse(rawText);
+    const list = Array.isArray(parsed) ? parsed : parsed?.caseStudies;
+    if (!Array.isArray(list) || list.length === 0) {
+      throw new Error('JSON must contain a non-empty "caseStudies" array.');
+    }
+    studies = list;
+    persist('import-json');
+    return getAll();
+  }
+
+  async function saveToProjectDisk() {
+    try {
+      const res = await fetch('/__api/case-studies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: exportJson()
+      });
+      if (!res.ok) return { savedToDisk: false };
+      return await res.json();
+    } catch (_) {
+      return { savedToDisk: false };
+    }
+  }
+
+  function resetToDefaults() {
+    studies = clone(defaultStudies);
+    isCustomDirty = false;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    ctx?.events?.emit('case-studies:change', { reason: 'reset', caseStudies: getAll() });
+    return getAll();
+  }
+
+  return {
+    getAll,
+    getById,
+    getNext,
+    resolveAssetUrl,
+    createDefaultBlock,
+    createCaseStudy,
+    updateCaseStudy,
+    duplicateCaseStudy,
+    deleteCaseStudy,
+    moveCaseStudy,
+    addSection,
+    updateSection,
+    removeSection,
+    moveSection,
+    addBlock,
+    updateBlock,
+    removeBlock,
+    duplicateBlock,
+    moveBlock,
+    exportJson,
+    importJson,
+    saveToProjectDisk,
+    resetToDefaults,
+    isCustomized: () => isCustomDirty
+  };
+}
+return { initCaseStudiesStore };
+})();
+  const CaseStudyStudioModule = (() => {
+/* [LAYER 01] No-Code Case Study Customization Studio Controller */
+function initCaseStudyStudio(ctx, callbacks = {}) {
+  const ASSET_PRESETS = [
+    { label: 'Crypto Terminal (Work 1)', value: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg' },
+    { label: 'Biometric Ring (Work 2)', value: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg' },
+    { label: 'Eco LMS Portal (Work 3)', value: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg' },
+    { label: 'Studio Showroom (Work 4)', value: 'images/cdn/69c0210857a69405e891472b_Work_4.jpg' },
+    { label: 'LED Configurator (Work 5)', value: 'images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg' },
+    { label: 'Design Systems (Services 1)', value: 'images/cdn/69c38392274fd9935823338b_Services_1.jpg' },
+    { label: 'Product Craft (Services 2)', value: 'images/cdn/69c38391264106c67f216d92_Services_2.jpg' },
+    { label: 'Motion & Web (Services 3)', value: 'images/cdn/69c383913b738fa3d035a294_Services_3.jpg' },
+    { label: 'Expertise Visual (Img 5)', value: 'images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg' }
+  ];
+
+  const BLOCK_CATALOG = [
+    { type: 'paragraph', label: 'Paragraph', hint: 'Editorial prose block' },
+    { type: 'subheading', label: 'Subheading + Copy', hint: 'Step or feature narrative' },
+    { type: 'metadata-grid', label: 'Metadata Grid', hint: 'Role, Timeline, Team, Skills' },
+    { type: 'callout', label: 'Insight Callout', hint: 'Highlighted soft card' },
+    { type: 'step-cards-grid', label: 'Journey / Step Cards', hint: 'Numbered 2-3 col cards' },
+    { type: 'media-grid', label: 'Media Gallery Grid', hint: '1-3 col image + caption cards' },
+    { type: 'carousel', label: 'Interactive Carousel', hint: 'Swipeable slides + dots' },
+    { type: 'image-showcase', label: 'Image Showcase', hint: 'Full-width framed visual' },
+    { type: 'bullet-list', label: 'Editorial List', hint: 'Numbered or bulleted list' },
+    { type: 'metrics-row', label: 'Impact Metrics', hint: 'KPI results grid' },
+    { type: 'quote', label: 'Pull Quote', hint: 'Research or user quote' },
+    { type: 'split-two-col', label: '2-Column Split', hint: 'Takeaways or comparison' }
+  ];
+
+  let activeTab = 'sections'; // 'sections' | 'meta' | 'library'
+  let expandedSections = new Set([0]);
+  let statusNotice = '';
+  let statusKind = 'info';
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function setStatus(msg, kind = 'info') {
+    statusNotice = msg;
+    statusKind = kind;
+  }
+
+  function compressImageFile(file, maxDim = 1400, quality = 0.84) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(String(reader.result));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const g = canvas.getContext('2d');
+          if (!g) {
+            resolve(String(reader.result));
+            return;
+          }
+          g.drawImage(img, 0, 0, w, h);
+          try {
+            const out = canvas.toDataURL('image/webp', quality);
+            resolve(out.startsWith('data:image/webp') ? out : canvas.toDataURL('image/jpeg', quality));
+          } catch (_) {
+            resolve(String(reader.result));
+          }
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderImagePickerField(label, value, dataAttrStr) {
+    const presetOptions = ASSET_PRESETS.map((p) => `<option value="${esc(p.value)}" ${p.value === value ? 'selected' : ''}>${esc(p.label)}</option>`).join('');
+    return `
+      <div class="studio-field">
+        <label class="studio-label">${esc(label)}</label>
+        <div class="studio-img-row">
+          <input type="text" class="studio-input" ${dataAttrStr} value="${esc(value)}" placeholder="images/cdn/... or https://..." />
+          <label class="studio-btn studio-btn-sm studio-upload-btn" title="Upload local image file">
+            Upload
+            <input type="file" accept="image/*" class="studio-file-input" ${dataAttrStr} hidden />
+          </label>
+        </div>
+        <select class="studio-select studio-asset-preset" ${dataAttrStr}>
+          <option value="">Choose built-in portfolio image...</option>
+          ${presetOptions}
+        </select>
+      </div>
+    `;
+  }
+
+  function renderBlockEditor(studyId, secIdx, blk, blkIdx, totalBlocks) {
+    const typeLabel = BLOCK_CATALOG.find((c) => c.type === blk.type)?.label || blk.type;
+    const prefix = `data-s="${secIdx}" data-b="${blkIdx}"`;
+    let fieldsHtml = '';
+
+    if (blk.type === 'paragraph') {
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Body Copy</label>
+          <textarea class="studio-textarea" rows="3" data-blk-field="text" ${prefix}>${esc(blk.text)}</textarea>
+        </div>
+      `;
+    } else if (blk.type === 'subheading') {
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Subheading Title</label>
+          <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
+        </div>
+        <div class="studio-field">
+          <label class="studio-label">Supporting Text</label>
+          <textarea class="studio-textarea" rows="3" data-blk-field="text" ${prefix}>${esc(blk.text)}</textarea>
+        </div>
+      `;
+    } else if (blk.type === 'callout') {
+      fieldsHtml = `
+        <div class="studio-grid-2">
+          <div class="studio-field">
+            <label class="studio-label">Eyebrow</label>
+            <input type="text" class="studio-input" data-blk-field="eyebrow" ${prefix} value="${esc(blk.eyebrow)}" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">Callout Title</label>
+            <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
+          </div>
+        </div>
+        <div class="studio-field">
+          <label class="studio-label">Callout Message</label>
+          <textarea class="studio-textarea" rows="3" data-blk-field="text" ${prefix}>${esc(blk.text)}</textarea>
+        </div>
+      `;
+    } else if (blk.type === 'quote') {
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Quote Text</label>
+          <textarea class="studio-textarea" rows="3" data-blk-field="quote" ${prefix}>${esc(blk.quote)}</textarea>
+        </div>
+        <div class="studio-field">
+          <label class="studio-label">Attribution</label>
+          <input type="text" class="studio-input" data-blk-field="attribution" ${prefix} value="${esc(blk.attribution)}" />
+        </div>
+      `;
+    } else if (blk.type === 'image-showcase') {
+      fieldsHtml = `
+        ${renderImagePickerField('Showcase Image', blk.image, `data-blk-field="image" ${prefix}`)}
+        <div class="studio-grid-2">
+          <div class="studio-field">
+            <label class="studio-label">Frame Style</label>
+            <select class="studio-select" data-blk-field="frame" ${prefix}>
+              <option value="browser" ${blk.frame === 'browser' ? 'selected' : ''}>Browser Frame</option>
+              <option value="phone" ${blk.frame === 'phone' ? 'selected' : ''}>Phone Device Frame</option>
+              <option value="none" ${blk.frame === 'none' ? 'selected' : ''}>Clean Editorial Image</option>
+            </select>
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">Caption</label>
+            <input type="text" class="studio-input" data-blk-field="caption" ${prefix} value="${esc(blk.caption)}" />
+          </div>
+        </div>
+      `;
+    } else if (blk.type === 'bullet-list') {
+      fieldsHtml = `
+        <div class="studio-grid-2">
+          <div class="studio-field">
+            <label class="studio-label">List Heading (Optional)</label>
+            <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">List Style</label>
+            <select class="studio-select" data-blk-field="style" ${prefix}>
+              <option value="numbered" ${blk.style === 'numbered' ? 'selected' : ''}>Numbered (01, 02...)</option>
+              <option value="bullets" ${blk.style !== 'numbered' ? 'selected' : ''}>Editorial Bullets</option>
+            </select>
+          </div>
+        </div>
+        <div class="studio-field">
+          <label class="studio-label">Items (one per line)</label>
+          <textarea class="studio-textarea" rows="4" data-blk-lines="items" ${prefix}>${esc((blk.items || []).join('\n'))}</textarea>
+        </div>
+      `;
+    } else if (blk.type === 'split-two-col') {
+      fieldsHtml = `
+        <div class="studio-grid-2">
+          <div>
+            <div class="studio-field">
+              <label class="studio-label">Left Column Title</label>
+              <input type="text" class="studio-input" data-blk-nested="left.title" ${prefix} value="${esc(blk.left?.title)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Left Column Text</label>
+              <textarea class="studio-textarea" rows="3" data-blk-nested="left.text" ${prefix}>${esc(blk.left?.text)}</textarea>
+            </div>
+          </div>
+          <div>
+            <div class="studio-field">
+              <label class="studio-label">Right Column Title</label>
+              <input type="text" class="studio-input" data-blk-nested="right.title" ${prefix} value="${esc(blk.right?.title)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Right Column Text</label>
+              <textarea class="studio-textarea" rows="3" data-blk-nested="right.text" ${prefix}>${esc(blk.right?.text)}</textarea>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (blk.type === 'metadata-grid') {
+      const itemsHtml = (blk.items || []).map((it, i) => `
+        <div class="studio-subitem">
+          <div class="studio-subitem-head">
+            <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="label" ${prefix} value="${esc(it.label)}" placeholder="Label (e.g. Role)" />
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} title="Remove item">&times;</button>
+          </div>
+          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="values" ${prefix} value="${esc((it.values || []).join(', '))}" placeholder="Comma-separated values" />
+        </div>
+      `).join('');
+      fieldsHtml = `
+        <div class="studio-sublist">${itemsHtml}</div>
+        <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Metadata Field</button>
+      `;
+    } else if (blk.type === 'step-cards-grid') {
+      const cardsHtml = (blk.cards || []).map((c, i) => `
+        <div class="studio-subitem">
+          <div class="studio-subitem-head">
+            <input type="text" class="studio-input" data-arr="cards" data-idx="${i}" data-k="label" ${prefix} value="${esc(c.label)}" placeholder="[01] LABEL" />
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="cards" data-idx="${i}" ${prefix} title="Remove card">&times;</button>
+          </div>
+          <input type="text" class="studio-input" data-arr="cards" data-idx="${i}" data-k="title" ${prefix} value="${esc(c.title)}" placeholder="Card Title" />
+          <textarea class="studio-textarea" rows="2" data-arr="cards" data-idx="${i}" data-k="body" ${prefix} placeholder="Card body copy">${esc(c.body)}</textarea>
+        </div>
+      `).join('');
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Columns</label>
+          <select class="studio-select" data-blk-num="columns" ${prefix}>
+            <option value="2" ${Number(blk.columns) === 2 ? 'selected' : ''}>2 Columns</option>
+            <option value="3" ${Number(blk.columns) !== 2 ? 'selected' : ''}>3 Columns</option>
+          </select>
+        </div>
+        <div class="studio-sublist">${cardsHtml}</div>
+        <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="cards" ${prefix}>+ Add Journey Card</button>
+      `;
+    } else if (blk.type === 'media-grid') {
+      const mediaHtml = (blk.items || []).map((m, i) => `
+        <div class="studio-subitem">
+          <div class="studio-subitem-head">
+            <strong>Card ${i + 1}</strong>
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} title="Remove image card">&times;</button>
+          </div>
+          ${renderImagePickerField('Image', m.image, `data-arr="items" data-idx="${i}" data-k="image" ${prefix}`)}
+          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(m.title)}" placeholder="Card title" />
+          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(m.caption)}" placeholder="Caption" />
+        </div>
+      `).join('');
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Columns</label>
+          <select class="studio-select" data-blk-num="columns" ${prefix}>
+            <option value="1" ${Number(blk.columns) === 1 ? 'selected' : ''}>1 Column</option>
+            <option value="2" ${Number(blk.columns) === 2 ? 'selected' : ''}>2 Columns</option>
+            <option value="3" ${Number(blk.columns) === 3 || !blk.columns ? 'selected' : ''}>3 Columns</option>
+          </select>
+        </div>
+        <div class="studio-sublist">${mediaHtml}</div>
+        <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Media Card</button>
+      `;
+    } else if (blk.type === 'carousel') {
+      const slidesHtml = (blk.slides || []).map((sl, i) => `
+        <div class="studio-subitem">
+          <div class="studio-subitem-head">
+            <strong>Slide ${i + 1}</strong>
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="slides" data-idx="${i}" ${prefix} title="Remove slide">&times;</button>
+          </div>
+          ${renderImagePickerField('Slide Visual', sl.image, `data-arr="slides" data-idx="${i}" data-k="image" ${prefix}`)}
+          <div class="studio-grid-2">
+            <input type="text" class="studio-input" data-arr="slides" data-idx="${i}" data-k="title" ${prefix} value="${esc(sl.title)}" placeholder="Slide Title" />
+            <select class="studio-select" data-arr="slides" data-idx="${i}" data-k="frame" ${prefix}>
+              <option value="browser" ${sl.frame === 'browser' ? 'selected' : ''}>Browser Frame</option>
+              <option value="phone" ${sl.frame === 'phone' ? 'selected' : ''}>Phone Frame</option>
+              <option value="none" ${sl.frame === 'none' ? 'selected' : ''}>No Frame</option>
+            </select>
+          </div>
+          <input type="text" class="studio-input" data-arr="slides" data-idx="${i}" data-k="caption" ${prefix} value="${esc(sl.caption)}" placeholder="Slide caption" />
+        </div>
+      `).join('');
+      fieldsHtml = `
+        <div class="studio-sublist">${slidesHtml}</div>
+        <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="slides" ${prefix}>+ Add Carousel Slide</button>
+      `;
+    } else if (blk.type === 'metrics-row') {
+      const metHtml = (blk.metrics || []).map((mt, i) => `
+        <div class="studio-subitem">
+          <div class="studio-subitem-head">
+            <input type="text" class="studio-input" data-arr="metrics" data-idx="${i}" data-k="value" ${prefix} value="${esc(mt.value)}" placeholder="+42%" />
+            <input type="text" class="studio-input" data-arr="metrics" data-idx="${i}" data-k="label" ${prefix} value="${esc(mt.label)}" placeholder="Metric Label" />
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="metrics" data-idx="${i}" ${prefix} title="Remove KPI">&times;</button>
+          </div>
+          <input type="text" class="studio-input" data-arr="metrics" data-idx="${i}" data-k="context" ${prefix} value="${esc(mt.context)}" placeholder="Context description" />
+        </div>
+      `).join('');
+      fieldsHtml = `
+        <div class="studio-sublist">${metHtml}</div>
+        <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="metrics" ${prefix}>+ Add KPI Metric</button>
+      `;
+    }
+
+    return `
+      <div class="studio-block-card" data-block-id="${esc(blk.id)}">
+        <div class="studio-block-head">
+          <span class="studio-block-badge">${esc(typeLabel)}</span>
+          <div class="studio-actions-row">
+            <button type="button" class="studio-icon-btn" data-act="blk-up" ${prefix} ${blkIdx === 0 ? 'disabled' : ''} title="Move Block Up">&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="blk-down" ${prefix} ${blkIdx === totalBlocks - 1 ? 'disabled' : ''} title="Move Block Down">&darr;</button>
+            <button type="button" class="studio-icon-btn" data-act="blk-dup" ${prefix} title="Duplicate Block">&#x2398;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="blk-del" ${prefix} title="Remove Block">&times;</button>
+          </div>
+        </div>
+        <div class="studio-block-body">${fieldsHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderSectionsTab(study) {
+    const sections = study.sections || [];
+    const sectionsHtml = sections.map((sec, sIdx) => {
+      const isOpen = expandedSections.has(sIdx);
+      const blocksHtml = (sec.blocks || []).map((b, bIdx) => renderBlockEditor(study.id, sIdx, b, bIdx, sec.blocks.length)).join('');
+      const catalogBtns = BLOCK_CATALOG.map((c) => `
+        <button type="button" class="studio-add-blk-chip" data-act="blk-add" data-s="${sIdx}" data-blk-type="${esc(c.type)}" title="${esc(c.hint)}">
+          + ${esc(c.label)}
+        </button>
+      `).join('');
+
+      return `
+        <div class="studio-section-card ${isOpen ? 'is-open' : ''}">
+          <div class="studio-section-head">
+            <button type="button" class="studio-section-toggle" data-act="sec-toggle" data-s="${sIdx}">
+              <span class="studio-caret">${isOpen ? '▾' : '▸'}</span>
+              <span class="studio-sec-title">${esc(sec.navLabel || sec.eyebrow || `Section ${sIdx + 1}`)}</span>
+              <span class="studio-sec-count">${(sec.blocks || []).length} blocks</span>
+            </button>
+            <div class="studio-actions-row">
+              <button type="button" class="studio-icon-btn" data-act="sec-up" data-s="${sIdx}" ${sIdx === 0 ? 'disabled' : ''} title="Move Section Up">&uarr;</button>
+              <button type="button" class="studio-icon-btn" data-act="sec-down" data-s="${sIdx}" ${sIdx === sections.length - 1 ? 'disabled' : ''} title="Move Section Down">&darr;</button>
+              <button type="button" class="studio-icon-btn danger" data-act="sec-del" data-s="${sIdx}" ${sections.length <= 1 ? 'disabled' : ''} title="Delete Section">&times;</button>
+            </div>
+          </div>
+          ${isOpen ? `
+            <div class="studio-section-body">
+              <div class="studio-grid-2">
+                <div class="studio-field">
+                  <label class="studio-label">Sidebar TOC Label</label>
+                  <input type="text" class="studio-input" data-sec-field="navLabel" data-s="${sIdx}" value="${esc(sec.navLabel)}" />
+                </div>
+                <div class="studio-field">
+                  <label class="studio-label">Eyebrow Label</label>
+                  <input type="text" class="studio-input" data-sec-field="eyebrow" data-s="${sIdx}" value="${esc(sec.eyebrow)}" />
+                </div>
+              </div>
+              <div class="studio-field">
+                <label class="studio-label">Section Statement Heading</label>
+                <textarea class="studio-textarea" rows="2" data-sec-field="heading" data-s="${sIdx}">${esc(sec.heading)}</textarea>
+              </div>
+              <div class="studio-field">
+                <label class="studio-label">Section Surface Style</label>
+                <select class="studio-select" data-sec-field="variant" data-s="${sIdx}">
+                  <option value="default" ${sec.variant !== 'callout-band' ? 'selected' : ''}>Open Editorial Canvas</option>
+                  <option value="callout-band" ${sec.variant === 'callout-band' ? 'selected' : ''}>Shaded Callout Band (Untitled Style)</option>
+                </select>
+              </div>
+
+              <div class="studio-blocks-wrap">${blocksHtml || '<p class="studio-empty">No content blocks yet. Add one below.</p>'}</div>
+
+              <div class="studio-add-blk-box">
+                <div class="studio-label">Add Content Block</div>
+                <div class="studio-add-blk-grid">${catalogBtns}</div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="studio-panel-stack">
+        ${sectionsHtml}
+        <div class="studio-new-sec-bar">
+          <input type="text" class="studio-input" id="studio-new-sec-name" placeholder="New chapter title (e.g. Testing, Prototype)..." />
+          <button type="button" class="studio-btn studio-btn-primary" data-act="sec-add">+ Add Section</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMetaTab(study) {
+    const heroFramesHtml = (study.hero?.frames || []).map((f, i) => `
+      <div class="studio-subitem">
+        <div class="studio-subitem-head">
+          <strong>Hero Frame ${i + 1}</strong>
+          <button type="button" class="studio-icon-btn danger" data-act="hero-frame-del" data-idx="${i}" ${(study.hero?.frames || []).length <= 1 ? 'disabled' : ''}>&times;</button>
+        </div>
+        ${renderImagePickerField('Frame Image', f.image, `data-hero-frame="${i}" data-k="image"`)}
+        <div class="studio-grid-2">
+          <input type="text" class="studio-input" data-hero-frame="${i}" data-k="deviceLabel" value="${esc(f.deviceLabel)}" placeholder="Device tag (e.g. Mobile)" />
+          <input type="text" class="studio-input" data-hero-frame="${i}" data-k="caption" value="${esc(f.caption)}" placeholder="Caption" />
+        </div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="studio-panel-stack">
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Core Identity</h4>
+          <div class="studio-field">
+            <label class="studio-label">Project Title</label>
+            <input type="text" class="studio-input" data-cs-field="title" value="${esc(study.title)}" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">Subtitle / Hook</label>
+            <input type="text" class="studio-input" data-cs-field="subtitle" value="${esc(study.subtitle)}" />
+          </div>
+          <div class="studio-grid-2">
+            <div class="studio-field">
+              <label class="studio-label">Category Badge</label>
+              <input type="text" class="studio-input" data-cs-field="category" value="${esc(study.category)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Year</label>
+              <input type="text" class="studio-input" data-cs-field="year" value="${esc(study.year)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Client</label>
+              <input type="text" class="studio-input" data-cs-field="client" value="${esc(study.client)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Country / Region</label>
+              <input type="text" class="studio-input" data-cs-field="country" value="${esc(study.country)}" />
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Hero Showcase Banner</h4>
+          <div class="studio-field">
+            <label class="studio-label">Hero Presentation Layout</label>
+            <select class="studio-select" data-hero-field="layout">
+              <option value="browser-frame" ${study.hero?.layout === 'browser-frame' ? 'selected' : ''}>Browser Frame (Desktop App / Web)</option>
+              <option value="triple-mockup" ${study.hero?.layout === 'triple-mockup' ? 'selected' : ''}>Triple Mobile Frames (Stitch / Untitled Style)</option>
+              <option value="single-frame" ${study.hero?.layout === 'single-frame' ? 'selected' : ''}>Single Floating Showcase Frame</option>
+              <option value="editorial-banner" ${study.hero?.layout === 'editorial-banner' ? 'selected' : ''}>Full-Bleed Editorial Banner</option>
+            </select>
+          </div>
+          ${renderImagePickerField('Backdrop Image', study.hero?.backdropImage, 'data-hero-field="backdropImage"')}
+          <div class="studio-grid-2">
+            <div class="studio-field">
+              <label class="studio-label">Sidebar CTA Label</label>
+              <input type="text" class="studio-input" data-hero-field="ctaLabel" value="${esc(study.hero?.ctaLabel)}" placeholder="Explore Prototype" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Sidebar CTA Link / Anchor</label>
+              <input type="text" class="studio-input" data-hero-field="ctaUrl" value="${esc(study.hero?.ctaUrl)}" placeholder="#solution or https://..." />
+            </div>
+          </div>
+          <div class="studio-sublist">${heroFramesHtml}</div>
+          <button type="button" class="studio-btn studio-btn-sm" data-act="hero-frame-add">+ Add Hero Frame</button>
+        </div>
+
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Portfolio Card (#work Listing)</h4>
+          ${renderImagePickerField('Card Thumbnail Image', study.card?.image, 'data-card-field="image"')}
+          <div class="studio-field">
+            <label class="studio-label">Card Summary</label>
+            <textarea class="studio-textarea" rows="3" data-card-field="summary">${esc(study.card?.summary)}</textarea>
+          </div>
+          <div class="studio-grid-2">
+            <div class="studio-field">
+              <label class="studio-label">Role Label</label>
+              <input type="text" class="studio-input" data-card-field="roleLabel" value="${esc(study.card?.roleLabel)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Impact Value</label>
+              <input type="text" class="studio-input" data-card-field="impactValue" value="${esc(study.card?.impactValue)}" />
+            </div>
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">URL Bar Label</label>
+            <input type="text" class="studio-input" data-card-field="urlBar" value="${esc(study.card?.urlBar)}" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">Stack Tags (comma-separated)</label>
+            <input type="text" class="studio-input" data-card-tags="stack" value="${esc((study.card?.stack || []).join(', '))}" />
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLibraryTab(activeStudyId) {
+    const list = ctx.caseStudies.getAll();
+    const itemsHtml = list.map((cs, idx) => `
+      <div class="studio-lib-row ${cs.id === activeStudyId ? 'is-current' : ''}">
+        <div class="studio-lib-info">
+          <div class="studio-lib-title">${esc(cs.title)}</div>
+          <div class="studio-lib-sub">${esc(cs.category)} &bull; ${cs.sections?.length || 0} sections</div>
+        </div>
+        <div class="studio-actions-row">
+          <button type="button" class="studio-btn studio-btn-xs" data-act="cs-open" data-cs-id="${esc(cs.id)}">${cs.id === activeStudyId ? 'Editing' : 'Open'}</button>
+          <button type="button" class="studio-icon-btn" data-act="cs-up" data-cs-id="${esc(cs.id)}" ${idx === 0 ? 'disabled' : ''} title="Move Up">&uarr;</button>
+          <button type="button" class="studio-icon-btn" data-act="cs-down" data-cs-id="${esc(cs.id)}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move Down">&darr;</button>
+          <button type="button" class="studio-icon-btn" data-act="cs-dup" data-cs-id="${esc(cs.id)}" title="Duplicate">&#x2398;</button>
+          <button type="button" class="studio-icon-btn danger" data-act="cs-del" data-cs-id="${esc(cs.id)}" ${list.length <= 1 ? 'disabled' : ''} title="Delete">&times;</button>
+        </div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="studio-panel-stack">
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Create New Case Study (No Code)</h4>
+          <div class="studio-field">
+            <label class="studio-label">Project Title</label>
+            <input type="text" class="studio-input" id="studio-create-title" placeholder="e.g. Pulse AI Health" />
+          </div>
+          <div class="studio-grid-2">
+            <div class="studio-field">
+              <label class="studio-label">Category</label>
+              <input type="text" class="studio-input" id="studio-create-category" placeholder="AI • Mobile App" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Starting Layout Preset</label>
+              <select class="studio-select" id="studio-create-preset">
+                <option value="editorial">Editorial Deep-Dive (Stitch Layout)</option>
+                <option value="interaction">Interaction Showcase (Untitled Layout)</option>
+                <option value="systems">B2B Systems &amp; Architecture</option>
+                <option value="blank">Minimal Blank Starter</option>
+              </select>
+            </div>
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">One-line Impact / Summary</label>
+            <input type="text" class="studio-input" id="studio-create-summary" placeholder="Short description shown on portfolio card..." />
+          </div>
+          <button type="button" class="studio-btn studio-btn-primary studio-btn-full" data-act="cs-create">+ Create &amp; Open Case Study</button>
+        </div>
+
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">All Case Studies (${list.length})</h4>
+          <div class="studio-lib-list">${itemsHtml}</div>
+        </div>
+
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Backup &amp; Portability</h4>
+          <p class="studio-help-text">Edits save automatically in your browser. Export JSON to update <code>data/case-studies.json</code> or sync directly when running local dev.</p>
+          <div class="studio-export-row">
+            <button type="button" class="studio-btn studio-btn-sm" data-act="json-export">Export JSON</button>
+            <label class="studio-btn studio-btn-sm studio-upload-btn">
+              Import JSON
+              <input type="file" accept="application/json,.json" id="studio-import-json-file" hidden />
+            </label>
+            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">Sync to Disk</button>
+            <button type="button" class="studio-btn studio-btn-sm danger" data-act="json-reset">Reset Defaults</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function render(drawerEl, activeStudyId, initialTab = null) {
+    if (!drawerEl) return;
+    if (initialTab) activeTab = initialTab;
+    const study = ctx.caseStudies.getById(activeStudyId) || ctx.caseStudies.getAll()[0];
+    if (!study) return;
+
+    const statusBanner = statusNotice
+      ? `<div class="studio-status studio-status-${esc(statusKind)}">${esc(statusNotice)}</div>`
+      : '';
+
+    let tabContent = '';
+    if (activeTab === 'sections') tabContent = renderSectionsTab(study);
+    else if (activeTab === 'meta') tabContent = renderMetaTab(study);
+    else tabContent = renderLibraryTab(study.id);
+
+    drawerEl.innerHTML = `
+      <div class="studio-head">
+        <div>
+          <div class="studio-kicker">CASE STUDY STUDIO</div>
+          <h3 class="studio-title">${esc(study.title)}</h3>
+        </div>
+        <button type="button" class="studio-icon-btn studio-close-btn" data-act="studio-close" aria-label="Close Studio">&times;</button>
+      </div>
+      <div class="studio-tabs" role="tablist">
+        <button type="button" class="studio-tab ${activeTab === 'sections' ? 'is-active' : ''}" data-act="tab" data-tab="sections">Sections &amp; Blocks</button>
+        <button type="button" class="studio-tab ${activeTab === 'meta' ? 'is-active' : ''}" data-act="tab" data-tab="meta">Hero &amp; Card</button>
+        <button type="button" class="studio-tab ${activeTab === 'library' ? 'is-active' : ''}" data-act="tab" data-tab="library">New / All Studies</button>
+      </div>
+      ${statusBanner}
+      <div class="studio-scroll">${tabContent}</div>
+    `;
+
+    bindEvents(drawerEl, study.id);
+  }
+
+  function setNested(obj, dottedPath, value) {
+    const parts = dottedPath.split('.');
+    let ref = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!ref[parts[i]] || typeof ref[parts[i]] !== 'object') ref[parts[i]] = {};
+      ref = ref[parts[i]];
+    }
+    ref[parts[parts.length - 1]] = value;
+  }
+
+  function bindEvents(drawerEl, studyId) {
+    const refreshLive = (nextId = studyId) => {
+      callbacks.onMutate?.(nextId);
+      render(drawerEl, nextId);
+    };
+
+    drawerEl.querySelectorAll('[data-act]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const act = btn.getAttribute('data-act');
+        const sIdx = Number(btn.getAttribute('data-s'));
+        const bIdx = Number(btn.getAttribute('data-b'));
+        const arrName = btn.getAttribute('data-arr');
+        const idx = Number(btn.getAttribute('data-idx'));
+
+        if (act === 'studio-close') {
+          callbacks.onClose?.();
+          return;
+        }
+        if (act === 'tab') {
+          activeTab = btn.getAttribute('data-tab') || 'sections';
+          setStatus('');
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'sec-toggle') {
+          if (expandedSections.has(sIdx)) expandedSections.delete(sIdx);
+          else expandedSections.add(sIdx);
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'sec-up') { ctx.caseStudies.moveSection(studyId, sIdx, -1); refreshLive(); return; }
+        if (act === 'sec-down') { ctx.caseStudies.moveSection(studyId, sIdx, 1); refreshLive(); return; }
+        if (act === 'sec-del') { ctx.caseStudies.removeSection(studyId, sIdx); expandedSections.clear(); expandedSections.add(0); refreshLive(); return; }
+        if (act === 'sec-add') {
+          const inp = drawerEl.querySelector('#studio-new-sec-name');
+          const name = inp?.value?.trim() || 'Custom Section';
+          const updated = ctx.caseStudies.addSection(studyId, { navLabel: name, eyebrow: name.toUpperCase(), heading: `${name} overview and takeaways` });
+          if (updated) {
+            expandedSections.add((updated.sections?.length || 1) - 1);
+            setStatus(`Added section "${name}".`);
+            refreshLive();
+          }
+          return;
+        }
+        if (act === 'blk-add') {
+          const blkType = btn.getAttribute('data-blk-type') || 'paragraph';
+          ctx.caseStudies.addBlock(studyId, sIdx, blkType);
+          setStatus(`Added ${blkType} block.`);
+          refreshLive();
+          return;
+        }
+        if (act === 'blk-up') { ctx.caseStudies.moveBlock(studyId, sIdx, bIdx, -1); refreshLive(); return; }
+        if (act === 'blk-down') { ctx.caseStudies.moveBlock(studyId, sIdx, bIdx, 1); refreshLive(); return; }
+        if (act === 'blk-dup') { ctx.caseStudies.duplicateBlock(studyId, sIdx, bIdx); refreshLive(); return; }
+        if (act === 'blk-del') { ctx.caseStudies.removeBlock(studyId, sIdx, bIdx); refreshLive(); return; }
+
+        if (act === 'arr-add') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (!blk) return cs;
+            blk[arrName] = Array.isArray(blk[arrName]) ? blk[arrName] : [];
+            if (arrName === 'items' && blk.type === 'metadata-grid') blk.items.push({ label: 'Field', values: ['Value'] });
+            else if (arrName === 'cards') blk.cards.push({ label: `[0${blk.cards.length + 1}] INSIGHT`, title: 'New Card', body: 'Describe key finding.' });
+            else if (arrName === 'items' && blk.type === 'media-grid') blk.items.push({ image: ASSET_PRESETS[0].value, title: 'Artifact', caption: 'Short caption.' });
+            else if (arrName === 'slides') blk.slides.push({ image: ASSET_PRESETS[0].value, title: `Slide ${blk.slides.length + 1}`, caption: 'Slide description.', frame: 'browser' });
+            else if (arrName === 'metrics') blk.metrics.push({ value: '+25%', label: 'New KPI', context: 'Measured impact.' });
+            return cs;
+          });
+          refreshLive();
+          return;
+        }
+        if (act === 'arr-del') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (blk && Array.isArray(blk[arrName]) && blk[arrName].length > 1) {
+              blk[arrName].splice(idx, 1);
+            }
+            return cs;
+          });
+          refreshLive();
+          return;
+        }
+        if (act === 'hero-frame-add') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            cs.hero = cs.hero || {};
+            cs.hero.frames = Array.isArray(cs.hero.frames) ? cs.hero.frames : [];
+            cs.hero.frames.push({ image: ASSET_PRESETS[0].value, caption: 'New Showcase Screen', deviceLabel: `Screen ${cs.hero.frames.length + 1}` });
+            return cs;
+          });
+          refreshLive();
+          return;
+        }
+        if (act === 'hero-frame-del') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            if (cs.hero?.frames && cs.hero.frames.length > 1) cs.hero.frames.splice(idx, 1);
+            return cs;
+          });
+          refreshLive();
+          return;
+        }
+        if (act === 'cs-open') {
+          const targetId = btn.getAttribute('data-cs-id');
+          expandedSections = new Set([0]);
+          activeTab = 'sections';
+          callbacks.onSwitchStudy?.(targetId);
+          return;
+        }
+        if (act === 'cs-up') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), -1); refreshLive(); return; }
+        if (act === 'cs-down') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), 1); refreshLive(); return; }
+        if (act === 'cs-dup') {
+          const copy = ctx.caseStudies.duplicateCaseStudy(btn.getAttribute('data-cs-id'));
+          if (copy) {
+            setStatus(`Duplicated "${copy.title}".`);
+            callbacks.onSwitchStudy?.(copy.id);
+          }
+          return;
+        }
+        if (act === 'cs-del') {
+          const targetId = btn.getAttribute('data-cs-id');
+          const all = ctx.caseStudies.getAll();
+          if (all.length <= 1) return;
+          ctx.caseStudies.deleteCaseStudy(targetId);
+          const next = ctx.caseStudies.getAll()[0];
+          setStatus('Case study removed.');
+          callbacks.onSwitchStudy?.(targetId === studyId ? next.id : studyId);
+          return;
+        }
+        if (act === 'cs-create') {
+          const titleVal = drawerEl.querySelector('#studio-create-title')?.value?.trim();
+          const catVal = drawerEl.querySelector('#studio-create-category')?.value?.trim();
+          const presetVal = drawerEl.querySelector('#studio-create-preset')?.value || 'editorial';
+          const sumVal = drawerEl.querySelector('#studio-create-summary')?.value?.trim();
+          const created = ctx.caseStudies.createCaseStudy(presetVal, {
+            title: titleVal || 'New Product Case Study',
+            category: catVal || 'Product Design • UX',
+            summary: sumVal || undefined
+          });
+          expandedSections = new Set([0, 1]);
+          activeTab = 'sections';
+          setStatus(`Created "${created.title}"! Customize sections & blocks below.`);
+          callbacks.onSwitchStudy?.(created.id);
+          return;
+        }
+        if (act === 'json-export') {
+          const blob = new Blob([ctx.caseStudies.exportJson()], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'case-studies.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          setStatus('Exported case-studies.json.');
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'json-disk') {
+          const res = await ctx.caseStudies.saveToProjectDisk();
+          if (res?.savedToDisk) {
+            setStatus('Synced directly to data/case-studies.json on disk!', 'success');
+          } else {
+            setStatus('Disk sync requires local Vite dev server (use Export JSON for static builds).');
+          }
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'json-reset') {
+          ctx.caseStudies.resetToDefaults();
+          const first = ctx.caseStudies.getAll()[0];
+          expandedSections = new Set([0]);
+          setStatus('Restored built-in default case studies.');
+          callbacks.onSwitchStudy?.(first.id);
+        }
+      });
+    });
+
+    // Debounced live text updates (update underlying DOM preview without destroying active input focus!)
+    const emitLivePreview = () => {
+      callbacks.onMutate?.(studyId);
+    };
+
+    drawerEl.querySelectorAll('[data-sec-field]').forEach((el) => {
+      const handler = () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const field = el.getAttribute('data-sec-field');
+        ctx.caseStudies.updateSection(studyId, sIdx, { [field]: el.value });
+        emitLivePreview();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-blk-field], [data-blk-num], [data-blk-lines], [data-blk-nested]').forEach((el) => {
+      const handler = () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const bIdx = Number(el.getAttribute('data-b'));
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+          if (!blk) return cs;
+          if (el.hasAttribute('data-blk-field')) blk[el.getAttribute('data-blk-field')] = el.value;
+          else if (el.hasAttribute('data-blk-num')) blk[el.getAttribute('data-blk-num')] = Number(el.value) || 3;
+          else if (el.hasAttribute('data-blk-lines')) {
+            blk[el.getAttribute('data-blk-lines')] = el.value.split('\n').map((l) => l.trim()).filter(Boolean);
+          } else if (el.hasAttribute('data-blk-nested')) {
+            setNested(blk, el.getAttribute('data-blk-nested'), el.value);
+          }
+          return cs;
+        });
+        emitLivePreview();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('input[data-arr], textarea[data-arr], select[data-arr]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      const handler = () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const bIdx = Number(el.getAttribute('data-b'));
+        const arrName = el.getAttribute('data-arr');
+        const idx = Number(el.getAttribute('data-idx'));
+        const key = el.getAttribute('data-k');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          const item = cs.sections?.[sIdx]?.blocks?.[bIdx]?.[arrName]?.[idx];
+          if (!item) return cs;
+          if (key === 'values') {
+            item[key] = el.value.split(',').map((v) => v.trim()).filter(Boolean);
+          } else {
+            item[key] = el.value;
+          }
+          return cs;
+        });
+        emitLivePreview();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-cs-field]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const f = el.getAttribute('data-cs-field');
+        ctx.caseStudies.updateCaseStudy(studyId, { [f]: el.value });
+        if (f === 'title') {
+          const h3 = drawerEl.querySelector('.studio-title');
+          if (h3) h3.textContent = el.value || 'Untitled';
+        }
+        emitLivePreview();
+      });
+    });
+
+    drawerEl.querySelectorAll('[data-hero-field]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      const handler = () => {
+        const f = el.getAttribute('data-hero-field');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          cs.hero = cs.hero || {};
+          cs.hero[f] = el.value;
+          return cs;
+        });
+        emitLivePreview();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-hero-frame]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      el.addEventListener('input', () => {
+        const idx = Number(el.getAttribute('data-hero-frame'));
+        const key = el.getAttribute('data-k');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          if (cs.hero?.frames?.[idx]) cs.hero.frames[idx][key] = el.value;
+          return cs;
+        });
+        emitLivePreview();
+      });
+    });
+
+    drawerEl.querySelectorAll('[data-card-field], [data-card-tags]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      el.addEventListener('input', () => {
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          cs.card = cs.card || {};
+          if (el.hasAttribute('data-card-tags')) {
+            cs.card.stack = el.value.split(',').map((t) => t.trim()).filter(Boolean);
+          } else {
+            cs.card[el.getAttribute('data-card-field')] = el.value;
+          }
+          return cs;
+        });
+        emitLivePreview();
+      });
+    });
+
+    // Built-in asset preset dropdowns & local image uploads
+    const applyImageChange = (sourceEl, newValue) => {
+      ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+        if (sourceEl.hasAttribute('data-blk-field')) {
+          const sIdx = Number(sourceEl.getAttribute('data-s'));
+          const bIdx = Number(sourceEl.getAttribute('data-b'));
+          const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+          if (blk) blk[sourceEl.getAttribute('data-blk-field')] = newValue;
+        } else if (sourceEl.hasAttribute('data-arr')) {
+          const sIdx = Number(sourceEl.getAttribute('data-s'));
+          const bIdx = Number(sourceEl.getAttribute('data-b'));
+          const arrName = sourceEl.getAttribute('data-arr');
+          const idx = Number(sourceEl.getAttribute('data-idx'));
+          const k = sourceEl.getAttribute('data-k');
+          const item = cs.sections?.[sIdx]?.blocks?.[bIdx]?.[arrName]?.[idx];
+          if (item) item[k] = newValue;
+        } else if (sourceEl.hasAttribute('data-hero-field')) {
+          cs.hero = cs.hero || {};
+          cs.hero[sourceEl.getAttribute('data-hero-field')] = newValue;
+        } else if (sourceEl.hasAttribute('data-hero-frame')) {
+          const idx = Number(sourceEl.getAttribute('data-hero-frame'));
+          if (cs.hero?.frames?.[idx]) cs.hero.frames[idx].image = newValue;
+        } else if (sourceEl.hasAttribute('data-card-field')) {
+          cs.card = cs.card || {};
+          cs.card[sourceEl.getAttribute('data-card-field')] = newValue;
+        }
+        return cs;
+      });
+      setStatus('Updated image.', 'success');
+      refreshLive();
+    };
+
+    drawerEl.querySelectorAll('.studio-asset-preset').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        if (!sel.value) return;
+        applyImageChange(sel, sel.value);
+      });
+    });
+
+    drawerEl.querySelectorAll('.studio-file-input').forEach((fileInp) => {
+      fileInp.addEventListener('change', async () => {
+        const file = fileInp.files?.[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageFile(file);
+          applyImageChange(fileInp, dataUrl);
+        } catch (err) {
+          setStatus(err.message || 'Image upload failed.', 'error');
+          render(drawerEl, studyId);
+        }
+      });
+    });
+
+    const jsonFileInp = drawerEl.querySelector('#studio-import-json-file');
+    if (jsonFileInp) {
+      jsonFileInp.addEventListener('change', async () => {
+        const file = jsonFileInp.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const imported = ctx.caseStudies.importJson(text);
+          setStatus(`Imported ${imported.length} case studies.`, 'success');
+          callbacks.onSwitchStudy?.(imported[0].id);
+        } catch (err) {
+          setStatus(err.message || 'Invalid JSON file.', 'error');
+          render(drawerEl, studyId);
+        }
+      });
+    }
+  }
+
+  return {
+    render,
+    setTab(tab) {
+      activeTab = tab;
+    }
+  };
+}
+return { initCaseStudyStudio };
+})();
+  const CASE_STUDIES_SEED = {
+  "version": "1.0.0",
+  "caseStudies": [
+    {
+      "id": "crypto-rock",
+      "title": "Crypto Rock",
+      "subtitle": "Sub-second DeFi trading terminal and multi-chain liquidity workspace",
+      "category": "Fintech • Web3 SaaS",
+      "fullCategory": "Fintech SaaS & Web3 Trading Terminal",
+      "client": "Crypto Rock Global Inc.",
+      "year": "2026",
+      "country": "USA",
+      "role": "Lead Product Designer & UX Architect",
+      "duration": "4 Months (Q1 2026)",
+      "card": {
+        "summary": "Decentralized high-frequency trading terminal and real-time portfolio tracking interface designed for sub-second trade execution and multi-chain liquidity visualization.",
+        "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
+        "imageAlt": "Crypto Rock High-Frequency Trading Terminal Mockup",
+        "urlBar": "cryptorock.app/terminal",
+        "roleLabel": "Lead Product Designer",
+        "impactLabel": "Impact",
+        "impactValue": "-68% Execution Friction",
+        "stack": ["Figma", "Design Systems", "Data Visualization", "Webflow/React"],
+        "hudType": "crypto-ticker"
+      },
+      "hero": {
+        "layout": "browser-frame",
+        "backdropImage": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
+        "accentColor": "#e5c378",
+        "urlBar": "cryptorock.app/terminal",
+        "ctaLabel": "Explore Terminal Specs",
+        "ctaUrl": "#architecture",
+        "frames": [
+          {
+            "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
+            "caption": "Dockable Multi-Chain Trading Terminal",
+            "deviceLabel": "Desktop Terminal"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "tldr",
+          "navLabel": "TL;DR",
+          "eyebrow": "TL;DR",
+          "heading": "Overview",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "cr-ov-p1",
+              "type": "paragraph",
+              "text": "Crypto Rock is a mission-critical digital asset tracking and trading terminal engineered for decentralized finance (DeFi) traders and algorithmic asset managers. Built to deliver sub-second telemetry and multi-chain liquidity clarity without visual noise."
+            },
+            {
+              "id": "cr-meta",
+              "type": "metadata-grid",
+              "items": [
+                { "label": "Role", "values": ["Lead Product Designer", "UX Architect"] },
+                { "label": "Timeline", "values": ["4 Months (Q1 2026)"] },
+                { "label": "Client", "values": ["Crypto Rock Global Inc.", "USA"] },
+                { "label": "Skills", "values": ["User Research", "Design Systems", "Data Visualization", "Prototyping"] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "problem",
+          "navLabel": "Problem",
+          "eyebrow": "The Problem",
+          "heading": "Existing decentralized exchanges suffer from fragmented liquidity indicators, cluttered interfaces, and delayed execution states that cause costly slippage.",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "cr-prob-p",
+              "type": "paragraph",
+              "text": "High-volume crypto day traders, institutional asset managers, and yield strategists demand sub-second telemetry and minimal UI friction. How can we streamline complex multi-chain execution from 6 clicks down to a calm, instant 2-click workflow?"
+            },
+            {
+              "id": "cr-obj-list",
+              "type": "bullet-list",
+              "title": "Core Business Objectives",
+              "style": "numbered",
+              "items": [
+                "Streamline order execution from 6 clicks down to a 2-click instant workflow",
+                "Consolidate multi-chain liquidity metrics into a unified real-time depth graph",
+                "Engineer a dark, high-contrast visual design system compliant with WCAG 2.1 AA standards"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "research",
+          "navLabel": "Research",
+          "eyebrow": "Research",
+          "heading": "16 trader interviews and multi-monitor eye-tracking studies",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "cr-res-p",
+              "type": "paragraph",
+              "text": "We conducted 16 user interviews with active crypto traders across North America and Europe, paired with eye-tracking studies on multi-monitor trading desks to observe how traders scan order books during sharp market swings."
+            },
+            {
+              "id": "cr-pain-cards",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "[01] VOLATILITY",
+                  "title": "Cognitive Fatigue",
+                  "body": "Competing blinking tickers and unprioritized alerts overload peripheral vision during rapid market volatility."
+                },
+                {
+                  "label": "[02] SLIPPAGE",
+                  "title": "Ambiguous Confirmations",
+                  "body": "Multi-step wallet prompts and buried gas fee previews slow down execution when milliseconds determine entry price."
+                },
+                {
+                  "label": "[03] WORKSPACE",
+                  "title": "Rigid Desktop Layouts",
+                  "body": "Lack of modular desktop customization forces traders to juggle four browser tabs simultaneously."
+                }
+              ]
+            },
+            {
+              "id": "cr-insight",
+              "type": "callout",
+              "eyebrow": "Synthesis",
+              "title": "Key Insight",
+              "text": "Traders do not want fewer data points — they want spatial predictability. When price delta, depth, and confirmation live in fixed muscular-memory zones, execution errors drop dramatically."
+            }
+          ]
+        },
+        {
+          "id": "architecture",
+          "navLabel": "Architecture",
+          "eyebrow": "Architecture & System",
+          "heading": "A 3-tier dockable workspace backed by the Obsidian Gold design system",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "cr-arch-split",
+              "type": "split-two-col",
+              "left": {
+                "title": "Information Architecture",
+                "text": "Architected a 3-tier modular workspace: Global Telemetry Header -> Dockable Trading Canvas (Chart, Order Book, Depth, Trade History) -> Unified Asset Migration Drawer."
+              },
+              "right": {
+                "title": "Obsidian Gold Design System",
+                "text": "Designed the Obsidian Gold component library with 140+ verified Figma components, WCAG AAA contrast ratios for numeric telemetry, and modular CSS design tokens."
+              }
+            },
+            {
+              "id": "cr-carousel",
+              "type": "carousel",
+              "slides": [
+                {
+                  "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
+                  "title": "Unified Order Book & Liquidity Depth",
+                  "caption": "Consolidated multi-chain depth graph with instant 2-click execution controls.",
+                  "frame": "browser"
+                },
+                {
+                  "image": "images/cdn/69c38392274fd9935823338b_Services_1.jpg",
+                  "title": "Obsidian Gold Component Tokens",
+                  "caption": "140+ verified Figma components built for sub-pixel legibility across dark/light themes.",
+                  "frame": "browser"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "engineering",
+          "navLabel": "Solutions",
+          "eyebrow": "Engineering Craft",
+          "heading": "Zero-jank WebSocket rendering under peak volatility",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "cr-eng-callout",
+              "type": "callout",
+              "eyebrow": "Challenge & Solution",
+              "title": "Canvas Micro-Graphs & Batched Visual Deltas",
+              "text": "Challenge: Rendering thousands of real-time WebSocket order updates without CPU lag. Solution: Designed a minimal canvas-based micro-graph system paired with batched visual delta animations that keep 60fps responsiveness under load."
+            }
+          ]
+        },
+        {
+          "id": "outcomes",
+          "navLabel": "Impact",
+          "eyebrow": "Impact & Takeaways",
+          "heading": "40,000+ active traders in 60 days and 68% fewer order errors",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "cr-metrics",
+              "type": "metrics-row",
+              "metrics": [
+                { "value": "+42%", "label": "Session Duration", "context": "Increase in average active trading session length" },
+                { "value": "-68%", "label": "Submission Errors", "context": "Reduction in misconfigured orders and slippage" },
+                { "value": "40,000+", "label": "Private Beta Adoption", "context": "Active traders onboarded within first 60 days" }
+              ]
+            },
+            {
+              "id": "cr-takeaways",
+              "type": "split-two-col",
+              "left": {
+                "title": "Target Audience Fit",
+                "text": "High-volume crypto day traders, institutional asset managers, and yield strategists requiring sub-second telemetry and modular desktop ergonomics."
+              },
+              "right": {
+                "title": "Tools & Stack Deployed",
+                "text": "Built and validated across Figma, Design Systems, Data Visualization, Webflow/React, and Tailwind CSS."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wowra-ring",
+      "title": "Wowra Ring",
+      "subtitle": "Biometric wearable companion app turning raw PPG telemetry into daily readiness",
+      "category": "HealthTech • Wearable IoT",
+      "fullCategory": "Wearable IoT HealthTech & Mobile App",
+      "client": "Wowra Technologies Ltd.",
+      "year": "2026",
+      "country": "Canada",
+      "role": "Senior Product Designer & Interaction Specialist",
+      "duration": "5 Months (2026)",
+      "card": {
+        "summary": "Smart wearable biometric companion application translating raw PPG sensor data into intuitive daily Sleep, Recovery, and Readiness metrics for iOS and Android.",
+        "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+        "imageAlt": "Wowra Ring Biometric Companion Mobile App",
+        "urlBar": "wowraring.health/companion",
+        "roleLabel": "Senior Interaction Designer",
+        "impactLabel": "Retention",
+        "impactValue": "94% 30-Day Cohort",
+        "stack": ["Mobile UI/UX", "Biometric Telemetry", "Haptic Patterns", "Design Systems"],
+        "hudType": "ring-biometrics"
+      },
+      "hero": {
+        "layout": "triple-mockup",
+        "backdropImage": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+        "accentColor": "#e5c378",
+        "urlBar": "wowraring.health/companion",
+        "ctaLabel": "Explore Companion UX",
+        "ctaUrl": "#solution",
+        "frames": [
+          {
+            "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+            "caption": "Sleep Architecture",
+            "deviceLabel": "Sleep"
+          },
+          {
+            "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+            "caption": "Circadian Readiness",
+            "deviceLabel": "Readiness"
+          },
+          {
+            "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
+            "caption": "Metabolic Recovery",
+            "deviceLabel": "Recovery"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "tldr",
+          "navLabel": "TL;DR",
+          "eyebrow": "TL;DR",
+          "heading": "Overview",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "wr-ov-p",
+              "type": "paragraph",
+              "text": "Wowra Ring is an ultra-lightweight smart titanium ring tracking continuous body telemetry: heart-rate variability (HRV), peripheral blood oxygen, skin temperature, and sleep stages for performance athletes, health-conscious professionals, and biohackers."
+            },
+            {
+              "id": "wr-meta",
+              "type": "metadata-grid",
+              "items": [
+                { "label": "Role", "values": ["Senior Product Designer", "Interaction Specialist"] },
+                { "label": "Timeline", "values": ["5 Months (2026)"] },
+                { "label": "Client", "values": ["Wowra Technologies Ltd.", "Canada"] },
+                { "label": "Skills", "values": ["Mobile UI/UX", "iOS & Android", "Biometric Data Viz", "Micro-interactions"] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "problem",
+          "navLabel": "Problem",
+          "eyebrow": "The Problem",
+          "heading": "Traditional wearable health apps bombard users with raw scientific charts and unstructured graphs — causing anxiety and premature abandonment.",
+          "variant": "callout-band",
+          "blocks": [
+            {
+              "id": "wr-prob-p",
+              "type": "paragraph",
+              "text": "How can we translate continuous raw PPG sensor streams into calm, actionable daily guidance that builds trust and achieves over 75% 30-day retention?"
+            }
+          ]
+        },
+        {
+          "id": "research",
+          "navLabel": "Research",
+          "eyebrow": "Research",
+          "heading": "Card-sorting with 30 wearable users across Apple Watch, Oura, and Whoop cohorts",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "wr-res-grid",
+              "type": "media-grid",
+              "columns": 3,
+              "items": [
+                {
+                  "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                  "title": "Sensor Log Overload",
+                  "caption": "Users struggled to interpret raw millisecond HRV fluctuations without morning context."
+                },
+                {
+                  "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                  "title": "Actionable Guidance Gap",
+                  "caption": "Numbers alone lacked behavioral next steps tailored to recovery readiness."
+                },
+                {
+                  "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
+                  "title": "Bluetooth Pairing Friction",
+                  "caption": "Clunky firmware and ring-sizing setup created early drop-off within the first 48 hours."
+                }
+              ]
+            },
+            {
+              "id": "wr-obj",
+              "type": "bullet-list",
+              "title": "Design & Product Objectives",
+              "style": "numbered",
+              "items": [
+                "Translate raw PPG biometric data into 3 daily actionable holistic scores: Sleep, Recovery, and Readiness",
+                "Design an ultra-smooth iOS and Android companion app with dynamic haptic feedback",
+                "Increase 30-day user retention above industry average (target > 75%)"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "solution",
+          "navLabel": "Solution",
+          "eyebrow": "The Solution",
+          "heading": "Three holistic daily scores wrapped in a circadian-adaptive companion experience",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "wr-sol-sub1",
+              "type": "subheading",
+              "title": "Streamlined 3-Tab Architecture & Circadian Palette",
+              "text": "We reduced navigation complexity to three focused destinations — Daily Dashboard -> Trends & Biomarkers -> Profile & Device Status — supported by circadian color palettes shifting smoothly from morning gold to twilight indigo."
+            },
+            {
+              "id": "wr-sol-carousel",
+              "type": "carousel",
+              "slides": [
+                {
+                  "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                  "title": "Interactive Sleep Hypnogram",
+                  "caption": "Tap-to-inspect REM, Deep, and Light sleep architecture with tactile haptic ticks on mobile.",
+                  "frame": "phone"
+                },
+                {
+                  "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                  "title": "Readiness & Recovery Guidance",
+                  "caption": "Plain-language morning briefings turning HRV & skin temperature deltas into daily pacing advice.",
+                  "frame": "phone"
+                }
+              ]
+            },
+            {
+              "id": "wr-challenge-callout",
+              "type": "callout",
+              "eyebrow": "Interaction Breakthrough",
+              "title": "Making Complex Sleep Stages Tactile on Small Screens",
+              "text": "Challenge: Communicating REM, Deep, and Light sleep architecture intuitively on compact smartphone displays. Solution: Created interactive hypnogram bar charts with precision tap-to-inspect gestures and subtle haptic alignment feedback."
+            }
+          ]
+        },
+        {
+          "id": "learnings",
+          "navLabel": "Learnings",
+          "eyebrow": "Outcomes & Learnings",
+          "heading": "94% 30-day retention and pre-orders sold out in 72 hours",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "wr-metrics",
+              "type": "metrics-row",
+              "metrics": [
+                { "value": "94%", "label": "30-Day Retention", "context": "Active cohort engagement surpassing 75% goal" },
+                { "value": "4.9 / 5", "label": "App Store Rating", "context": "Launch rating across iOS and Android releases" },
+                { "value": "72 hrs", "label": "Pre-Order Sellout", "context": "Initial hardware batch sold out across Canada & US" }
+              ]
+            },
+            {
+              "id": "wr-takeaways",
+              "type": "split-two-col",
+              "left": {
+                "title": "Calm Telemetry Wins Trust",
+                "text": "Replacing diagnostic anxiety with three intuitive readiness anchors kept daily habit loops effortless for athletes and everyday professionals alike."
+              },
+              "right": {
+                "title": "Native Guidelines & Haptics",
+                "text": "Pairing custom biometric visualizations with platform-native iOS/Android haptics elevated perceived hardware craftsmanship."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "realistic-green",
+      "title": "Realistic Green",
+      "subtitle": "Gamified climate-tech and ESG curriculum portal for universities and enterprises",
+      "category": "EdTech • Enterprise LMS",
+      "fullCategory": "Interactive Enterprise LMS & Knowledge Platform",
+      "client": "Realistic Green Education Group",
+      "year": "2026",
+      "country": "USA",
+      "role": "Product Designer & Design Strategist",
+      "duration": "3.5 Months (2026)",
+      "card": {
+        "summary": "Gamified enterprise climate technology and environmental engineering curriculum portal built for universities and corporate ESG compliance teams.",
+        "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+        "imageAlt": "Realistic Green Enterprise LMS Platform Mockup",
+        "urlBar": "realisticgreen.edu/curriculum",
+        "roleLabel": "Product Designer & Strategist",
+        "impactLabel": "Completion",
+        "impactValue": "3.4x Module Finish Rate",
+        "stack": ["Enterprise UX", "Gamification Engine", "Component Matrix", "Accessibility AA"],
+        "hudType": "none"
+      },
+      "hero": {
+        "layout": "browser-frame",
+        "backdropImage": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+        "accentColor": "#22c55e",
+        "urlBar": "realisticgreen.edu/curriculum",
+        "ctaLabel": "View Curriculum System",
+        "ctaUrl": "#system",
+        "frames": [
+          {
+            "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+            "caption": "Unified Course & Sandbox Lab Portal",
+            "deviceLabel": "LMS Web App"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "tldr",
+          "navLabel": "TL;DR",
+          "eyebrow": "TL;DR",
+          "heading": "Overview",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "rg-ov-p",
+              "type": "paragraph",
+              "text": "Realistic Green is an enterprise education portal delivering interactive climate technology, ESG compliance, and environmental engineering courses for university engineering students, corporate sustainability officers, and academic faculty."
+            },
+            {
+              "id": "rg-meta",
+              "type": "metadata-grid",
+              "items": [
+                { "label": "Role", "values": ["Product Designer", "Design Strategist"] },
+                { "label": "Timeline", "values": ["3.5 Months (2026)"] },
+                { "label": "Client", "values": ["Realistic Green Education Group", "USA"] },
+                { "label": "Skills", "values": ["Enterprise UX", "Gamification Mechanics", "Responsive Web", "Design Systems"] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "challenge",
+          "navLabel": "Challenge",
+          "eyebrow": "The Problem",
+          "heading": "Corporate compliance and university LMS platforms suffer from 80%+ dropout rates and passive lecture fatigue.",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "rg-quote",
+              "type": "quote",
+              "quote": "Students watched hours of static sustainability videos without ever testing real-world emissions or supply-chain models — and educators were stuck grading across disconnected tools.",
+              "attribution": "Synthesis from 40 university educator journey mapping sessions"
+            },
+            {
+              "id": "rg-obj",
+              "type": "bullet-list",
+              "title": "Core Project Objectives",
+              "style": "numbered",
+              "items": [
+                "Transform passive video lectures into interactive sandbox learning simulations",
+                "Provide educators with real-time student engagement analytics and automated feedback modules",
+                "Create a responsive web platform that performs smoothly even in low-bandwidth university environments"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "discovery",
+          "navLabel": "Discovery",
+          "eyebrow": "Research",
+          "heading": "Auditing Canvas, Coursera, and Blackboard alongside 40 academic faculty",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "rg-pain-cards",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "[1] WORKFLOW",
+                  "title": "Disjointed Submissions",
+                  "body": "Assignment uploads, rubrics, and educator comments lived in separate tabs, stalling feedback loops."
+                },
+                {
+                  "label": "[2] PEDAGOGY",
+                  "title": "Zero Applied Sandboxes",
+                  "body": "Lack of real-world problem-solving exercises left ESG compliance trainees disengaged."
+                },
+                {
+                  "label": "[3] ACCESSIBILITY",
+                  "title": "Broken Mobile Views",
+                  "body": "Non-responsive layouts prevented students on campus transit or low-bandwidth networks from studying."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "system",
+          "navLabel": "System & UX",
+          "eyebrow": "Architecture & System",
+          "heading": "Unified Course Dashboard -> Sandbox Lab -> Verified Credentials Vault",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "rg-split",
+              "type": "split-two-col",
+              "left": {
+                "title": "Eco-Tech Design System",
+                "text": "Crafted the Eco-Tech component matrix pairing warm earthy neutrals with crisp WCAG AA accessible typography engineered for low-bandwidth rendering."
+              },
+              "right": {
+                "title": "Gamified Milestone Engine",
+                "text": "Designed a milestone badge rewards system and dynamic cohort progress visualization to sustain momentum across multi-week engineering tracks."
+              }
+            },
+            {
+              "id": "rg-img",
+              "type": "image-showcase",
+              "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+              "frame": "browser",
+              "caption": "Interactive ESG curriculum workspace combining sandbox simulations with live cohort progress."
+            }
+          ]
+        },
+        {
+          "id": "outcomes",
+          "navLabel": "Outcomes",
+          "eyebrow": "Verified Impact",
+          "heading": "3.4x module completion across 18 North American university departments",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "rg-metrics",
+              "type": "metrics-row",
+              "metrics": [
+                { "value": "3.4x", "label": "Module Completion", "context": "Improvement over passive video baseline" },
+                { "value": "18", "label": "University Depts", "context": "Active adoption across North America" },
+                { "value": "#1", "label": "Student Usability", "context": "Ranked top platform in ESG Academic Reviews" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ese-agency",
+      "title": "Ese Agency",
+      "subtitle": "Cinematic digital showroom for a Canadian 3D animation and spatial film studio",
+      "category": "Creative Studio • Web",
+      "fullCategory": "Creative Studio Platform & Digital Showcase",
+      "client": "Ese Creative Studios",
+      "year": "2026",
+      "country": "Canada",
+      "role": "Creative Director & Lead Frontend Designer",
+      "duration": "3 Months (2026)",
+      "card": {
+        "summary": "Cinematic digital showroom and editorial portfolio for a Canadian boutique studio specializing in luxury 3D animation and spatial brand films.",
+        "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+        "imageAlt": "Ese Agency Bespoke 3D Portfolio Showcase",
+        "urlBar": "ese.agency/showroom",
+        "roleLabel": "Creative Director & Lead Frontend",
+        "impactLabel": "Performance",
+        "impactValue": "98 Lighthouse Score",
+        "stack": ["Editorial Typography", "GSAP Animation", "Asset Streaming"],
+        "hudType": "none"
+      },
+      "hero": {
+        "layout": "editorial-banner",
+        "backdropImage": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+        "accentColor": "#e5c378",
+        "urlBar": "ese.agency/showroom",
+        "ctaLabel": "Inspect Motion Architecture",
+        "ctaUrl": "#craft",
+        "frames": [
+          {
+            "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+            "caption": "Spatial Brand Film Showroom",
+            "deviceLabel": "Showroom"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "tldr",
+          "navLabel": "Overview",
+          "eyebrow": "TL;DR",
+          "heading": "Overview",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "ese-ov",
+              "type": "paragraph",
+              "text": "Ese Agency is an award-winning Canadian boutique studio specializing in 3D architectural animation, spatial brand films, and luxury creative experiences for global brand managers, producers, and architectural developers."
+            },
+            {
+              "id": "ese-meta",
+              "type": "metadata-grid",
+              "items": [
+                { "label": "Role", "values": ["Creative Director", "Lead Frontend Designer"] },
+                { "label": "Timeline", "values": ["3 Months (2026)"] },
+                { "label": "Client", "values": ["Ese Creative Studios", "Canada"] },
+                { "label": "Skills", "values": ["Creative Direction", "GSAP Motion", "Responsive Architecture", "Performance Tuning"] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "brief",
+          "navLabel": "Brief",
+          "eyebrow": "The Brief",
+          "heading": "Their legacy portfolio was sluggish and visually cluttered — failing to reflect the fidelity of their 3D film craft.",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "ese-obj",
+              "type": "bullet-list",
+              "title": "Project Objectives",
+              "style": "numbered",
+              "items": [
+                "Build a lightning-fast, typography-led digital showroom with 60fps video streaming",
+                "Attain a 95+ Google Lighthouse performance score on mobile and desktop",
+                "Generate qualified enterprise creative direction inquiries"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "benchmarks",
+          "navLabel": "Benchmarks",
+          "eyebrow": "Research & Benchmarking",
+          "heading": "Analyzing Awwwards Site of the Year showrooms for compression and typographic pacing",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "ese-bench-grid",
+              "type": "media-grid",
+              "columns": 2,
+              "items": [
+                {
+                  "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+                  "title": "Media Streaming Latency",
+                  "caption": "Heavy unbuffered video reels stalled first paint across prospective agency producers."
+                },
+                {
+                  "image": "images/cdn/69c383913b738fa3d035a294_Services_3.jpg",
+                  "title": "Editorial Personality",
+                  "caption": "Replaced generic agency grids with bold serif hierarchy and disciplined monochrome whitespace."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "craft",
+          "navLabel": "Craft",
+          "eyebrow": "Architecture & Motion",
+          "heading": "Fullscreen Horizontal Reel -> Deep-Dive Project Dossiers -> Consultation Gateway",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "ese-split",
+              "type": "split-two-col",
+              "left": {
+                "title": "Monochrome Luxury System",
+                "text": "High-contrast monochrome architecture accented with subtle metallic gold states and fluid viewport choreography."
+              },
+              "right": {
+                "title": "Hardware-Composited Streaming",
+                "text": "Implemented progressive lazy image buffers and GPU-composited canvas transitions to eliminate buffering stutters."
+              }
+            },
+            {
+              "id": "ese-callout",
+              "type": "callout",
+              "eyebrow": "Performance Engineering",
+              "title": "60fps Full-Bleed Transitions Without Buffering",
+              "text": "By decoupling poster frame hydration from stream preloading and constraining animations strictly to transform/opacity layers, the showroom maintained 60fps across mobile and desktop."
+            }
+          ]
+        },
+        {
+          "id": "results",
+          "navLabel": "Results",
+          "eyebrow": "Impact",
+          "heading": "+130% inbound enterprise leads and 98 Lighthouse performance",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "ese-metrics",
+              "type": "metrics-row",
+              "metrics": [
+                { "value": "+130%", "label": "Enterprise Leads", "context": "Increase in inbound creative direction requests" },
+                { "value": "98", "label": "Lighthouse Score", "context": "Verified performance across mobile & desktop" },
+                { "value": "SOTD", "label": "Design Recognition", "context": "Featured as Site of the Day internationally" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dark-redone",
+      "title": "Dark RedOne",
+      "subtitle": "Architectural LED display configurator and B2B procurement engine",
+      "category": "Enterprise B2B • Hardware Portal",
+      "fullCategory": "Enterprise Hardware Showcase & B2B Portal",
+      "client": "RedOne Displays GmbH",
+      "year": "2026",
+      "country": "Germany",
+      "role": "Lead Product Designer",
+      "duration": "4 Months (2026)",
+      "card": {
+        "summary": "Architectural LED display configuration and technical procurement platform enabling architects to calculate power grids, pitch scales, and instant CAD specs.",
+        "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+        "imageAlt": "Dark RedOne Enterprise LED Configurator Portal",
+        "urlBar": "darkredone.de/configurator",
+        "roleLabel": "Lead Product Designer",
+        "impactLabel": "Pipeline",
+        "impactValue": "€2.4M Qualified Leads",
+        "stack": ["Product Configurator", "B2B Procurement", "Data Calculator"],
+        "hudType": "none"
+      },
+      "hero": {
+        "layout": "browser-frame",
+        "backdropImage": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+        "accentColor": "#ef4444",
+        "urlBar": "darkredone.de/configurator",
+        "ctaLabel": "Explore Configurator Flow",
+        "ctaUrl": "#configurator",
+        "frames": [
+          {
+            "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+            "caption": "Architectural LED Grid & Power Configurator",
+            "deviceLabel": "B2B Configurator"
+          }
+        ]
+      },
+      "sections": [
+        {
+          "id": "tldr",
+          "navLabel": "TL;DR",
+          "eyebrow": "TL;DR",
+          "heading": "Overview",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "dr-ov",
+              "type": "paragraph",
+              "text": "Dark RedOne is a premier German engineering manufacturer of massive architectural LED installations and digital stadium lighting systems built for architects, stadium lighting engineers, stage producers, and corporate procurement directors."
+            },
+            {
+              "id": "dr-meta",
+              "type": "metadata-grid",
+              "items": [
+                { "label": "Role", "values": ["Lead Product Designer"] },
+                { "label": "Timeline", "values": ["4 Months (2026)"] },
+                { "label": "Client", "values": ["RedOne Displays GmbH", "Germany"] },
+                { "label": "Skills", "values": ["B2B Enterprise UX", "Product Configurator", "Technical Data Viz", "Design Tokens"] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "problem",
+          "navLabel": "Problem",
+          "eyebrow": "The Problem",
+          "heading": "Architectural procurement teams struggled with 200-page PDF spec sheets and manual LED wattage calculations.",
+          "variant": "callout-band",
+          "blocks": [
+            {
+              "id": "dr-prob-p",
+              "type": "paragraph",
+              "text": "How might we empower both technical engineers and creative architects to configure stadium-scale LED walls, verify electrical load budgets, and generate bilingual CAD quote packages in minutes?"
+            }
+          ]
+        },
+        {
+          "id": "field-study",
+          "navLabel": "Field Study",
+          "eyebrow": "Contextual Inquiries",
+          "heading": "Field research across 12 German architectural firms and event production companies",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "dr-pain-cards",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "[01] PROCUREMENT",
+                  "title": "Lengthy Email Quote Cycles",
+                  "body": "Back-and-forth PDF revisions delayed architectural tender submissions by weeks."
+                },
+                {
+                  "label": "[02] ENGINEERING",
+                  "title": "Manual Wattage Errors",
+                  "body": "Spreadsheet estimates for LED pitch and power distribution invited costly specification mistakes."
+                },
+                {
+                  "label": "[03] VISUALIZATION",
+                  "title": "Scale Blindness",
+                  "body": "Teams lacked a visual reference to preview real-world architectural installation scale."
+                }
+              ]
+            },
+            {
+              "id": "dr-obj",
+              "type": "bullet-list",
+              "title": "Platform Objectives",
+              "style": "numbered",
+              "items": [
+                "Develop an interactive product configurator allowing architects to customize LED wall dimensions",
+                "Automatically generate exportable CAD packages, electrical load budgets, and formal quote requests",
+                "Support multi-lingual German and English procurement workflows"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "configurator",
+          "navLabel": "Configurator",
+          "eyebrow": "The Solution",
+          "heading": "Interactive 3D Configurator -> Instant Spec Generator -> Enterprise RFP Gateway",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "dr-img",
+              "type": "image-showcase",
+              "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+              "frame": "browser",
+              "caption": "Real-time LED wall dimension, pixel pitch, and electrical load budget calculator."
+            },
+            {
+              "id": "dr-split",
+              "type": "split-two-col",
+              "left": {
+                "title": "Precision Industrial System",
+                "text": "Rigorous industrial design tokens with crisp technical data grids and high-visibility load threshold indicators."
+              },
+              "right": {
+                "title": "Visual Calculator Feedback",
+                "text": "Made complex hardware tolerances accessible to both engineers and architects via immediate visual scale feedback."
+              }
+            }
+          ]
+        },
+        {
+          "id": "impact",
+          "navLabel": "Impact",
+          "eyebrow": "Enterprise Impact",
+          "heading": "€2.4M qualified Q1 pipeline and 45% faster technical support",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "dr-metrics",
+              "type": "metrics-row",
+              "metrics": [
+                { "value": "€2.4M", "label": "Q1 Pipeline", "context": "Qualified enterprise leads generated in Q1" },
+                { "value": "-45%", "label": "Support Inquiry Time", "context": "Reduction in manual specification tickets" },
+                { "value": "EU-Wide", "label": "Sales Standard", "context": "Standardized across European sales teams" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
 
   /* =========================================================================
      LAYERS 02-05: ISOLATED SELF-CONTAINED SECTION CONTROLLERS
@@ -485,7 +3039,7 @@ return { meta, mount };
 
   // [03 / SIGNATURE CASE STUDIES] Featured Case Studies
   const Section_projects = (() => {
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Self-Contained Controller */
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
 const meta = {
   id: 'projects',
   anchor: 'work',
@@ -496,64 +3050,216 @@ const meta = {
 function mount(sectionEl, ctx) {
   if (!sectionEl) return;
 
-  // 1. Live Mockup: Crypto Rock Timeframe Switcher
-  const tfButtons = sectionEl.querySelectorAll('[data-crypto-tf]');
-  const cryptoPrice = sectionEl.querySelector('#crypto-live-price');
-  const cryptoChange = sectionEl.querySelector('#crypto-live-change');
-  const tfData = {
-    '1H': { price: '$68,420.50', change: '+1.45%' },
-    '1D': { price: '$69,850.12', change: '+3.82%' },
-    '1W': { price: '$72,110.80', change: '+8.65%' }
-  };
+  const listEl = sectionEl.querySelector('#projects-cards-list');
 
-  tfButtons.forEach((btn) => {
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderHudControls(hudType) {
+    if (hudType === 'crypto-ticker') {
+      return `
+        <div class="mockup-controls-row">
+          <button type="button" class="pill-badge mockup-switch-btn active" data-crypto-tf="1H">1H</button>
+          <button type="button" class="pill-badge mockup-switch-btn" data-crypto-tf="1D">1D</button>
+          <button type="button" class="pill-badge mockup-switch-btn" data-crypto-tf="1W">1W</button>
+        </div>
+      `;
+    }
+    if (hudType === 'ring-biometrics') {
+      return `
+        <div class="mockup-controls-row">
+          <button type="button" class="pill-badge mockup-switch-btn active" data-ring-metric="sleep">Sleep</button>
+          <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="recovery">Recovery</button>
+          <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="readiness">Readiness</button>
+        </div>
+      `;
+    }
+    return '';
+  }
+
+  function renderHudOverlay(hudType) {
+    if (hudType === 'crypto-ticker') {
+      return `
+        <div class="mockup-hud-pill mono hud-bottom-left">
+          <span class="hud-label">BTC/USD:</span>
+          <span id="crypto-live-price" class="hud-value">$68,420.50</span>
+          <span id="crypto-live-change" class="hud-delta">+1.45%</span>
+        </div>
+      `;
+    }
+    if (hudType === 'ring-biometrics') {
+      return `
+        <div class="mockup-hud-pill mono hud-bottom-right">
+          <div class="hud-sublabel">CIRCADIAN READINESS:</div>
+          <div class="hud-score-row">
+            <span id="ring-score-val" class="hud-score-big">92</span>
+            <span class="hud-score-denom">/ 100</span>
+          </div>
+          <div id="ring-score-desc" class="hud-score-desc">Optimal Sleep Quality: 8h 12m</div>
+        </div>
+      `;
+    }
+    return '';
+  }
+
+  function renderCardsFromStore() {
+    if (!listEl || !ctx.caseStudies) return;
+    const studies = ctx.caseStudies.getAll();
+
+    listEl.innerHTML = studies.map((cs, idx) => {
+      const card = cs.card || {};
+      const reverseCls = idx % 2 === 1 ? 'reverse-grid' : '';
+      const imgUrl = ctx.caseStudies.resolveAssetUrl(card.image || cs.hero?.frames?.[0]?.image || '');
+      const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${esc(tag)}</span>`).join('');
+
+      return `
+        <article class="project-editorial-card surface-card reveal-init revealed ${reverseCls}" data-cursor="${esc(cs.title.toUpperCase())}" data-case-id="${esc(cs.id)}">
+          <div class="project-visual-col">
+            <div class="mockup-browser-frame">
+              <div class="mockup-browser-header">
+                <div class="mockup-window-dots" aria-hidden="true">
+                  <span class="mockup-dot red"></span>
+                  <span class="mockup-dot yellow"></span>
+                  <span class="mockup-dot green"></span>
+                </div>
+                <div class="mockup-url-bar mono">${esc(card.urlBar || `${cs.id}.app`)}</div>
+                ${renderHudControls(card.hudType)}
+              </div>
+              <div class="mockup-browser-body">
+                ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="lazy" width="870" height="480" />` : ''}
+                ${renderHudOverlay(card.hudType)}
+              </div>
+            </div>
+          </div>
+
+          <div class="project-info-col">
+            <div class="project-meta-pill-strip">
+              <span class="pill-badge">${esc(cs.category)}</span>
+              <span class="project-year-pill mono">${esc(cs.year)}</span>
+            </div>
+            <h3 class="project-title-editorial display-font">${esc(cs.title)}</h3>
+            <p class="project-summary-copy">${esc(card.summary || cs.subtitle)}</p>
+            <div class="project-details-grid">
+              <div>
+                <div class="detail-unit-title mono">My Role</div>
+                <div class="detail-unit-val">${esc(card.roleLabel || cs.role)}</div>
+              </div>
+              <div>
+                <div class="detail-unit-title mono">${esc(card.impactLabel || 'Impact')}</div>
+                <div class="detail-unit-val">${esc(card.impactValue || 'Case Study')}</div>
+              </div>
+            </div>
+            <div class="project-stack-tags">${stackHtml}</div>
+            <button type="button" class="btn-open-case-study" data-case-trigger="${esc(cs.id)}" aria-label="Open ${esc(cs.title)} Case Study">
+              <span>View Case Study</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    bindCardInteractions();
+    ctx.cursor?.rebind();
+  }
+
+  function bindCardInteractions() {
+    // 1. Live Mockup: Crypto Rock Timeframe Switcher
+    const tfButtons = sectionEl.querySelectorAll('[data-crypto-tf]');
+    const cryptoPrice = sectionEl.querySelector('#crypto-live-price');
+    const cryptoChange = sectionEl.querySelector('#crypto-live-change');
+    const tfData = {
+      '1H': { price: '$68,420.50', change: '+1.45%' },
+      '1D': { price: '$69,850.12', change: '+3.82%' },
+      '1W': { price: '$72,110.80', change: '+8.65%' }
+    };
+
+    tfButtons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        tfButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tf = btn.getAttribute('data-crypto-tf');
+        if (cryptoPrice && cryptoChange && tfData[tf]) {
+          cryptoPrice.textContent = tfData[tf].price;
+          cryptoChange.textContent = tfData[tf].change;
+        }
+        ctx.audio?.click();
+      });
+    });
+
+    // 2. Live Mockup: Wowra Ring Biometric Switcher
+    const ringModes = sectionEl.querySelectorAll('[data-ring-metric]');
+    const ringScore = sectionEl.querySelector('#ring-score-val');
+    const ringDesc = sectionEl.querySelector('#ring-score-desc');
+    const ringData = {
+      sleep: { val: '92', text: 'Optimal Sleep Quality: 8h 12m' },
+      recovery: { val: '88', text: 'Metabolic Recovery: Ready for Peak Activity' },
+      readiness: { val: '95', text: 'High Circadian Alignment Score' }
+    };
+
+    ringModes.forEach((modeBtn) => {
+      modeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ringModes.forEach((b) => b.classList.remove('active'));
+        modeBtn.classList.add('active');
+        const m = modeBtn.getAttribute('data-ring-metric');
+        if (ringScore && ringDesc && ringData[m]) {
+          ringScore.textContent = ringData[m].val;
+          ringDesc.textContent = ringData[m].text;
+        }
+        ctx.audio?.click();
+      });
+    });
+
+    // 3. Open Case Study via button OR clicking anywhere on the card
+    sectionEl.querySelectorAll('[data-case-trigger]').forEach((trigger) => {
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = trigger.getAttribute('data-case-trigger');
+        ctx.events.emit('case-study:open', { id, returnFocusEl: trigger });
+      });
+    });
+
+    sectionEl.querySelectorAll('.project-editorial-card[data-case-id]').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button, a, .mockup-controls-row')) return;
+        const id = card.getAttribute('data-case-id');
+        const trigger = card.querySelector('[data-case-trigger]') || card;
+        ctx.events.emit('case-study:open', { id, returnFocusEl: trigger });
+      });
+    });
+  }
+
+  // Studio launcher buttons in section header
+  sectionEl.querySelectorAll('[data-studio-open]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      tfButtons.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const tf = btn.getAttribute('data-crypto-tf');
-      if (cryptoPrice && cryptoChange && tfData[tf]) {
-        cryptoPrice.textContent = tfData[tf].price;
-        cryptoChange.textContent = tfData[tf].change;
-      }
+      const tab = btn.getAttribute('data-studio-open') || 'library';
       ctx.audio?.click();
+      ctx.events.emit('case-study:studio', { tab, returnFocusEl: btn });
     });
   });
 
-  // 2. Live Mockup: Wowra Ring Biometric Switcher
-  const ringModes = sectionEl.querySelectorAll('[data-ring-metric]');
-  const ringScore = sectionEl.querySelector('#ring-score-val');
-  const ringDesc = sectionEl.querySelector('#ring-score-desc');
-  const ringData = {
-    sleep: { val: '92', text: 'Optimal Sleep Quality: 8h 12m' },
-    recovery: { val: '88', text: 'Metabolic Recovery: Ready for Peak Activity' },
-    readiness: { val: '95', text: 'High Circadian Alignment Score' }
-  };
+  if (ctx.caseStudies?.isCustomized()) {
+    renderCardsFromStore();
+  } else {
+    bindCardInteractions();
+  }
 
-  ringModes.forEach((modeBtn) => {
-    modeBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      ringModes.forEach((b) => b.classList.remove('active'));
-      modeBtn.classList.add('active');
-      const m = modeBtn.getAttribute('data-ring-metric');
-      if (ringScore && ringDesc && ringData[m]) {
-        ringScore.textContent = ringData[m].val;
-        ringDesc.textContent = ringData[m].text;
-      }
-      ctx.audio?.click();
-    });
-  });
-
-  // 3. Decoupled Case Study Modal Event Dispatch
-  sectionEl.querySelectorAll('[data-case-trigger]').forEach((trigger) => {
-    trigger.addEventListener('click', (e) => {
-      e.preventDefault();
-      const id = trigger.getAttribute('data-case-trigger');
-      const card = trigger.closest('[data-case-id]');
-      const imgEl = card?.querySelector('img');
-      const imageSrc = imgEl ? imgEl.getAttribute('src') : null;
-      ctx.events.emit('case-study:open', { id, imageSrc, returnFocusEl: trigger });
-    });
+  ctx.events.on('case-studies:change', () => {
+    renderCardsFromStore();
   });
 
   ctx.registerSection(meta, sectionEl);
@@ -942,7 +3648,7 @@ return { meta, mount };
 
   // [OVERLAY / CASE STUDY MODAL] Interactive Case Study Reader
   const Section_case_study_modal = (() => {
-/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Decoupled Reader Engine */
+/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Reference-Inspired Case Study Detail Reader */
 const meta = {
   id: 'case-study-modal',
   anchor: 'case-study-modal',
@@ -950,277 +3656,686 @@ const meta = {
   title: 'Interactive Case Study Reader',
   label: 'OVERLAY / CASE STUDY MODAL'
 };
-
-const CASE_STUDIES_DB = {
-  'crypto-rock': {
-    title: 'Crypto Rock',
-    category: 'Fintech SaaS & Web3 Trading Terminal',
-    client: 'Crypto Rock Global Inc.',
-    year: '2026',
-    country: 'USA',
-    role: 'Lead Product Designer & UX Architect',
-    duration: '4 Months (Q1 2026)',
-    heroImage: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg',
-    overview: 'Crypto Rock is a mission-critical digital asset tracking and trading terminal engineered for decentralized finance (DeFi) traders and algorithmic asset managers.',
-    problem: 'Existing decentralized exchanges suffered from fragmented liquidity indicators, cluttered interfaces, high cognitive strain, and delayed execution states that caused costly slippage for active traders.',
-    objectives: [
-      'Streamline order execution from 6 clicks down to a 2-click instant workflow',
-      'Consolidate multi-chain liquidity metrics into a unified real-time depth graph',
-      'Engineer a dark, high-contrast visual design system compliant with WCAG 2.1 AA standards'
-    ],
-    audience: 'High-volume crypto day traders, institutional asset managers, and yield strategists demanding sub-second telemetry and minimal UI friction.',
-    research: 'Conducted 16 user interviews with active crypto traders across North America and Europe, paired with eye-tracking studies on multi-monitor trading desks.',
-    painPoints: [
-      'Cognitive fatigue during rapid market volatility',
-      'Ambiguous confirmation dialogs that slow execution',
-      'Lack of modular desktop customization'
-    ],
-    ia: 'Architected a 3-tier modular workspace: Global Telemetry Header → Dockable Trading Canvas (Chart, Order Book, Depth, Trade History) → Unified Asset Migration Drawer.',
-    designSystem: 'Designed the "Obsidian Gold" component library with 140+ verified Figma components, WCAG AAA contrast ratios, and modular CSS design tokens.',
-    challengesSolutions: 'Challenge: Rendering thousands of real-time WebSocket order updates without CPU lag. Solution: Designed a minimal canvas-based micro-graph system paired with batched visual delta animations.',
-    results: [
-      '+42% increase in average trading session duration',
-      '68% reduction in order submission errors',
-      'Adopted by over 40,000 active traders in the first 60 days of private beta'
-    ],
-    stack: ['Figma', 'Design Systems', 'Data Visualization', 'Webflow/React', 'Tailwind CSS']
-  },
-  'wowra-ring': {
-    title: 'Wowra Ring',
-    category: 'Wearable IoT HealthTech & Mobile App',
-    client: 'Wowra Technologies Ltd.',
-    year: '2026',
-    country: 'Canada',
-    role: 'Senior Product Designer & Interaction Specialist',
-    duration: '5 Months (2026)',
-    heroImage: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg',
-    overview: 'Wowra Ring is an ultra-lightweight smart titanium ring tracking continuous body telemetry: heart-rate variability (HRV), peripheral blood oxygen, skin temperature, and sleep stages.',
-    problem: 'Traditional wearable health applications bombard users with raw scientific charts and unstructured graphs, leading to anxiety and premature app abandonment.',
-    objectives: [
-      'Translate raw PPG biometric data into 3 daily actionable holistic scores: Sleep, Recovery, and Readiness',
-      'Design an ultra-smooth iOS and Android companion app with dynamic haptic feedback',
-      'Increase 30-day user retention above industry average (target > 75%)'
-    ],
-    audience: 'Performance athletes, health-conscious professionals, and biohackers seeking non-intrusive 24/7 health tracking.',
-    research: 'Card-sorting exercises with 30 wearable users and usability testing with prototypes across Apple Watch, Oura, and Whoop cohorts.',
-    painPoints: [
-      'Information overload with raw sensor logs',
-      'Lack of actionable behavioral recommendations',
-      'Clunky Bluetooth ring pairing flows'
-    ],
-    ia: 'Streamlined 3-tab bottom navigation: Daily Dashboard → Trends & Biomarkers → Profile & Device Status.',
-    designSystem: 'Built a sleek biometric design system with circadian color palettes that dynamically shift from morning gold to twilight indigo.',
-    challengesSolutions: 'Challenge: Communicating complex sleep architecture (REM, Deep, Light) intuitively on small smartphone screens. Solution: Created interactive hypnogram bar charts with tactile tap-to-inspect gestures.',
-    results: [
-      '94% 30-day active user retention rate',
-      '4.9 / 5 App Store user rating at launch',
-      'Pre-orders sold out in 72 hours across Canada and the US'
-    ],
-    stack: ['Mobile UI/UX', 'iOS / Android Guidelines', 'Biometric Data Viz', 'Micro-interactions']
-  },
-  'realistic-green': {
-    title: 'Realistic Green',
-    category: 'Interactive Enterprise LMS & Knowledge Platform',
-    client: 'Realistic Green Education Group',
-    year: '2026',
-    country: 'USA',
-    role: 'Product Designer & Design Strategist',
-    duration: '3.5 Months (2026)',
-    heroImage: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg',
-    overview: 'Realistic Green is an enterprise education portal delivering interactive climate technology, ESG compliance, and environmental engineering courses for universities and Fortune 500 sustainability teams.',
-    problem: 'Corporate compliance and university LMS tools suffer from 80%+ dropout rates, passive video lectures, and disconnected student grading pipelines.',
-    objectives: [
-      'Transform passive video lectures into interactive sandbox learning simulations',
-      'Provide educators with real-time student engagement analytics and automated feedback modules',
-      'Create a responsive web platform that performs smoothly even in low-bandwidth university environments'
-    ],
-    audience: 'University engineering students, corporate sustainability officers, and academic faculty.',
-    research: 'Comprehensive audit of Canvas, Coursera, and Blackboard; user journey mapping with 40 university educators.',
-    painPoints: [
-      'Disjointed assignment submission interfaces',
-      'Lack of real-world problem-solving exercises',
-      'Non-responsive mobile views for students on the move'
-    ],
-    ia: 'Unified Course Dashboard → Sandbox Lab Environment → Interactive Forum & Verified Credentials Vault.',
-    designSystem: 'Crafted the "Eco-Tech" component system pairing warm earthy neutrals with crisp accessible typography.',
-    challengesSolutions: 'Challenge: Encouraging students to complete multi-week courses. Solution: Designed a milestone badge rewards system and dynamic cohort progress visualization.',
-    results: [
-      '3.4x improvement in module completion rates',
-      'Adopted by 18 university departments in North America',
-      'Ranked #1 for Student Usability in ESG Academic Reviews'
-    ],
-    stack: ['Enterprise UX', 'Gamification Mechanics', 'Responsive Web', 'Design Systems']
-  },
-  'ese-agency': {
-    title: 'Ese Agency',
-    category: 'Creative Studio Platform & Digital Showcase',
-    client: 'Ese Creative Studios',
-    year: '2026',
-    country: 'Canada',
-    role: 'Creative Director & Lead Frontend Designer',
-    duration: '3 Months (2026)',
-    heroImage: 'images/cdn/69c0210857a69405e891472b_Work_4.jpg',
-    overview: 'Ese Agency is an award-winning Canadian boutique studio specializing in 3D architectural animation, spatial brand films, and luxury creative experiences.',
-    problem: 'Their legacy portfolio was sluggish, visually cluttered, and failed to reflect the cinematic fidelity of their 3D brand film productions.',
-    objectives: [
-      'Build a lightning-fast, typography-led digital showroom with 60fps video streaming',
-      'Attain a 95+ Google Lighthouse performance score on mobile and desktop',
-      'Generate qualified enterprise creative direction inquiries'
-    ],
-    audience: 'Global luxury brand managers, creative agency producers, and architectural developers.',
-    research: 'Analyzed benchmark digital showrooms (Awwwards Site of the Year nominees) to extract optimal media compression and typography scaling.',
-    painPoints: [
-      'Heavy video assets that stalled initial page rendering',
-      'Lack of distinctive typography and editorial personality'
-    ],
-    ia: 'Fullscreen Horizontal Reel → Deep-Dive Project Dossiers → Direct Consultation Gateway.',
-    designSystem: 'Monochrome luxury architecture with gold metallic accents and smooth viewport transitions.',
-    challengesSolutions: 'Challenge: Seamless full-bleed video transitions without buffering. Solution: Implemented progressive lazy image buffers and hardware-composited canvas transforms.',
-    results: [
-      '+130% increase in inbound enterprise lead requests',
-      '98 Google Lighthouse Performance Score',
-      'Featured as Site of the Day on multiple international design platforms'
-    ],
-    stack: ['Creative Direction', 'GSAP Motion', 'Responsive Architecture', 'Performance Tuning']
-  },
-  'dark-redone': {
-    title: 'Dark RedOne',
-    category: 'Enterprise Hardware Showcase & B2B Portal',
-    client: 'RedOne Displays GmbH',
-    year: '2026',
-    country: 'Germany',
-    role: 'Lead Product Designer',
-    duration: '4 Months (2026)',
-    heroImage: 'images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg',
-    overview: 'Dark RedOne is a premier German engineering manufacturer of massive architectural LED installations and digital stadium lighting systems.',
-    problem: 'Architectural procurement teams struggled with cumbersome 200-page PDF spec sheets and lacked an interactive tool to calculate power grids, module dimensions, and LED pitch.',
-    objectives: [
-      'Develop an interactive product configurator allowing architects to customize LED wall dimensions',
-      'Automatically generate exportable CAD packages, electrical load budgets, and formal quote requests',
-      'Support multi-lingual German and English procurement workflows'
-    ],
-    audience: 'Architects, stadium lighting engineers, stage producers, and corporate procurement directors.',
-    research: 'Contextual inquiries with 12 German architectural firms and event production companies.',
-    painPoints: [
-      'Lengthy back-and-forth email quote cycles',
-      'Manual errors in LED wattage calculations',
-      'Inability to visualize installation scale'
-    ],
-    ia: 'Interactive 3D Configurator → Instant Spec Generator → Enterprise RFP Submission Portal.',
-    designSystem: 'Rigorous industrial design system with precision technical data grids and high-visibility status indicators.',
-    challengesSolutions: 'Challenge: Making complex industrial hardware specifications accessible to both technical engineers and creative architects. Solution: Built an interactive visual calculator with immediate visual feedback.',
-    results: [
-      '€2.4M in qualified pipeline generated in Q1',
-      '45% reduction in technical customer support inquiry time',
-      'Standardized across all international sales teams in Europe'
-    ],
-    stack: ['B2B Enterprise UX', 'Product Configurator', 'Technical Data Viz', 'Design Tokens']
-  }
-};
 function mount(modalOverlay, ctx) {
   if (!modalOverlay) return;
 
+  const shell = modalOverlay.querySelector('#cs-shell');
+  const readerScroll = modalOverlay.querySelector('#cs-reader-scroll');
   const modalContent = modalOverlay.querySelector('#modal-content-area');
-  const closeTrigger = modalOverlay.querySelector('#modal-close-trigger');
+  const studioDrawer = modalOverlay.querySelector('#cs-studio-drawer');
+  const lightbox = modalOverlay.querySelector('#cs-lightbox');
+  const lightboxImg = modalOverlay.querySelector('#cs-lightbox-img');
+  const lightboxCap = modalOverlay.querySelector('#cs-lightbox-caption');
+  const lightboxClose = modalOverlay.querySelector('#cs-lightbox-close');
+
+  if (!modalContent || !readerScroll) return;
+
+  let activeStudyId = null;
+  let studioOpen = false;
   let lastFocusedEl = null;
+  let scrollSpyCleanup = null;
+  const carouselIndexMap = new Map();
 
-  if (!modalContent) return;
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-  function openCaseStudy(id, overrideImgSrc = null, returnFocusEl = null) {
-    const p = CASE_STUDIES_DB[id];
-    if (!p) return;
+  function resolveImg(src) {
+    return ctx.caseStudies?.resolveAssetUrl(src) || src || '';
+  }
 
-    lastFocusedEl = returnFocusEl || document.activeElement;
-    const imgUrl = overrideImgSrc || p.heroImage;
-    const objList = p.objectives.map((o) => `<li>${o}</li>`).join('');
-    const painList = p.painPoints.map((pt) => `<li>${pt}</li>`).join('');
-    const resList = p.results.map((r) => `<li class="cs-outcome-item">${r}</li>`).join('');
-    const stackBadges = p.stack.map((s) => `<span class="stack-tag-badge">${s}</span>`).join('');
+  const studio = typeof ctx.createStudio === 'function'
+    ? ctx.createStudio(ctx, {
+        onMutate(studyId) {
+          if (studyId === activeStudyId) {
+            renderCaseStudyView(activeStudyId, { preserveScroll: true });
+          }
+        },
+        onSwitchStudy(nextStudyId) {
+          if (!nextStudyId) return;
+          openCaseStudy(nextStudyId, { studioTab: null, keepStudio: true });
+        },
+        onClose() {
+          setStudioOpen(false);
+        }
+      })
+    : null;
 
-    modalContent.innerHTML = `
-      <div class="cs-modal-head">
-        <span class="pill-badge">${p.category}</span>
-        <h2 class="cs-modal-title display-font">${p.title}</h2>
-        <p class="cs-modal-client mono">${p.client} &bull; ${p.country} (${p.year})</p>
-      </div>
+  function setStudioOpen(open, tab = null) {
+    studioOpen = Boolean(open);
+    shell?.classList.toggle('has-studio', studioOpen);
+    studioDrawer?.setAttribute('aria-hidden', studioOpen ? 'false' : 'true');
+    if (studioOpen && studio && activeStudyId) {
+      if (tab) studio.setTab(tab);
+      studio.render(studioDrawer, activeStudyId, tab);
+    }
+    const toggleBtn = modalContent.querySelector('[data-cs-toggle-studio]');
+    if (toggleBtn) toggleBtn.classList.toggle('is-active', studioOpen);
+  }
 
-      <div class="cs-modal-hero-wrap">
-        <img src="${imgUrl}" alt="${p.title} Full Interface Mockup" class="cs-modal-hero-img">
-      </div>
+  function renderHeroStage(study) {
+    const hero = study.hero || {};
+    const frames = Array.isArray(hero.frames) && hero.frames.length
+      ? hero.frames
+      : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
+    const layout = hero.layout || 'browser-frame';
 
-      <div class="cs-modal-meta-grid">
-        <div><div class="cs-meta-label mono">My Role</div><div class="cs-meta-val">${p.role}</div></div>
-        <div><div class="cs-meta-label mono">Timeline</div><div class="cs-meta-val">${p.duration}</div></div>
-        <div><div class="cs-meta-label mono">Target Platform</div><div class="cs-meta-val">Web &bull; Mobile &bull; Cloud</div></div>
-      </div>
+    if (layout === 'triple-mockup') {
+      const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
+      return `
+        <div class="cs-hero-triple">
+          ${displayFrames.map((f) => `
+            <div class="cs-phone-mockup" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+              <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
 
-      <div class="cs-modal-body">
-        <div>
-          <h3 class="cs-block-title">01. Project Overview</h3>
-          <p>${p.overview}</p>
+    if (layout === 'single-frame') {
+      const f = frames[0];
+      return `
+        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
         </div>
-        <div>
-          <h3 class="cs-block-title">02. The Problem Statement</h3>
-          <p>${p.problem}</p>
+      `;
+    }
+
+    if (layout === 'editorial-banner') {
+      const f = frames[0];
+      return `
+        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
         </div>
-        <div>
-          <h3 class="cs-block-title">03. Core Business Objectives</h3>
-          <ul class="cs-list">${objList}</ul>
+      `;
+    }
+
+    const f = frames[0];
+    return `
+      <div class="cs-hero-browser">
+        <div class="cs-browser-bar">
+          <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
         </div>
-        <div>
-          <h3 class="cs-block-title">04. Target Audience &amp; User Insights</h3>
-          <p>${p.audience}</p>
-          <p style="margin-top: 8px;">${p.research}</p>
-          <ul class="cs-list">${painList}</ul>
-        </div>
-        <div>
-          <h3 class="cs-block-title">05. Information Architecture &amp; Design System</h3>
-          <p>${p.ia}</p>
-          <p style="margin-top: 8px;">${p.designSystem}</p>
-        </div>
-        <div>
-          <h3 class="cs-block-title">06. Engineering Challenges &amp; Solutions</h3>
-          <p>${p.challengesSolutions}</p>
-        </div>
-        <div class="cs-outcomes-box">
-          <h3 class="cs-block-title">07. Verified Outcomes &amp; Business Impact</h3>
-          <ul class="cs-list">${resList}</ul>
-        </div>
-        <div>
-          <h3 class="cs-block-title">Tools &amp; Technologies Deployed</h3>
-          <div class="cs-stack-row">${stackBadges}</div>
-        </div>
+        <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}" />
       </div>
     `;
+  }
+
+  function renderBlock(blk) {
+    if (!blk || !blk.type) return '';
+
+    switch (blk.type) {
+      case 'paragraph':
+        return `<p class="cs-paragraph">${esc(blk.text)}</p>`;
+
+      case 'subheading':
+        return `
+          <div class="cs-subheading-block">
+            ${blk.title ? `<h3 class="cs-lead-title">${esc(blk.title)}</h3>` : ''}
+            ${blk.text ? `<p class="cs-paragraph">${esc(blk.text)}</p>` : ''}
+          </div>
+        `;
+
+      case 'metadata-grid':
+        return `
+          <div class="cs-metadata-grid">
+            ${(blk.items || []).map((item) => `
+              <div class="cs-meta-col">
+                <div class="cs-meta-key">${esc(item.label)}</div>
+                <div>
+                  ${(item.values || []).map((v) => `<div class="cs-meta-val">${esc(v)}</div>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+      case 'callout':
+        return `
+          <div class="cs-callout-box">
+            ${blk.eyebrow ? `<div class="cs-callout-eyebrow">${esc(blk.eyebrow)}</div>` : ''}
+            ${blk.title ? `<h3 class="cs-callout-title">${esc(blk.title)}</h3>` : ''}
+            ${blk.text ? `<p class="cs-callout-text">${esc(blk.text)}</p>` : ''}
+          </div>
+        `;
+
+      case 'step-cards-grid': {
+        const cols = Number(blk.columns) === 2 ? 2 : 3;
+        return `
+          <div class="cs-step-grid" style="--cols:${cols}">
+            ${(blk.cards || []).map((card) => `
+              <div class="cs-step-item">
+                ${card.label ? `<div class="cs-step-label">${esc(card.label)}</div>` : ''}
+                <div class="cs-step-card">
+                  ${card.title ? `<div class="cs-step-card-title">${esc(card.title)}</div>` : ''}
+                  ${card.body ? `<p class="cs-step-card-body">${esc(card.body)}</p>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      case 'media-grid': {
+        const cols = Math.min(3, Math.max(1, Number(blk.columns) || 3));
+        return `
+          <div class="cs-media-grid" style="--cols:${cols}">
+            ${(blk.items || []).map((item) => `
+              <figure class="cs-media-card">
+                <div class="cs-media-thumb" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
+                  <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" />
+                </div>
+                ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
+                ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      case 'carousel': {
+        const slides = Array.isArray(blk.slides) ? blk.slides : [];
+        if (slides.length === 0) return '';
+        const cid = blk.id || `car-${Math.random().toString(36).slice(2, 7)}`;
+        const currIdx = Math.min(slides.length - 1, carouselIndexMap.get(cid) || 0);
+        return `
+          <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
+            <div class="cs-carousel-viewport">
+              <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
+                ${slides.map((sl) => {
+                  const frameClass = sl.frame === 'phone' ? 'is-phone' : sl.frame === 'none' ? 'is-none' : 'is-browser';
+                  return `
+                    <div class="cs-carousel-slide">
+                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
+                        <img src="${esc(resolveImg(sl.image))}" alt="${esc(sl.title || sl.caption || 'Carousel slide')}" />
+                      </div>
+                      <div class="cs-slide-meta">
+                        ${sl.title ? `<div class="cs-slide-title">${esc(sl.title)}</div>` : ''}
+                        ${sl.caption ? `<p class="cs-slide-caption">${esc(sl.caption)}</p>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            ${slides.length > 1 ? `
+              <div class="cs-carousel-controls">
+                <div class="cs-carousel-arrows">
+                  <button type="button" class="cs-carousel-arrow" data-car-prev="${esc(cid)}" aria-label="Previous slide">&#8592;</button>
+                  <button type="button" class="cs-carousel-arrow" data-car-next="${esc(cid)}" aria-label="Next slide">&#8594;</button>
+                </div>
+                <div class="cs-carousel-dots" role="tablist" aria-label="Carousel slides">
+                  ${slides.map((_, i) => `
+                    <button type="button" class="cs-carousel-dot ${i === currIdx ? 'is-active' : ''}" data-car-dot="${esc(cid)}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      case 'image-showcase':
+        return `
+          <figure class="cs-image-showcase">
+            <div class="cs-image-wrap" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption)}">
+              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || 'Showcase visual')}" />
+            </div>
+            ${blk.caption ? `<figcaption class="cs-image-caption">${esc(blk.caption)}</figcaption>` : ''}
+          </figure>
+        `;
+
+      case 'bullet-list': {
+        const tag = blk.style === 'numbered' ? 'ol' : 'ul';
+        return `
+          <div class="cs-list-wrap">
+            ${blk.title ? `<div class="cs-list-title">${esc(blk.title)}</div>` : ''}
+            <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
+              ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
+            </${tag}>
+          </div>
+        `;
+      }
+
+      case 'metrics-row':
+        return `
+          <div class="cs-metrics-grid">
+            ${(blk.metrics || []).map((m) => `
+              <div class="cs-metric-card">
+                <div class="cs-metric-val">${esc(m.value)}</div>
+                <div class="cs-metric-label">${esc(m.label)}</div>
+                ${m.context ? `<p class="cs-metric-ctx">${esc(m.context)}</p>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+
+      case 'quote':
+        return `
+          <blockquote class="cs-quote-card">
+            <p class="cs-quote-text">&ldquo;${esc(blk.quote)}&rdquo;</p>
+            ${blk.attribution ? `<footer class="cs-quote-attr">&mdash; ${esc(blk.attribution)}</footer>` : ''}
+          </blockquote>
+        `;
+
+      case 'split-two-col':
+        return `
+          <div class="cs-split-grid">
+            <div class="cs-split-col">
+              ${blk.left?.title ? `<h3 class="cs-split-title">${esc(blk.left.title)}</h3>` : ''}
+              ${blk.left?.text ? `<p class="cs-split-text">${esc(blk.left.text)}</p>` : ''}
+            </div>
+            <div class="cs-split-col">
+              ${blk.right?.title ? `<h3 class="cs-split-title">${esc(blk.right.title)}</h3>` : ''}
+              ${blk.right?.text ? `<p class="cs-split-text">${esc(blk.right.text)}</p>` : ''}
+            </div>
+          </div>
+        `;
+
+      default:
+        return '';
+    }
+  }
+
+  function setupScrollSpy() {
+    if (scrollSpyCleanup) {
+      scrollSpyCleanup();
+      scrollSpyCleanup = null;
+    }
+
+    const sections = Array.from(modalContent.querySelectorAll('[data-cs-section-id]'));
+    const tocButtons = Array.from(modalContent.querySelectorAll('[data-toc-target]'));
+    if (sections.length === 0 || tocButtons.length === 0) return;
+
+    function setActiveSection(secId) {
+      tocButtons.forEach((btn) => {
+        const isMatch = btn.getAttribute('data-toc-target') === secId;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-current', isMatch ? 'true' : 'false');
+      });
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.getAttribute('data-cs-section-id'));
+        }
+      },
+      { root: readerScroll, rootMargin: '-18% 0px -65% 0px', threshold: 0.01 }
+    );
+
+    sections.forEach((s) => observer.observe(s));
+    setActiveSection(sections[0].getAttribute('data-cs-section-id'));
+
+    scrollSpyCleanup = () => observer.disconnect();
+  }
+
+  function updateCarouselDom(cid, nextIdx) {
+    const carEl = modalContent.querySelector(`[data-carousel-id="${CSS.escape(cid)}"]`);
+    if (!carEl) return;
+    const total = Number(carEl.getAttribute('data-slide-count')) || 1;
+    const clamped = ((nextIdx % total) + total) % total;
+    carouselIndexMap.set(cid, clamped);
+    const track = carEl.querySelector('.cs-carousel-track');
+    if (track) track.style.transform = `translateX(-${clamped * 100}%)`;
+    carEl.querySelectorAll('[data-car-dot]').forEach((dot) => {
+      dot.classList.toggle('is-active', Number(dot.getAttribute('data-slide-idx')) === clamped);
+    });
+  }
+
+  function renderCaseStudyView(id, { preserveScroll = false, targetSection = null } = {}) {
+    const study = ctx.caseStudies?.getById(id) || ctx.caseStudies?.getAll()[0];
+    if (!study) return;
+    activeStudyId = study.id;
+
+    const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
+    const nextStudy = ctx.caseStudies?.getNext(study.id);
+    const sections = study.sections || [];
+    const backdropImg = resolveImg(study.hero?.backdropImage || study.card?.image);
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
+    const ctaUrl = study.hero?.ctaUrl || '#';
+    const ctaIsHash = ctaUrl.startsWith('#');
+
+    const tocLinksHtml = sections.map((sec, idx) => `
+      <button type="button" class="cs-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
+        <span>${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}</span>
+      </button>
+    `).join('');
+
+    const mobilePillsHtml = sections.map((sec, idx) => `
+      <button type="button" class="cs-mobile-pill ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
+        ${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}
+      </button>
+    `).join('');
+
+    const sectionsHtml = sections.map((sec) => {
+      const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
+      const blocksHtml = (sec.blocks || []).map(renderBlock).join('');
+      return `
+        <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
+          <header class="cs-section-head">
+            ${sec.eyebrow ? `<div class="cs-eyebrow">${esc(sec.eyebrow)}</div>` : ''}
+            ${sec.heading ? `<h2 class="cs-section-heading">${esc(sec.heading)}</h2>` : ''}
+          </header>
+          <div class="cs-section-blocks">${blocksHtml}</div>
+        </section>
+      `;
+    }).join('');
+
+    modalContent.innerHTML = `
+      <div class="cs-hero">
+        <div class="cs-topbar">
+          <div class="cs-topbar-left">
+            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Back to Selected Work">
+              <span>&larr;</span>
+              <span>Back to Work</span>
+            </button>
+            <span class="cs-topbar-brand">${esc(study.title)}</span>
+          </div>
+          <div class="cs-topbar-right">
+            <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
+              <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
+            </button>
+            <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
+              <span>Customize</span>
+            </button>
+            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
+              <span>ESC &times;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cs-hero-backdrop" aria-hidden="true">
+          ${backdropImg ? `<img src="${esc(backdropImg)}" alt="" />` : ''}
+        </div>
+        <div class="cs-hero-scrim" aria-hidden="true"></div>
+
+        <div class="cs-hero-stage">${renderHeroStage(study)}</div>
+      </div>
+
+      <div class="cs-mobile-sticky-bar">
+        <div class="cs-mobile-bar-top">
+          <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
+          <div class="cs-mobile-title">${esc(study.title)}</div>
+          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>Edit</button>
+        </div>
+        <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
+          ${mobilePillsHtml}
+        </div>
+      </div>
+
+      <div class="cs-body-shell">
+        <aside class="cs-sidebar" aria-label="Case Study Navigation">
+          <button type="button" class="cs-back-link" data-cs-close>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M13 7H1M1 7L6.5 1.5M1 7L6.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>BACK</span>
+          </button>
+
+          <div class="cs-sidebar-header">
+            <h1 class="cs-sidebar-title">${esc(study.title)}</h1>
+            <div class="cs-sidebar-meta">${esc(study.category)} &bull; ${esc(study.year)}</div>
+          </div>
+
+          <nav class="cs-toc-nav" aria-label="Section Jump Links">
+            ${tocLinksHtml}
+          </nav>
+
+          <div class="cs-sidebar-actions">
+            ${study.hero?.ctaLabel ? (
+              ctaIsHash
+                ? `<button type="button" class="cs-sidebar-cta" data-toc-target="${esc(ctaUrl.replace(/^#/, ''))}">${esc(study.hero.ctaLabel)}</button>`
+                : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
+            ) : ''}
+            <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
+              <span>Customize Layout &amp; Blocks</span>
+            </button>
+          </div>
+        </aside>
+
+        <article class="cs-content-col">
+          ${sectionsHtml}
+
+          ${nextStudy && nextStudy.id !== study.id ? `
+            <div class="cs-next-row">
+              <button type="button" class="cs-next-btn" data-cs-next="${esc(nextStudy.id)}">
+                <span>${esc(nextStudy.title)}: ${esc(nextStudy.category.split('•')[0].trim())}</span>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M1 7H13M13 7L7.5 1.5M13 7L7.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          ` : ''}
+        </article>
+      </div>
+
+      <footer class="cs-reader-footer">
+        <div class="cs-reader-footer-inner">
+          <div class="cs-footer-statement">Making digital products intuitive, scalable, and memorable.</div>
+          <div class="cs-footer-cols">
+            <div>
+              <div class="cs-footer-col-label">Navigate</div>
+              <div class="cs-footer-links">
+                <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
+                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Customize Case Study</button>
+              </div>
+            </div>
+            <div>
+              <div class="cs-footer-col-label">Connect</div>
+              <div class="cs-footer-links">
+                <a href="mailto:Abeypaul13@gmail.com" class="cs-footer-link">Email Abey Paul</a>
+                <a href="https://www.linkedin.com/in/abeypaul" target="_blank" rel="noopener noreferrer" class="cs-footer-link">LinkedIn</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    `;
+
+    bindViewInteractions(study);
+    setupScrollSpy();
+
+    if (preserveScroll) {
+      readerScroll.scrollTop = prevScroll;
+    } else if (targetSection) {
+      const targetEl = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(targetSection)}"]`);
+      if (targetEl) targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+      else readerScroll.scrollTop = 0;
+    } else {
+      readerScroll.scrollTop = 0;
+    }
+  }
+
+  function bindViewInteractions(study) {
+    modalContent.querySelectorAll('[data-cs-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal());
+    });
+
+    modalContent.querySelectorAll('[data-cs-toggle-studio]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ctx.audio?.click();
+        setStudioOpen(!studioOpen);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-cs-theme-swap]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextPref = btn.getAttribute('data-cs-theme-swap');
+        ctx.theme?.applyTheme(nextPref, true);
+        ctx.audio?.click();
+        renderCaseStudyView(activeStudyId, { preserveScroll: true });
+      });
+    });
+
+    modalContent.querySelectorAll('[data-toc-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const secId = btn.getAttribute('data-toc-target');
+        const target = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId)}"]`);
+        if (target) {
+          ctx.audio?.click();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          try {
+            history.replaceState(null, '', `#case/${study.id}/${secId}`);
+          } catch (_) {}
+        }
+      });
+    });
+
+    modalContent.querySelectorAll('[data-cs-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = btn.getAttribute('data-cs-next');
+        ctx.audio?.chime(true);
+        openCaseStudy(nextId, { keepStudio: studioOpen });
+      });
+    });
+
+    modalContent.querySelectorAll('[data-car-prev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-car-prev');
+        ctx.audio?.click();
+        updateCarouselDom(cid, (carouselIndexMap.get(cid) || 0) - 1);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-car-next]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-car-next');
+        ctx.audio?.click();
+        updateCarouselDom(cid, (carouselIndexMap.get(cid) || 0) + 1);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-car-dot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.getAttribute('data-car-dot');
+        const idx = Number(btn.getAttribute('data-slide-idx')) || 0;
+        ctx.audio?.click();
+        updateCarouselDom(cid, idx);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-zoom-src]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const src = el.getAttribute('data-zoom-src');
+        const cap = el.getAttribute('data-zoom-cap') || '';
+        if (!src || !lightbox || !lightboxImg) return;
+        lightboxImg.src = src;
+        lightboxImg.alt = cap;
+        if (lightboxCap) lightboxCap.textContent = cap;
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+      });
+    });
+  }
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.classList.remove('is-open');
+    lightbox.setAttribute('aria-hidden', 'true');
+    lightboxImg?.removeAttribute('src');
+  }
+
+  function openCaseStudy(id, options = {}) {
+    const first = ctx.caseStudies?.getAll()[0];
+    const targetId = id || first?.id;
+    if (!targetId) return;
+
+    lastFocusedEl = options.returnFocusEl || lastFocusedEl || document.activeElement;
+    renderCaseStudyView(targetId, { targetSection: options.targetSection || null });
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+
+    if (options.openStudio || options.keepStudio) {
+      setStudioOpen(true, options.studioTab || null);
+    } else {
+      setStudioOpen(false);
+    }
+
+    try {
+      const hash = options.targetSection ? `#case/${targetId}/${options.targetSection}` : `#case/${targetId}`;
+      if (window.location.hash !== hash) history.replaceState(null, '', hash);
+    } catch (_) {}
+
     ctx.audio?.chime(true);
-    closeTrigger?.focus();
+    readerScroll.focus();
     ctx.cursor?.rebind();
   }
 
   function closeModal() {
+    if (!modalOverlay.classList.contains('open')) return;
+    closeLightbox();
+    setStudioOpen(false);
     modalOverlay.classList.remove('open');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (scrollSpyCleanup) {
+      scrollSpyCleanup();
+      scrollSpyCleanup = null;
+    }
+    try {
+      if (window.location.hash.startsWith('#case/')) history.replaceState(null, '', '#work');
+    } catch (_) {}
     ctx.audio?.chime(false);
     if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') lastFocusedEl.focus();
+    lastFocusedEl = null;
   }
 
-  // Listen to decoupled section events
-  ctx.events.on('case-study:open', ({ id, imageSrc, returnFocusEl }) => {
-    openCaseStudy(id, imageSrc, returnFocusEl);
+  // Event Bus Subscriptions
+  ctx.events.on('case-study:open', (payload = {}) => {
+    openCaseStudy(payload.id, payload);
   });
 
-  closeTrigger?.addEventListener('click', closeModal);
-  modalOverlay.addEventListener('click', (e) => {
-    if (e.target === modalOverlay) closeModal();
+  ctx.events.on('case-study:studio', (payload = {}) => {
+    const first = ctx.caseStudies?.getAll()[0];
+    openCaseStudy(payload.id || activeStudyId || first?.id, {
+      openStudio: true,
+      studioTab: payload.tab || 'library',
+      returnFocusEl: payload.returnFocusEl
+    });
   });
+
+  ctx.events.on('theme:change', () => {
+    if (modalOverlay.classList.contains('open') && activeStudyId) {
+      renderCaseStudyView(activeStudyId, { preserveScroll: true });
+    }
+  });
+
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modalOverlay.classList.contains('open')) closeModal();
+    if (e.key === 'Escape') {
+      if (lightbox?.classList.contains('is-open')) {
+        closeLightbox();
+      } else if (modalOverlay.classList.contains('open')) {
+        closeModal();
+      }
+    }
   });
+
+  function checkHashRoute() {
+    const h = window.location.hash || '';
+    if (h.startsWith('#case/')) {
+      const parts = h.slice('#case/'.length).split('/').filter(Boolean);
+      if (parts[0]) openCaseStudy(parts[0], { targetSection: parts[1] || null });
+    }
+  }
+  window.addEventListener('hashchange', checkHashRoute);
+  setTimeout(checkHashRoute, 30);
 
   ctx.registerSection(meta, modalOverlay);
 }
@@ -1261,6 +4376,8 @@ return { meta, mount };
     ctx.audio = AudioModule.initSoundSystem();
     ctx.theme = ThemeModule.initThemeEngine(ctx);
     ctx.cursor = CursorModule.initCustomCursor(ctx.audio);
+    ctx.caseStudies = CaseStudiesStoreModule.initCaseStudiesStore(ctx, CASE_STUDIES_SEED);
+    ctx.createStudio = CaseStudyStudioModule.initCaseStudyStudio;
     MotionModule.initGlobalMotion();
 
     // Mount all enabled section controllers independently
@@ -1282,7 +4399,8 @@ return { meta, mount };
       layers: ctx.manifest.layers,
       sections: ctx.inspect(),
       getSection: (id) => document.querySelector(`[data-section-id="${id}"]`),
-      events: ctx.events
+      events: ctx.events,
+      caseStudies: ctx.caseStudies
     };
   });
 })();

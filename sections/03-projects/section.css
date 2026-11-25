@@ -1,6 +1,17 @@
 /* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Scoped Styles */
 #work {
-  .project-editorial-card { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; padding: 48px; margin-bottom: 56px; position: relative; }
+  .projects-header-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .projects-studio-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .btn-studio-trigger {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--radius-pill);
+    background: var(--gold-tint); border: 1px solid var(--border-active); color: var(--gold);
+    font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; transition: var(--t-mid);
+  }
+  .btn-studio-trigger:hover { background: var(--gold); color: var(--text-inverse); transform: translateY(-2px); }
+  .btn-studio-secondary { background: var(--card-subtle-bg); border-color: var(--border-card); color: var(--text-muted); }
+  .btn-studio-secondary:hover { background: var(--surface-2); border-color: var(--border-active); color: var(--text-main); }
+
+  .project-editorial-card { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; padding: 48px; margin-bottom: 56px; position: relative; cursor: pointer; }
   .project-editorial-card:last-child { margin-bottom: 0; }
   .project-editorial-card.reverse-grid { grid-template-columns: 1fr 1.25fr; }
   .project-editorial-card.reverse-grid .project-visual-col { order: 2; }
@@ -37,7 +48,7 @@
   .detail-unit-val { font-size: 0.92rem; font-weight: 600; }
   .project-stack-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
   .btn-open-case-study { display: inline-flex; align-items: center; gap: 10px; padding: 13px 28px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border-card); font-weight: 600; font-size: 0.92rem; transition: var(--t-mid); }
-  .btn-open-case-study:hover { background: var(--gold); border-color: var(--gold); color: var(--text-inverse); transform: translateX(4px); }
+  .project-editorial-card:hover .btn-open-case-study, .btn-open-case-study:hover { background: var(--gold); border-color: var(--gold); color: var(--text-inverse); transform: translateX(4px); }
   @media (max-width: 991px) {
     .project-editorial-card, .project-editorial-card.reverse-grid { grid-template-columns: 1fr; padding: 28px; gap: 32px; }
     .project-editorial-card.reverse-grid .project-visual-col { order: 1; }
