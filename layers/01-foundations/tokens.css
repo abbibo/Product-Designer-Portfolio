@@ -1,89 +1,356 @@
-/* [LAYER 01: Global Design Foundations] Design Tokens — Dark & Light Theme Matrix */
-:root {
-  --font-display: 'Syne', -apple-system, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
-  --font-heading: 'Manrope', -apple-system, sans-serif;
-  --font-body: 'Inter', -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --max-w: 1380px;
-  --pad-x: 32px;
-  --section-pad-y: clamp(88px, 9.5vw, 136px);
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 24px;
-  --radius-pill: 9999px;
-  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 0.2s;
-  --dur-mid: 0.4s;
-  --dur-slow: 0.8s;
-  --t-fast: all 0.2s ease;
-  --t-mid: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+/* [LAYER 01: Global Design Foundations] Extracted GenXell Design System Tokens & Font Faces */
 
-  /* Default & Dark Theme Palette */
-  --canvas: #090a0d;
-  --surface-1: #101319;
-  --surface-2: #161922;
-  --card-bg: rgba(18, 22, 30, 0.76);
-  --card-hover: rgba(25, 30, 42, 0.92);
-  --card-subtle-bg: rgba(255, 255, 255, 0.04);
-  --glass-bg: rgba(12, 14, 18, 0.82);
-  --header-scrolled-bg: rgba(9, 10, 13, 0.94);
-  --overlay-bg: rgba(6, 7, 10, 0.92);
-  --text-main: #f5f6f8;
-  --text-muted: #8b93a5;
-  --text-dim: #555e71;
-  --text-inverse: #090a0d;
-  --gold: #e5c378;
-  --gold-soft: #f4e8c1;
-  --gold-glow: rgba(229, 195, 120, 0.25);
-  --gold-tint: rgba(229, 195, 120, 0.08);
-  --emerald: #22c55e;
-  --emerald-glow: rgba(34, 197, 94, 0.25);
-  --red: #ef4444;
-  --border-light: rgba(255, 255, 255, 0.08);
-  --border-card: rgba(255, 255, 255, 0.12);
-  --border-active: rgba(229, 195, 120, 0.45);
-  --hero-grad: radial-gradient(circle at 55% 45%, rgba(9, 10, 13, 0.4) 0%, rgba(9, 10, 13, 0.82) 65%, rgba(9, 10, 13, 0.98) 100%);
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+@font-face {
+  font-family: 'BDO Grotesk';
+  src: url('../fonts/BDOGrotesk-VF.ttf') format('truetype');
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
 }
 
+@font-face {
+  font-family: 'Libre Caslon Condensed';
+  src: url('../fonts/LibreCaslonCondensed-Italic.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Libre Caslon Condensed';
+  src: url('../fonts/LibreCaslonCondensed.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'undefined medium';
+  src: url('../fonts/undefinedmedium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* --- 1. Tri-Voice Font Families --- */
+  --font-primary: 'BDO Grotesk', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-secondary: 'Libre Caslon Condensed', 'Instrument Serif', Georgia, serif;
+  --font-utility: 'undefined medium', 'Silkscreen', 'JetBrains Mono', monospace;
+
+  /* Semantic Font Aliases (Preserves section compatibility) */
+  --font-display: var(--font-primary);
+  --font-heading: var(--font-primary);
+  --font-body: var(--font-primary);
+  --font-serif: var(--font-secondary);
+  --font-mono: var(--font-utility);
+
+  /* --- 2. Colour Palette: Archival Warm Paper Primary Tokens --- */
+  --color-bg-page: #F8F7EB;
+  --color-bg-surface: #EFEED8;
+  --color-ink-primary: #0F1013;
+  --color-ink-body: #1E1E1E;
+  --color-ink-muted: rgba(15, 16, 19, 0.72);
+  --color-ink-dim: rgba(15, 16, 19, 0.54);
+  --color-ink-dimmed: #C9C9C0;
+  --color-ink-50: rgba(15, 16, 19, 0.5);
+  --color-ink-45: rgba(15, 16, 19, 0.45);
+  --color-surface-dark: #23252A;
+  --color-accent-olive: #A29C5D;
+  --color-border-hairline: rgba(213, 209, 179, 0.6);
+  --color-border-solid: #D5D1B3;
+  --color-white: #FFFFFF;
+  --color-white-60: rgba(255, 255, 255, 0.6);
+  --color-white-70: rgba(255, 255, 255, 0.7);
+  --color-white-40: rgba(255, 255, 255, 0.4);
+  --color-white-08: rgba(255, 255, 255, 0.08);
+  --color-glass-hero: rgba(235, 234, 218, 0.14);
+  --color-surface-cta-indigo: #441DCF;
+  --color-surface-void: #000000;
+  --color-overlay-ceo-warm: #857F45;
+  --color-overlay-ceo-cool: #45596A;
+  --color-graphic-lilac: #BBBFE5;
+  --color-graphic-pink: #E688BC;
+
+  /* --- 3. Typography Scale (Desktop >= 992px, 1rem = 16px) --- */
+  --text-team-super: 400px;
+  --text-index-giant: 340px;
+  --text-work-display: 222px;
+  --text-hero-home: 6.2vw;
+  --text-h1: 120px;
+  --text-h2: 80px;
+  --text-h3: 60px;
+  --text-service-card: 3.3vw;
+  --text-h4: 48px;
+  --text-h5: 34px;
+  --text-h6: 28px;
+  --text-body-xl: 24px;
+  --text-subheading: 22px;
+  --text-body-lg: 20px;
+  --text-body-big: 18px;
+  --text-body: 16px;
+  --text-body-sm: 14px;
+  --text-label: 14px;
+
+  /* --- 4. Line Heights --- */
+  --leading-work: 91%;
+  --leading-index: 86%;
+  --leading-regular: 100%;
+  --leading-small: 110%;
+  --leading-medium: 114%;
+  --leading-large: 120%;
+  --leading-xlarge: 130%;
+  --leading-xxlarge: 140%;
+  --leading-xxxlarge: 150%;
+
+  /* --- 5. Letter Spacing --- */
+  --tracking-work: -22px;
+  --tracking-team: -20px;
+  --tracking-index: -27px;
+  --tracking-hero: -6px;
+  --tracking-h1: -8.4px;
+  --tracking-h2: -4.8px;
+  --tracking-h3: -3.6px;
+  --tracking-h4: -1.92px;
+  --tracking-h5: -1.7px;
+  --tracking-h6: -0.84px;
+  --tracking-italic: -2px;
+  --tracking-body-md: -0.72px;
+  --tracking-body-sm: -0.36px;
+  --tracking-body: -0.32px;
+  --tracking-label: 0.56px;
+
+  /* --- 6. Spacing & Section Gaps --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 30px;
+  --space-8: 40px;
+  --space-10: 50px;
+  --space-12: 60px;
+  --space-16: 80px;
+  --space-20: 100px;
+  --space-24: 120px;
+  --space-32: 160px;
+  --space-36: 180px;
+  --space-40: 200px;
+
+  --section-gap-zero: 0px;
+  --section-gap-regular: 100px;
+  --section-gap-small: 120px;
+  --section-gap-medium: 160px;
+  --section-gap-large: 180px;
+  --section-gap-xl: 200px;
+
+  /* --- 7. Layout & Frame Geometry --- */
+  --layout-max-width: 1920px;
+  --layout-frame-gutter: 30px;
+  --layout-navbar-height: 81px;
+  --layout-nav-gap: 44px;
+  --layout-prose-lead-max: 483px;
+  --layout-prose-overview-max: 644px;
+  --layout-prose-project-max: 768px;
+  --max-w: 1860px;
+  --pad-x: clamp(20px, 3vw, 48px);
+  --section-pad-y: var(--section-gap-small);
+
+  /* --- 8. Borders & Radii (Square Geometry for Structure, Pills for Actions) --- */
+  --border-hairline: 1px solid var(--color-border-hairline);
+  --border-pill: 1px solid var(--color-border-solid);
+  --border-dashed: 1px dashed var(--color-border-solid);
+  --border-blockquote: 4px solid var(--color-accent-olive);
+
+  --radius-none: 0px;
+  --radius-social-square: 2px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-tag: 30px;
+  --radius-secondary-btn: 50px;
+  --radius-submit: 80px;
+  --radius-pill: 100px;
+
+  /* --- 9. Motion & Flat Elevation --- */
+  --ease-cinematic: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 0.25s;
+  --dur-mid: 0.45s;
+  --dur-slow: 0.7s;
+  --t-fast: all 0.25s ease;
+  --t-mid: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-nav: all 0.45s ease;
+  --transition-media: all 0.5s ease;
+  --backdrop-hero-social: blur(14px);
+  --shadow-none: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  /* --- 10. Semantic Theme Map (Default: Archival Cream Paper) --- */
+  --canvas: var(--color-bg-page);
+  --surface-1: var(--color-bg-surface);
+  --surface-2: #F3F1DE;
+  --card-bg: var(--color-bg-surface);
+  --card-hover: #E6E4CB;
+  --card-subtle-bg: var(--color-bg-surface);
+  --glass-bg: rgba(248, 247, 235, 0.95);
+  --header-scrolled-bg: rgba(248, 247, 235, 0.98);
+  --overlay-bg: rgba(15, 16, 19, 0.78);
+  --text-main: var(--color-ink-primary);
+  --text-body: var(--color-ink-body);
+  --text-muted: var(--color-ink-muted);
+  --text-dim: var(--color-ink-dim);
+  --text-inverse: var(--color-white);
+  --gold: var(--color-accent-olive);
+  --gold-soft: #B5AE6F;
+  --gold-glow: rgba(162, 156, 93, 0.18);
+  --gold-tint: var(--color-bg-surface);
+  --emerald: #15803D;
+  --emerald-glow: rgba(21, 128, 61, 0.12);
+  --red: #DC2626;
+  --border-light: var(--color-border-hairline);
+  --border-card: var(--color-border-solid);
+  --border-active: var(--color-accent-olive);
+}
+
+/* Explicit Light / Archival Cream Paper Mode */
 [data-theme="light"] {
-  --canvas: #f8f9fc;
-  --surface-1: #ffffff;
-  --surface-2: #f1f3f8;
-  --card-bg: rgba(255, 255, 255, 0.88);
-  --card-hover: #ffffff;
-  --card-subtle-bg: rgba(15, 23, 42, 0.03);
-  --glass-bg: rgba(248, 249, 252, 0.88);
-  --header-scrolled-bg: rgba(255, 255, 255, 0.95);
-  --overlay-bg: rgba(15, 23, 42, 0.65);
-  --text-main: #0f172a;
-  --text-muted: #475569;
-  --text-dim: #64748b;
-  --text-inverse: #ffffff;
-  --gold: #9a6f1a;
-  --gold-soft: #fef3c7;
-  --gold-glow: rgba(154, 111, 26, 0.2);
-  --gold-tint: rgba(154, 111, 26, 0.08);
-  --emerald: #15803d;
-  --emerald-glow: rgba(21, 128, 61, 0.2);
-  --red: #dc2626;
-  --border-light: rgba(15, 23, 42, 0.08);
-  --border-card: rgba(15, 23, 42, 0.12);
-  --border-active: rgba(154, 111, 26, 0.45);
-  --hero-grad: radial-gradient(circle at 55% 45%, rgba(248, 249, 252, 0.45) 0%, rgba(248, 249, 252, 0.85) 65%, rgba(248, 249, 252, 0.98) 100%);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.12);
+  --color-bg-page: #F8F7EB;
+  --color-bg-surface: #EFEED8;
+  --color-ink-primary: #0F1013;
+  --color-ink-body: #1E1E1E;
+  --color-ink-muted: rgba(15, 16, 19, 0.72);
+  --color-ink-dim: rgba(15, 16, 19, 0.54);
+  --color-ink-dimmed: #C9C9C0;
+  --color-border-hairline: rgba(213, 209, 179, 0.6);
+  --color-border-solid: #D5D1B3;
+  --canvas: #F8F7EB;
+  --surface-1: #EFEED8;
+  --surface-2: #F3F1DE;
+  --card-bg: #EFEED8;
+  --card-hover: #E6E4CB;
+  --card-subtle-bg: #EFEED8;
+  --glass-bg: rgba(248, 247, 235, 0.95);
+  --header-scrolled-bg: rgba(248, 247, 235, 0.98);
+  --text-main: #0F1013;
+  --text-body: #1E1E1E;
+  --text-muted: rgba(15, 16, 19, 0.72);
+  --text-dim: rgba(15, 16, 19, 0.54);
+  --text-inverse: #FFFFFF;
+  --gold: #A29C5D;
+  --gold-tint: #EFEED8;
+  --border-light: rgba(213, 209, 179, 0.6);
+  --border-card: #D5D1B3;
+  --border-active: #A29C5D;
+}
+
+/* Dark Charcoal-Obsidian Variant (When user toggles Dark mode) */
+[data-theme="dark"] {
+  --color-bg-page: #0F1013;
+  --color-bg-surface: #23252A;
+  --color-ink-primary: #F8F7EB;
+  --color-ink-body: rgba(248, 247, 235, 0.86);
+  --color-ink-muted: rgba(248, 247, 235, 0.65);
+  --color-ink-dim: rgba(248, 247, 235, 0.45);
+  --color-ink-dimmed: rgba(248, 247, 235, 0.25);
+  --color-border-hairline: rgba(213, 209, 179, 0.22);
+  --color-border-solid: rgba(213, 209, 179, 0.36);
+  --canvas: #0F1013;
+  --surface-1: #181A1E;
+  --surface-2: #23252A;
+  --card-bg: #181A1E;
+  --card-hover: #23252A;
+  --card-subtle-bg: #181A1E;
+  --glass-bg: rgba(15, 16, 19, 0.92);
+  --header-scrolled-bg: rgba(15, 16, 19, 0.98);
+  --overlay-bg: rgba(0, 0, 0, 0.86);
+  --text-main: #F8F7EB;
+  --text-body: rgba(248, 247, 235, 0.86);
+  --text-muted: rgba(248, 247, 235, 0.65);
+  --text-dim: rgba(248, 247, 235, 0.45);
+  --text-inverse: #0F1013;
+  --gold: #A29C5D;
+  --gold-soft: #C8C17E;
+  --gold-tint: rgba(162, 156, 93, 0.16);
+  --emerald: #22C55E;
+  --emerald-glow: rgba(34, 197, 94, 0.16);
+  --red: #EF4444;
+  --border-light: rgba(213, 209, 179, 0.22);
+  --border-card: rgba(213, 209, 179, 0.36);
+  --border-active: #A29C5D;
+}
+
+/* --- Tablet Breakpoint (<= 991px) --- */
+@media screen and (max-width: 991px) {
+  :root {
+    --text-h1: 100px;        --tracking-h1: -6.4px;
+    --text-h2: 52px;         --tracking-h2: -3.5px;
+    --text-h3: 48px;         --tracking-h3: -3px;
+    --text-h4: 46px;         --tracking-h4: -1px;
+    --text-h5: 30px;         --tracking-h5: -1px;
+    --text-h6: 26px;         --tracking-h6: -0.7px;
+    --text-body-xl: 22px;    --text-subheading: 20px;
+    --text-body-lg: 18px;    --text-body-big: 17px;
+    --tracking-body-md: -0.3px; --tracking-body-sm: -0.15px;
+    --tracking-body: -0.1px;    --tracking-label: 0.2px;
+    --tracking-hero: -2px;
+    --leading-medium: 140%;
+    --layout-frame-gutter: 10px;
+    --section-gap-regular: 80px; --section-gap-small: 80px;
+    --section-gap-medium: 100px; --section-gap-large: 100px;
+    --section-gap-xl: 150px;
+    --section-pad-y: var(--section-gap-small);
+  }
+}
+
+/* --- Mobile Landscape Breakpoint (<= 767px) --- */
+@media screen and (max-width: 767px) {
+  :root {
+    --text-h1: 80px;         --tracking-h1: -3.3px;
+    --text-h2: 46px;         --tracking-h2: -3px;
+    --text-h3: 42px;         --tracking-h3: -2px;
+    --text-h4: 36px;         --tracking-h4: -0.5px;
+    --text-h5: 28px;         --tracking-h5: -0.4px;
+    --text-h6: 24px;         --tracking-h6: -0.3px;
+    --text-body-xl: 20px;    --text-subheading: 18px;
+    --text-body-lg: 17px;    --text-body-big: 16px;
+    --tracking-body-md: -0.1px; --tracking-body-sm: 0px;
+    --tracking-body: 0px;
+    --leading-medium: 114%;
+    --section-gap-regular: 60px; --section-gap-small: 60px;
+    --section-gap-medium: 80px;  --section-gap-large: 80px;
+    --section-gap-xl: 100px;
+    --section-pad-y: var(--section-gap-small);
+  }
+}
+
+/* --- Mobile Portrait Breakpoint (<= 479px) --- */
+@media screen and (max-width: 479px) {
+  :root {
+    --text-h1: 52px;         --tracking-h1: -2px;
+    --text-h2: 36px;         --tracking-h2: -1px;
+    --text-h3: 32px;         --tracking-h3: -1px;
+    --text-h4: 30px;         --tracking-h4: -0.2px;
+    --text-h5: 26px;         --tracking-h5: -0.2px;
+    --text-h6: 22px;         --tracking-h6: -0.15px;
+    --text-body-xl: 18px;    --text-subheading: 16px;
+    --text-body-lg: 16px;    --text-body-big: 16px;
+    --tracking-body-md: -0.05px;
+    --section-gap-regular: 40px; --section-gap-small: 40px;
+    --section-gap-medium: 60px;  --section-gap-large: 60px;
+    --section-gap-xl: 80px;
+    --section-pad-y: var(--section-gap-small);
+  }
 }
 
 html.theme-transitioning,
 html.theme-transitioning *,
 html.theme-transitioning *::before,
 html.theme-transitioning *::after {
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, stroke 0.3s ease, fill 0.3s ease !important;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, stroke 0.3s ease, fill 0.3s ease !important;
   transition-delay: 0s !important;
 }

@@ -1,13 +1,130 @@
-/* [SECTION: experience | 07 / PROFESSIONAL EXPERIENCE] Scoped Styles */
+/* [SECTION: experience | 07 / PROFESSIONAL EXPERIENCE] Architectural Hairline Ledger */
 #experience {
-  .experience-list-wrap { display: flex; flex-direction: column; gap: 28px; margin-top: 56px; }
-  .experience-item-card { display: grid; grid-template-columns: 240px 1fr; gap: 40px; padding: 36px; }
-  .experience-item-card:hover { border-color: var(--border-active); transform: translateX(6px); }
-  .exp-period-label, .exp-type-meta { color: var(--gold); }
-  .exp-period-label { font-size: 0.85rem; margin-bottom: 6px; }
-  .exp-type-meta { font-size: 0.75rem; margin-top: 4px; }
-  .exp-company-text { font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; }
-  .exp-role-title { font-size: 1.35rem; margin-bottom: 12px; }
-  .exp-duties-copy { font-size: 0.95rem; color: var(--text-muted); line-height: 1.65; }
-  @media (max-width: 768px) { .experience-item-card { grid-template-columns: 1fr; gap: 16px; padding: 24px; } }
+  padding: var(--section-gap-medium) 0 0;
+  background: var(--canvas);
+
+  .experience-head-band {
+    padding-bottom: clamp(24px, 3vw, 40px);
+  }
+
+  .experience-head-band .section-headline-wrap {
+    margin-bottom: 0;
+  }
+
+  .experience-list-wrap {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border-light);
+  }
+
+  .experience-item-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 0.34fr 0.66fr;
+    border-bottom: 1px solid var(--border-light);
+    background: var(--canvas);
+    transition: background-color 0.3s ease;
+  }
+
+  .experience-item-card:last-child {
+    border-bottom: none;
+  }
+
+  .experience-item-card:hover {
+    background: var(--color-bg-surface);
+  }
+
+  .exp-cross {
+    top: 0;
+    left: 34%;
+  }
+
+  .exp-meta-col {
+    padding: clamp(24px, 3vw, 40px) clamp(20px, 2.5vw, 36px);
+    border-right: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .exp-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .exp-index {
+    font-size: 13px;
+    color: var(--color-accent-olive);
+  }
+
+  .exp-period-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .exp-company-text {
+    font-family: var(--font-primary);
+    font-size: clamp(20px, 1.6vw, 24px);
+    font-weight: 500;
+    line-height: 118%;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+  }
+
+  .exp-type-meta {
+    display: inline-block;
+    width: fit-content;
+    margin-top: 4px;
+    padding: 7px 13px 6px;
+    border-radius: var(--radius-tag);
+    border: 1px solid var(--border-card);
+    font-size: 11px;
+    color: var(--text-main);
+    text-transform: uppercase;
+  }
+
+  .exp-body-col {
+    padding: clamp(24px, 3vw, 40px) clamp(20px, 3.2vw, 48px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .exp-role-title {
+    font-family: var(--font-primary);
+    font-size: clamp(22px, 1.8vw, 28px);
+    font-weight: 400;
+    line-height: 116%;
+    letter-spacing: var(--tracking-h6);
+    color: var(--text-main);
+  }
+
+  .exp-duties-copy {
+    font-size: var(--text-body);
+    color: var(--text-body);
+    line-height: var(--leading-xxxlarge);
+    letter-spacing: var(--tracking-body);
+    max-width: 74ch;
+  }
+
+  @media (max-width: 900px) {
+    .experience-item-card {
+      grid-template-columns: 1fr;
+    }
+
+    .exp-cross {
+      display: none;
+    }
+
+    .exp-meta-col {
+      border-right: none;
+      border-bottom: 1px solid var(--border-light);
+    }
+  }
 }

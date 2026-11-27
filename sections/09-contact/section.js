@@ -17,6 +17,30 @@ export function mount(sectionEl, ctx) {
     return;
   }
 
+  const scopeSelect = form.querySelector('#project-type-select');
+  const scopeChips = Array.from(form.querySelectorAll('.scope-pill-chip'));
+
+  function syncChipsFromSelect() {
+    if (!scopeSelect || scopeChips.length === 0) return;
+    const val = scopeSelect.value;
+    scopeChips.forEach((chip) => {
+      chip.classList.toggle('is-selected', chip.getAttribute('data-scope-val') === val);
+    });
+  }
+
+  scopeChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const val = chip.getAttribute('data-scope-val');
+      if (scopeSelect && val) {
+        scopeSelect.value = val;
+        syncChipsFromSelect();
+        ctx.audio?.click();
+      }
+    });
+  });
+
+  scopeSelect?.addEventListener('change', syncChipsFromSelect);
+
   function showStatus(type, htmlMsg) {
     alertBox.className = `form-response-alert ${type}`;
     alertBox.innerHTML = htmlMsg;
@@ -59,6 +83,7 @@ export function mount(sectionEl, ctx) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = origText;
       form.reset();
+      syncChipsFromSelect();
 
       showStatus('success', '<strong>Message Received!</strong> Thank you for reaching out. Abey Paul will review your brief and reply within 24 hours.');
 

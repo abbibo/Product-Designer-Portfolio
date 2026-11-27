@@ -1,4 +1,4 @@
-/* [LAYER 01] Theme Engine (Dark / Light / System Default + Cross-Tab & OS Sync) */
+/* [LAYER 01] Theme Engine (Archival Paper Light Default / Dark / System + Cross-Tab & OS Sync) */
 export function initThemeEngine(ctx) {
   const STORAGE_KEY = 'stacure-theme';
   const buttons = document.querySelectorAll('.theme-option-btn');
@@ -10,7 +10,7 @@ export function initThemeEngine(ctx) {
 
   function getEffectiveTheme(pref) {
     if (pref === 'system') return getSystemTheme();
-    return pref === 'light' ? 'light' : 'dark';
+    return pref === 'dark' ? 'dark' : 'light';
   }
 
   function updateActiveButtons(pref) {
@@ -28,7 +28,7 @@ export function initThemeEngine(ctx) {
 
     document.documentElement.setAttribute('data-theme', effective);
     document.documentElement.setAttribute('data-theme-preference', pref);
-    try { localStorage.setItem(STORAGE_KEY, pref); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, pref); } catch (_) { }
 
     updateActiveButtons(pref);
     ctx?.events?.emit('theme:change', { preference: pref, theme: effective });
@@ -38,8 +38,9 @@ export function initThemeEngine(ctx) {
     }
   }
 
-  let savedPref = 'system';
-  try { savedPref = localStorage.getItem(STORAGE_KEY) || 'system'; } catch (_) {}
+  // Default to GenXell Archival Cream Paper ('light') unless user explicitly saved another preference
+  let savedPref = 'light';
+  try { savedPref = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) { }
   applyTheme(savedPref, false);
 
   buttons.forEach((btn, idx) => {
@@ -68,14 +69,14 @@ export function initThemeEngine(ctx) {
 
   if (mediaQuery) {
     mediaQuery.addEventListener('change', () => {
-      let pref = 'system';
-      try { pref = localStorage.getItem(STORAGE_KEY) || 'system'; } catch (_) {}
+      let pref = 'light';
+      try { pref = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) { }
       if (pref === 'system') applyTheme('system', true);
     });
   }
 
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) applyTheme(e.newValue || 'system', true);
+    if (e.key === STORAGE_KEY) applyTheme(e.newValue || 'light', true);
   });
 
   return { applyTheme, getEffectiveTheme };

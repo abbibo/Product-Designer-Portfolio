@@ -103,7 +103,10 @@ export function buildPortfolio({ quiet = false } = {}) {
   // Generate dynamic nav links synced strictly to enabled contentSections
   const navLinksHtml = contentSections
     .filter((s) => s.showInNav)
-    .map((s) => `        <li><a href="#${s.anchor}" class="nav-anchor">${s.navLabel || s.title}</a></li>`)
+    .map((s) => {
+      const countSup = s.navCount ? `<sup class="nav-count mono">(${s.navCount})</sup>` : '';
+      return `        <li><a href="#${s.anchor}" class="nav-anchor">${s.navLabel || s.title}${countSup}</a></li>`;
+    })
     .join('\n');
 
   const renderSectionHtml = (sec) => {
@@ -155,12 +158,12 @@ export function buildPortfolio({ quiet = false } = {}) {
   <meta name="twitter:image" content="https://stacure.com/images/hero-bg.jpg" />
 
   <!-- Inline High-Res SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090B'/%3E%3Ccircle cx='16' cy='16' r='13' stroke='%23E5C378' stroke-width='1.5' stroke-dasharray='4 2'/%3E%3Ctext x='16' y='21' font-family='sans-serif' font-weight='800' font-size='15' fill='%23E5C378' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2323252A'/%3E%3Crect x='2' y='2' width='28' height='28' fill='none' stroke='%23A29C5D' stroke-width='1'/%3E%3Ctext x='16' y='21.5' font-family='sans-serif' font-weight='600' font-size='15' fill='%23F8F7EB' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E" />
 
-  <!-- Google Fonts: Syne, Instrument Serif, Manrope, Inter, JetBrains Mono -->
+  <!-- Fallback Web Fonts (Primary self-hosted BDO Grotesk, Libre Caslon Condensed, undefined medium load via @font-face) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
   <!-- Master Compiled Layer & Section Stylesheet -->
   <link rel="stylesheet" href="css/stacure.css" />
@@ -203,11 +206,11 @@ export function buildPortfolio({ quiet = false } = {}) {
   }
   </script>
 
-  <!-- Anti-FOUC Instant Theme Evaluation Script -->
+  <!-- Anti-FOUC Instant Theme Evaluation Script (Defaults to Archival Warm Paper Light) -->
   <script>
     (function() {
       try {
-        var preference = localStorage.getItem('stacure-theme') || 'system';
+        var preference = localStorage.getItem('stacure-theme') || 'light';
         var theme = preference;
         if (preference === 'system') {
           theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
@@ -215,8 +218,8 @@ export function buildPortfolio({ quiet = false } = {}) {
         document.documentElement.setAttribute('data-theme', theme);
         document.documentElement.setAttribute('data-theme-preference', preference);
       } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        document.documentElement.setAttribute('data-theme-preference', 'system');
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-theme-preference', 'light');
       }
     })();
   </script>
@@ -238,6 +241,7 @@ export function buildPortfolio({ quiet = false } = {}) {
   <!-- ========================================================================= -->
   <main
     id="main-content"
+    class="arch-frame"
     data-layer-id="${layer03.id}"
     data-layer-title="${layer03.title}"
     data-layer-label="${layer03.label}"

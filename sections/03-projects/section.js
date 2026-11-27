@@ -1,10 +1,10 @@
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
+/* [SECTION: projects | 02 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
 export const meta = {
   id: 'projects',
   anchor: 'work',
   layerId: 'layer-03-content',
   title: 'Featured Case Studies',
-  label: '03 / SIGNATURE CASE STUDIES'
+  label: '02 / SIGNATURE CASE STUDIES'
 };
 
 export function mount(sectionEl, ctx) {
@@ -106,11 +106,11 @@ export function mount(sectionEl, ctx) {
             <h3 class="project-title-editorial display-font">${esc(cs.title)}</h3>
             <p class="project-summary-copy">${esc(card.summary || cs.subtitle)}</p>
             <div class="project-details-grid">
-              <div>
+              <div class="detail-cell">
                 <div class="detail-unit-title mono">My Role</div>
                 <div class="detail-unit-val">${esc(card.roleLabel || cs.role)}</div>
               </div>
-              <div>
+              <div class="detail-cell">
                 <div class="detail-unit-title mono">${esc(card.impactLabel || 'Impact')}</div>
                 <div class="detail-unit-val">${esc(card.impactValue || 'Case Study')}</div>
               </div>
@@ -118,8 +118,8 @@ export function mount(sectionEl, ctx) {
             <div class="project-stack-tags">${stackHtml}</div>
             <button type="button" class="btn-open-case-study" data-case-trigger="${esc(cs.id)}" aria-label="Open ${esc(cs.title)} Case Study">
               <span>View Case Study</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              <svg class="btn-dot-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="15" cy="8" r="1.4"/><circle cx="17" cy="10" r="1.4"/><circle cx="17" cy="14" r="1.4"/><circle cx="15" cy="16" r="1.4"/>
               </svg>
             </button>
           </div>

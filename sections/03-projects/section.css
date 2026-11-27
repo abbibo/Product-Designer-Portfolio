@@ -1,57 +1,363 @@
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Scoped Styles */
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Architectural Year Display + Split Grid Cards */
 #work {
-  .projects-header-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  .projects-studio-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .btn-studio-trigger {
-    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--radius-pill);
-    background: var(--gold-tint); border: 1px solid var(--border-active); color: var(--gold);
-    font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; transition: var(--t-mid);
-  }
-  .btn-studio-trigger:hover { background: var(--gold); color: var(--text-inverse); transform: translateY(-2px); }
-  .btn-studio-secondary { background: var(--card-subtle-bg); border-color: var(--border-card); color: var(--text-muted); }
-  .btn-studio-secondary:hover { background: var(--surface-2); border-color: var(--border-active); color: var(--text-main); }
+  padding: var(--section-gap-medium) 0 0;
+  background: var(--canvas);
 
-  .project-editorial-card { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; padding: 48px; margin-bottom: 56px; position: relative; cursor: pointer; }
-  .project-editorial-card:last-child { margin-bottom: 0; }
-  .project-editorial-card.reverse-grid { grid-template-columns: 1fr 1.25fr; }
-  .project-editorial-card.reverse-grid .project-visual-col { order: 2; }
-  .project-editorial-card:hover { border-color: var(--border-active); box-shadow: var(--shadow-lg); }
-  .mockup-browser-frame { width: 100%; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-2); border: 1px solid var(--border-card); box-shadow: var(--shadow-md); }
-  .mockup-browser-header { height: 36px; background: var(--surface-1); border-bottom: 1px solid var(--border-light); display: flex; align-items: center; padding: 0 16px; gap: 14px; }
-  .mockup-window-dots { display: flex; gap: 6px; }
-  .mockup-dot { width: 10px; height: 10px; border-radius: 50%; }
-  .mockup-dot.red { background: #ef4444; } .mockup-dot.yellow { background: #f59e0b; } .mockup-dot.green { background: #10b981; }
-  .mockup-url-bar { flex-grow: 1; max-width: 280px; height: 22px; background: var(--card-subtle-bg); border: 1px solid var(--border-light); border-radius: var(--radius-xs); display: flex; align-items: center; padding: 0 10px; font-size: 0.7rem; color: var(--text-dim); }
-  .mockup-controls-row { margin-left: auto; display: flex; gap: 6px; }
-  .mockup-switch-btn { padding: 2px 8px; font-size: 0.65rem; transition: var(--t-fast); }
-  .mockup-switch-btn.active { background: var(--gold); color: var(--text-inverse); border-color: var(--gold); }
-  .mockup-browser-body { position: relative; width: 100%; height: 380px; overflow: hidden; }
-  .mockup-project-img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-slow) var(--ease-cinematic); }
-  .project-editorial-card:hover .mockup-project-img { transform: scale(1.04); }
-  .mockup-hud-pill { position: absolute; padding: 10px 16px; background: var(--glass-bg); backdrop-filter: blur(12px); border-radius: var(--radius-sm); border: 1px solid var(--border-light); font-size: 0.8rem; box-shadow: var(--shadow-sm); z-index: 10; transition: var(--t-mid); }
-  .hud-bottom-left { bottom: 16px; left: 16px; display: flex; gap: 12px; align-items: center; }
-  .hud-bottom-right { bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 4px; text-align: right; }
-  .hud-label, .hud-sublabel, .hud-score-desc { color: var(--text-muted); }
-  .hud-value { font-weight: 700; }
-  .hud-delta { color: var(--emerald); font-weight: 600; }
-  .hud-sublabel { font-size: 0.72rem; }
-  .hud-score-row { display: flex; align-items: baseline; gap: 6px; justify-content: flex-end; }
-  .hud-score-big { color: var(--gold); font-size: 1.4rem; font-weight: 800; }
-  .hud-score-denom { color: var(--text-dim); }
-  .hud-score-desc { font-size: 0.7rem; }
-  .project-meta-pill-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-  .project-year-pill, .detail-unit-title { font-size: 0.72rem; color: var(--text-dim); }
-  .detail-unit-title { text-transform: uppercase; margin-bottom: 4px; }
-  .project-title-editorial { font-size: 2.2rem; font-weight: 700; line-height: 1.15; margin-bottom: 14px; }
-  .project-summary-copy { font-size: 0.98rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 24px; }
-  .project-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; padding: 18px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light); }
-  .detail-unit-val { font-size: 0.92rem; font-weight: 600; }
-  .project-stack-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
-  .btn-open-case-study { display: inline-flex; align-items: center; gap: 10px; padding: 13px 28px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border-card); font-weight: 600; font-size: 0.92rem; transition: var(--t-mid); }
-  .project-editorial-card:hover .btn-open-case-study, .btn-open-case-study:hover { background: var(--gold); border-color: var(--gold); color: var(--text-inverse); transform: translateX(4px); }
-  @media (max-width: 991px) {
-    .project-editorial-card, .project-editorial-card.reverse-grid { grid-template-columns: 1fr; padding: 28px; gap: 32px; }
-    .project-editorial-card.reverse-grid .project-visual-col { order: 1; }
+  .projects-header-band {
+    padding-bottom: clamp(32px, 4vw, 56px);
   }
-  @media (max-width: 600px) { .mockup-browser-body { height: 260px; } .mockup-url-bar { display: none; } }
+
+  .projects-topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: clamp(20px, 3vw, 36px);
+  }
+
+  .projects-studio-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn-studio-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-dark);
+    border: 1px solid var(--color-surface-dark);
+    color: var(--color-white);
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    transition: var(--t-fast);
+  }
+  [data-theme="dark"] .btn-studio-trigger {
+    background: var(--color-bg-page);
+    border-color: var(--color-bg-page);
+    color: #0F1013;
+  }
+  .btn-studio-trigger:hover {
+    background: var(--color-accent-olive);
+    border-color: var(--color-accent-olive);
+    color: #FFFFFF;
+  }
+
+  .btn-studio-secondary {
+    background: var(--color-bg-surface);
+    border: 1px solid var(--border-card);
+    color: var(--text-main);
+  }
+  .btn-studio-secondary:hover {
+    background: var(--color-surface-dark);
+    border-color: var(--color-surface-dark);
+    color: var(--color-white);
+  }
+
+  .projects-subrow {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .section-title-giant {
+    font-size: 63px;
+  }
+
+  .works-count-tag {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-accent-olive);
+    text-transform: uppercase;
+  }
+
+  /* Continuous Full-Width Architectural Case Study Rows */
+  .project-editorial-card {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    border-top: 1px solid var(--border-light);
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    background: var(--canvas);
+    border-radius: var(--radius-none);
+    padding: 0;
+    margin: 0;
+    position: relative;
+    cursor: pointer;
+    box-shadow: none;
+  }
+
+  .project-editorial-card:hover {
+    background: var(--surface-2);
+  }
+
+  .project-editorial-card.reverse-grid {
+    grid-template-columns: 1fr 1.25fr;
+  }
+
+  .project-editorial-card.reverse-grid .project-visual-col {
+    order: 2;
+    border-right: none;
+    border-left: 1px solid var(--border-light);
+  }
+
+  .project-visual-col {
+    padding: clamp(20px, 3vw, 44px);
+    border-right: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+  }
+
+  .project-info-col {
+    padding: clamp(24px, 3.2vw, 48px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  /* Crisp 0px Hardware/Browser Mockup Frame */
+  .mockup-browser-frame {
+    width: 100%;
+    border-radius: var(--radius-none);
+    overflow: hidden;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--border-card);
+    box-shadow: none;
+  }
+
+  .mockup-browser-header {
+    height: 38px;
+    background: var(--color-bg-surface);
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 12px;
+  }
+
+  .mockup-window-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .mockup-dot { width: 9px; height: 9px; border-radius: 50%; }
+  .mockup-dot.red { background: #E11D48; }
+  .mockup-dot.yellow { background: #D97706; }
+  .mockup-dot.green { background: #15803D; }
+
+  .mockup-url-bar {
+    flex-grow: 1;
+    max-width: 280px;
+    height: 22px;
+    background: var(--canvas);
+    border: 1px solid var(--border-light);
+    border-radius: 0px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .mockup-controls-row {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+  }
+
+  .mockup-switch-btn {
+    padding: 3px 9px;
+    font-size: 11px;
+    border-radius: 30px;
+    transition: var(--t-fast);
+  }
+  .mockup-switch-btn.active {
+    background: var(--color-surface-dark);
+    color: var(--color-white);
+    border-color: var(--color-surface-dark);
+  }
+  [data-theme="dark"] .mockup-switch-btn.active {
+    background: var(--color-bg-page);
+    color: #0F1013;
+    border-color: var(--color-bg-page);
+  }
+
+  .mockup-browser-body {
+    position: relative;
+    width: 100%;
+    height: clamp(260px, 27vw, 430px);
+    overflow: hidden;
+    background: #14161A;
+  }
+
+  .mockup-project-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .project-editorial-card:hover .mockup-project-img {
+    transform: scale(1.03);
+  }
+
+  /* Flat Architectural HUD Overlay */
+  .mockup-hud-pill {
+    position: absolute;
+    padding: 10px 14px;
+    background: rgba(15, 16, 19, 0.88);
+    backdrop-filter: blur(10px);
+    border-radius: 0px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    font-size: 12px;
+    z-index: 10;
+  }
+  .hud-bottom-left { bottom: 14px; left: 14px; display: flex; gap: 10px; align-items: center; }
+  .hud-bottom-right { bottom: 14px; right: 14px; display: flex; flex-direction: column; gap: 4px; text-align: right; }
+  .hud-label, .hud-sublabel, .hud-score-desc { color: rgba(255, 255, 255, 0.7); }
+  .hud-value { font-weight: 700; color: #FFFFFF; }
+  .hud-delta { color: #4ADE80; font-weight: 600; }
+  .hud-sublabel { font-size: 10px; }
+  .hud-score-row { display: flex; align-items: baseline; gap: 6px; justify-content: flex-end; }
+  .hud-score-big { color: #F8F7EB; font-size: 22px; font-weight: 700; }
+  .hud-score-denom { color: rgba(255, 255, 255, 0.6); }
+  .hud-score-desc { font-size: 11px; }
+
+  .project-meta-pill-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .project-year-pill {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-accent-olive);
+  }
+
+  .project-title-editorial {
+    font-family: var(--font-primary);
+    font-size: clamp(26px, 2.3vw, 36px);
+    font-weight: 400;
+    line-height: 112%;
+    letter-spacing: -0.04em;
+    margin-bottom: 14px;
+    color: var(--text-main);
+  }
+
+  .project-summary-copy {
+    font-size: var(--text-body);
+    color: var(--text-body);
+    line-height: var(--leading-xxxlarge);
+    letter-spacing: var(--tracking-body);
+    margin-bottom: 24px;
+  }
+
+  .project-details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 24px;
+  }
+
+  .detail-cell {
+    padding: 14px 0;
+  }
+  .detail-cell:first-child {
+    padding-right: 16px;
+    border-right: 1px solid var(--border-light);
+  }
+  .detail-cell:last-child {
+    padding-left: 16px;
+  }
+
+  .detail-unit-title {
+    font-size: 12px;
+    color: var(--color-accent-olive);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .detail-unit-val {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-main);
+  }
+
+  .project-stack-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  /* Full-width Bone Card Action Bar (GenXell .caed-button spec) */
+  .btn-open-case-study {
+    width: 100%;
+    min-height: 52px;
+    padding: 0 20px;
+    border-radius: var(--radius-none);
+    background: var(--color-bg-surface);
+    border: 1px solid var(--border-card);
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-primary);
+    font-size: 16px;
+    font-weight: 500;
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+  }
+
+  .project-editorial-card:hover .btn-open-case-study,
+  .btn-open-case-study:hover {
+    background: var(--color-surface-dark);
+    border-color: var(--color-surface-dark);
+    color: var(--color-white);
+  }
+  [data-theme="dark"] .project-editorial-card:hover .btn-open-case-study,
+  [data-theme="dark"] .btn-open-case-study:hover {
+    background: var(--color-bg-page);
+    border-color: var(--color-bg-page);
+    color: #0F1013;
+  }
+
+  @media (max-width: 991px) {
+    .project-editorial-card,
+    .project-editorial-card.reverse-grid {
+      grid-template-columns: 1fr;
+    }
+    .project-visual-col,
+    .project-editorial-card.reverse-grid .project-visual-col {
+      order: 1;
+      border-left: none;
+      border-right: none;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .project-info-col {
+      order: 2;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .mockup-browser-body { height: 240px; }
+    .mockup-url-bar { display: none; }
+    .project-details-grid { grid-template-columns: 1fr; }
+    .detail-cell:first-child { border-right: none; border-bottom: 1px solid var(--border-light); padding-right: 0; }
+    .detail-cell:last-child { padding-left: 0; }
+  }
 }

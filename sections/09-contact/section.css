@@ -1,30 +1,289 @@
-/* [SECTION: contact | 09 / CONTACT & INQUIRIES] Scoped Styles */
+/* [SECTION: contact | 09 / CONTACT & INQUIRIES] Void Black (#000000) Holographic Form Band */
 #contact {
-  .contact-split-stage { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: flex-start; margin-top: 56px; }
-  .contact-meta-channels, .contact-availability-card, .contact-links-stack, .contact-interactive-form, .input-field-wrap { display: flex; flex-direction: column; }
-  .contact-meta-channels { gap: 24px; }
-  .contact-channel-kicker { font-size: 0.8rem; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
-  .direct-email-big { font-size: clamp(1.65rem, 3vw, 2.5rem); letter-spacing: -0.03em; color: var(--gold); word-break: break-word; }
-  .direct-email-big:hover { color: var(--gold-soft); }
-  .contact-links-stack { margin-top: 16px; gap: 10px; }
-  .contact-detail-link, .contact-detail-text, .contact-detail-accent { font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; }
-  .contact-detail-text { color: var(--text-muted); }
-  .contact-detail-accent { color: var(--gold); }
-  .contact-availability-card { padding: 24px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border-light); gap: 12px; }
-  .availability-row { display: flex; align-items: center; gap: 8px; }
-  .availability-status-text { font-size: 0.82rem; color: var(--emerald); font-weight: 600; }
-  .availability-copy { font-size: 0.92rem; color: var(--text-muted); }
-  .contact-sla-note { font-size: 0.82rem; color: var(--text-dim); }
-  .contact-interactive-form { padding: 44px; box-shadow: var(--shadow-md); gap: 22px; }
+  padding: 0;
+  background: var(--color-surface-void);
+  color: #FFFFFF;
+  position: relative;
+  overflow: hidden;
+  border-top: 1px solid rgba(213, 209, 179, 0.25);
+
+  .contact-holographic-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 18% 72%, rgba(68, 29, 207, 0.34) 0%, transparent 48%),
+      radial-gradient(circle at 76% 24%, rgba(162, 156, 93, 0.16) 0%, transparent 46%),
+      radial-gradient(circle at 82% 85%, rgba(187, 191, 229, 0.14) 0%, transparent 44%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .contact-split-stage {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    align-items: stretch;
+  }
+
+  .contact-meta-channels {
+    padding: clamp(40px, 5.5vw, 84px) clamp(20px, 3.5vw, 52px);
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .contact-kicker {
+    color: var(--color-accent-olive);
+  }
+
+  .contact-void-heading {
+    font-family: var(--font-primary);
+    font-weight: 400;
+    font-size: clamp(34px, 4.4vw, 68px);
+    line-height: 106%;
+    letter-spacing: -0.055em;
+    color: #FFFFFF;
+  }
+
+  .contact-void-heading em {
+    font-family: var(--font-secondary);
+    font-style: italic;
+    font-weight: 400;
+    color: #FFFFFF;
+    letter-spacing: -0.025em;
+  }
+
+  .contact-direct-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .contact-channel-kicker {
+    font-size: 14px;
+    color: var(--color-accent-olive);
+    text-transform: uppercase;
+  }
+
+  .direct-email-big {
+    font-family: var(--font-primary);
+    font-size: clamp(22px, 2.3vw, 34px);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+    word-break: break-word;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+  }
+  .direct-email-big:hover {
+    color: #EFEED8;
+    text-decoration-color: #FFFFFF;
+  }
+
+  .contact-links-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .contact-detail-link,
+  .contact-detail-text,
+  .contact-detail-accent {
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .contact-detail-link:hover,
+  .contact-detail-accent:hover {
+    color: #FFFFFF;
+  }
+  .contact-detail-accent {
+    color: #BBBFE5;
+  }
+
+  .contact-availability-card {
+    padding: 22px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .availability-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .availability-status-text {
+    font-size: 12px;
+    color: #4ADE80;
+    text-transform: uppercase;
+  }
+
+  .availability-copy {
+    font-size: 15px;
+    line-height: 150%;
+    color: rgba(255, 255, 255, 0.74);
+  }
+
+  .contact-sla-note {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    text-transform: uppercase;
+  }
+
+  /* Right Form Column */
+  .contact-interactive-form {
+    padding: clamp(40px, 5.5vw, 84px) clamp(20px, 3.5vw, 56px);
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    background: transparent;
+  }
+
   .honeypot-field { display: none; }
-  .input-field-wrap { gap: 8px; }
-  .field-label { font-size: 0.88rem; font-weight: 600; color: var(--text-muted); }
-  .field-control { width: 100%; padding: 15px 18px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border-card); color: var(--text-main); font-family: var(--font-body); font-size: 0.95rem; transition: var(--t-fast); }
-  select.field-control option { background: var(--surface-1); color: var(--text-main); }
-  .field-control:focus { border-color: var(--gold); background: var(--surface-1); box-shadow: 0 0 0 3px var(--gold-glow); }
-  .field-control.textarea { min-height: 130px; resize: vertical; }
-  .form-response-alert { padding: 16px; border-radius: var(--radius-sm); font-size: 0.92rem; display: none; }
-  .form-response-alert.success { display: block; background: var(--emerald-glow); border: 1px solid var(--emerald); color: var(--emerald); }
-  .form-response-alert.error { display: block; background: rgba(239, 68, 68, 0.14); border: 1px solid var(--red); color: var(--red); }
-  @media (max-width: 991px) { .contact-split-stage { grid-template-columns: 1fr; gap: 40px; } .contact-interactive-form { padding: 28px; } }
+
+  .input-field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .field-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--color-accent-olive);
+    text-transform: uppercase;
+  }
+
+  .field-control {
+    width: 100%;
+    padding: 12px 0 14px;
+    border-radius: 0px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--color-white-40);
+    color: #FFFFFF;
+    font-family: var(--font-primary);
+    font-size: clamp(18px, 1.5vw, 22px);
+    font-weight: 400;
+    letter-spacing: -0.32px;
+    transition: border-color 0.3s ease;
+  }
+  .field-control::placeholder {
+    color: rgba(255, 255, 255, 0.42);
+  }
+  .field-control:focus {
+    outline: none;
+    border-bottom-color: #FFFFFF;
+  }
+
+  .scope-select {
+    font-size: 17px;
+    color: var(--color-white-70);
+    cursor: pointer;
+  }
+  .scope-select option {
+    background: #0F1013;
+    color: #FFFFFF;
+  }
+
+  .scope-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+    margin-bottom: 4px;
+  }
+
+  .scope-pill-chip {
+    padding: 8px 15px 7px;
+    border-radius: var(--radius-tag);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 12px;
+    text-transform: uppercase;
+    transition: all 0.25s ease;
+  }
+  .scope-pill-chip:hover {
+    border-color: #FFFFFF;
+    color: #FFFFFF;
+  }
+  .scope-pill-chip.is-selected {
+    background: #EFEED8;
+    border-color: #EFEED8;
+    color: #0F1013;
+  }
+
+  .field-control.textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+
+  /* Signature #EFEED8 80px-Radius Submit Pill Bar */
+  .btn-submit-bone {
+    width: 100%;
+    padding: clamp(20px, 2.5vw, 32px) 28px;
+    margin-top: 8px;
+    border-radius: var(--radius-submit);
+    background: #EFEED8;
+    color: #0F1013;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-family: var(--font-primary);
+    font-size: clamp(18px, 1.5vw, 22px);
+    font-weight: 500;
+    letter-spacing: -0.36px;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+  }
+  .btn-submit-bone:hover {
+    background: #FFFFFF;
+    color: #0F1013;
+  }
+  .btn-submit-bone:disabled {
+    opacity: 0.7;
+    cursor: wait;
+  }
+
+  .form-response-alert {
+    padding: 16px;
+    border-radius: 0px;
+    font-size: 15px;
+    display: none;
+  }
+  .form-response-alert.success {
+    display: block;
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid #4ADE80;
+    color: #BBF7D0;
+  }
+  .form-response-alert.error {
+    display: block;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid #F87171;
+    color: #FECACA;
+  }
+
+  @media (max-width: 991px) {
+    .contact-split-stage { grid-template-columns: 1fr; }
+    .contact-meta-channels {
+      border-right: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .btn-submit-bone { padding: 20px 20px; }
+  }
 }

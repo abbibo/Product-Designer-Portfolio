@@ -47,7 +47,7 @@ function createPortfolioContext() {
 return { createPortfolioContext };
 })();
   const ThemeModule = (() => {
-/* [LAYER 01] Theme Engine (Dark / Light / System Default + Cross-Tab & OS Sync) */
+/* [LAYER 01] Theme Engine (Archival Paper Light Default / Dark / System + Cross-Tab & OS Sync) */
 function initThemeEngine(ctx) {
   const STORAGE_KEY = 'stacure-theme';
   const buttons = document.querySelectorAll('.theme-option-btn');
@@ -59,7 +59,7 @@ function initThemeEngine(ctx) {
 
   function getEffectiveTheme(pref) {
     if (pref === 'system') return getSystemTheme();
-    return pref === 'light' ? 'light' : 'dark';
+    return pref === 'dark' ? 'dark' : 'light';
   }
 
   function updateActiveButtons(pref) {
@@ -77,7 +77,7 @@ function initThemeEngine(ctx) {
 
     document.documentElement.setAttribute('data-theme', effective);
     document.documentElement.setAttribute('data-theme-preference', pref);
-    try { localStorage.setItem(STORAGE_KEY, pref); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, pref); } catch (_) { }
 
     updateActiveButtons(pref);
     ctx?.events?.emit('theme:change', { preference: pref, theme: effective });
@@ -87,8 +87,9 @@ function initThemeEngine(ctx) {
     }
   }
 
-  let savedPref = 'system';
-  try { savedPref = localStorage.getItem(STORAGE_KEY) || 'system'; } catch (_) {}
+  // Default to GenXell Archival Cream Paper ('light') unless user explicitly saved another preference
+  let savedPref = 'light';
+  try { savedPref = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) { }
   applyTheme(savedPref, false);
 
   buttons.forEach((btn, idx) => {
@@ -117,14 +118,14 @@ function initThemeEngine(ctx) {
 
   if (mediaQuery) {
     mediaQuery.addEventListener('change', () => {
-      let pref = 'system';
-      try { pref = localStorage.getItem(STORAGE_KEY) || 'system'; } catch (_) {}
+      let pref = 'light';
+      try { pref = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) { }
       if (pref === 'system') applyTheme('system', true);
     });
   }
 
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) applyTheme(e.newValue || 'system', true);
+    if (e.key === STORAGE_KEY) applyTheme(e.newValue || 'light', true);
   });
 
   return { applyTheme, getEffectiveTheme };
@@ -3020,32 +3021,15 @@ function mount(sectionEl, ctx) {
 return { meta, mount };
 })();
 
-  // [02 / DESIGN PHILOSOPHY] Design Philosophy & Principles
-  const Section_philosophy = (() => {
-/* [SECTION: philosophy | 02 / DESIGN PHILOSOPHY] Self-Contained Controller */
-const meta = {
-  id: 'philosophy',
-  anchor: 'philosophy',
-  layerId: 'layer-03-content',
-  title: 'Design Philosophy & Principles',
-  label: '02 / DESIGN PHILOSOPHY'
-};
-function mount(sectionEl, ctx) {
-  if (!sectionEl) return;
-  ctx.registerSection(meta, sectionEl);
-}
-return { meta, mount };
-})();
-
-  // [03 / SIGNATURE CASE STUDIES] Featured Case Studies
+  // [02 / SIGNATURE CASE STUDIES] Featured Case Studies
   const Section_projects = (() => {
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
+/* [SECTION: projects | 02 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
 const meta = {
   id: 'projects',
   anchor: 'work',
   layerId: 'layer-03-content',
   title: 'Featured Case Studies',
-  label: '03 / SIGNATURE CASE STUDIES'
+  label: '02 / SIGNATURE CASE STUDIES'
 };
 function mount(sectionEl, ctx) {
   if (!sectionEl) return;
@@ -3146,11 +3130,11 @@ function mount(sectionEl, ctx) {
             <h3 class="project-title-editorial display-font">${esc(cs.title)}</h3>
             <p class="project-summary-copy">${esc(card.summary || cs.subtitle)}</p>
             <div class="project-details-grid">
-              <div>
+              <div class="detail-cell">
                 <div class="detail-unit-title mono">My Role</div>
                 <div class="detail-unit-val">${esc(card.roleLabel || cs.role)}</div>
               </div>
-              <div>
+              <div class="detail-cell">
                 <div class="detail-unit-title mono">${esc(card.impactLabel || 'Impact')}</div>
                 <div class="detail-unit-val">${esc(card.impactValue || 'Case Study')}</div>
               </div>
@@ -3158,8 +3142,8 @@ function mount(sectionEl, ctx) {
             <div class="project-stack-tags">${stackHtml}</div>
             <button type="button" class="btn-open-case-study" data-case-trigger="${esc(cs.id)}" aria-label="Open ${esc(cs.title)} Case Study">
               <span>View Case Study</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              <svg class="btn-dot-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="15" cy="8" r="1.4"/><circle cx="17" cy="10" r="1.4"/><circle cx="17" cy="14" r="1.4"/><circle cx="15" cy="16" r="1.4"/>
               </svg>
             </button>
           </div>
@@ -3267,15 +3251,32 @@ function mount(sectionEl, ctx) {
 return { meta, mount };
 })();
 
-  // [04 / ABOUT THE DESIGNER] About Abey Paul
+  // [03 / ABOUT THE DESIGNER] About Abey Paul
   const Section_about = (() => {
-/* [SECTION: about | 04 / ABOUT THE DESIGNER] Self-Contained Controller */
+/* [SECTION: about | 03 / ABOUT THE DESIGNER] Self-Contained Controller */
 const meta = {
   id: 'about',
   anchor: 'about',
   layerId: 'layer-03-content',
   title: 'About Abey Paul',
-  label: '04 / ABOUT THE DESIGNER'
+  label: '03 / ABOUT THE DESIGNER'
+};
+function mount(sectionEl, ctx) {
+  if (!sectionEl) return;
+  ctx.registerSection(meta, sectionEl);
+}
+return { meta, mount };
+})();
+
+  // [04 / DESIGN PHILOSOPHY] Design Philosophy & Principles
+  const Section_philosophy = (() => {
+/* [SECTION: philosophy | 04 / DESIGN PHILOSOPHY] Self-Contained Controller */
+const meta = {
+  id: 'philosophy',
+  anchor: 'philosophy',
+  layerId: 'layer-03-content',
+  title: 'Design Philosophy & Principles',
+  label: '04 / DESIGN PHILOSOPHY'
 };
 function mount(sectionEl, ctx) {
   if (!sectionEl) return;
@@ -3589,6 +3590,30 @@ function mount(sectionEl, ctx) {
     return;
   }
 
+  const scopeSelect = form.querySelector('#project-type-select');
+  const scopeChips = Array.from(form.querySelectorAll('.scope-pill-chip'));
+
+  function syncChipsFromSelect() {
+    if (!scopeSelect || scopeChips.length === 0) return;
+    const val = scopeSelect.value;
+    scopeChips.forEach((chip) => {
+      chip.classList.toggle('is-selected', chip.getAttribute('data-scope-val') === val);
+    });
+  }
+
+  scopeChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const val = chip.getAttribute('data-scope-val');
+      if (scopeSelect && val) {
+        scopeSelect.value = val;
+        syncChipsFromSelect();
+        ctx.audio?.click();
+      }
+    });
+  });
+
+  scopeSelect?.addEventListener('change', syncChipsFromSelect);
+
   function showStatus(type, htmlMsg) {
     alertBox.className = `form-response-alert ${type}`;
     alertBox.innerHTML = htmlMsg;
@@ -3631,6 +3656,7 @@ function mount(sectionEl, ctx) {
       submitBtn.disabled = false;
       submitBtn.innerHTML = origText;
       form.reset();
+      syncChipsFromSelect();
 
       showStatus('success', '<strong>Message Received!</strong> Thank you for reaching out. Abey Paul will review your brief and reply within 24 hours.');
 
@@ -4372,7 +4398,7 @@ return { meta, mount };
      ========================================================================= */
   document.addEventListener('DOMContentLoaded', () => {
     const ctx = RegistryModule.createPortfolioContext();
-    ctx.manifest = {"layers":[{"id":"layer-01-foundations","title":"Global Design Foundations & Runtime","label":"LAYER 01 / FOUNDATIONS"},{"id":"layer-02-navigation","title":"Persistent Site Header & Navigation","label":"LAYER 02 / NAVIGATION"},{"id":"layer-03-content","title":"Editorial Story & Portfolio Sections","label":"LAYER 03 / PAGE SECTIONS"},{"id":"layer-04-overlays","title":"Interactive Overlays & Dialogs","label":"LAYER 04 / OVERLAYS"},{"id":"layer-05-footer","title":"Site Footer & Colophon","label":"LAYER 05 / FOOTER"}],"sections":[{"id":"header","anchor":"navbar","layerId":"layer-02-navigation","title":"Site Header & Global Controls","label":"HEADER / NAVIGATION"},{"id":"hero","anchor":"hero","layerId":"layer-03-content","title":"Hero & Positioning","label":"01 / HERO & AVAILABILITY"},{"id":"philosophy","anchor":"philosophy","layerId":"layer-03-content","title":"Design Philosophy & Principles","label":"02 / DESIGN PHILOSOPHY"},{"id":"projects","anchor":"work","layerId":"layer-03-content","title":"Featured Case Studies","label":"03 / SIGNATURE CASE STUDIES"},{"id":"about","anchor":"about","layerId":"layer-03-content","title":"About Abey Paul","label":"04 / ABOUT THE DESIGNER"},{"id":"process","anchor":"process","layerId":"layer-03-content","title":"Design Process & Methodology","label":"05 / DESIGN PROCESS"},{"id":"skills","anchor":"skills","layerId":"layer-03-content","title":"Technical Skills & Toolchains","label":"06 / SKILLS & TOOLCHAINS"},{"id":"experience","anchor":"experience","layerId":"layer-03-content","title":"Professional Experience Timeline","label":"07 / PROFESSIONAL EXPERIENCE"},{"id":"education","anchor":"education","layerId":"layer-03-content","title":"Education & Certifications","label":"08 / EDUCATION & CERTIFICATIONS"},{"id":"contact","anchor":"contact","layerId":"layer-03-content","title":"Contact & Project Inquiry","label":"09 / CONTACT & INQUIRIES"},{"id":"case-study-modal","anchor":"case-study-modal","layerId":"layer-04-overlays","title":"Interactive Case Study Reader","label":"OVERLAY / CASE STUDY MODAL"},{"id":"footer","anchor":"site-footer","layerId":"layer-05-footer","title":"Site Footer & Colophon","label":"FOOTER / SITE INDEX"}]};
+    ctx.manifest = {"layers":[{"id":"layer-01-foundations","title":"Global Design Foundations & Runtime","label":"LAYER 01 / FOUNDATIONS"},{"id":"layer-02-navigation","title":"Persistent Site Header & Navigation","label":"LAYER 02 / NAVIGATION"},{"id":"layer-03-content","title":"Editorial Story & Portfolio Sections","label":"LAYER 03 / PAGE SECTIONS"},{"id":"layer-04-overlays","title":"Interactive Overlays & Dialogs","label":"LAYER 04 / OVERLAYS"},{"id":"layer-05-footer","title":"Site Footer & Colophon","label":"LAYER 05 / FOOTER"}],"sections":[{"id":"header","anchor":"navbar","layerId":"layer-02-navigation","title":"Site Header & Global Controls","label":"HEADER / NAVIGATION"},{"id":"hero","anchor":"hero","layerId":"layer-03-content","title":"Hero & Positioning","label":"01 / HERO & AVAILABILITY"},{"id":"projects","anchor":"work","layerId":"layer-03-content","title":"Featured Case Studies","label":"02 / SIGNATURE CASE STUDIES"},{"id":"about","anchor":"about","layerId":"layer-03-content","title":"About Abey Paul","label":"03 / ABOUT THE DESIGNER"},{"id":"philosophy","anchor":"philosophy","layerId":"layer-03-content","title":"Design Philosophy & Principles","label":"04 / DESIGN PHILOSOPHY"},{"id":"process","anchor":"process","layerId":"layer-03-content","title":"Design Process & Methodology","label":"05 / DESIGN PROCESS"},{"id":"skills","anchor":"skills","layerId":"layer-03-content","title":"Technical Skills & Toolchains","label":"06 / SKILLS & TOOLCHAINS"},{"id":"experience","anchor":"experience","layerId":"layer-03-content","title":"Professional Experience Timeline","label":"07 / PROFESSIONAL EXPERIENCE"},{"id":"education","anchor":"education","layerId":"layer-03-content","title":"Education & Certifications","label":"08 / EDUCATION & CERTIFICATIONS"},{"id":"contact","anchor":"contact","layerId":"layer-03-content","title":"Contact & Project Inquiry","label":"09 / CONTACT & INQUIRIES"},{"id":"case-study-modal","anchor":"case-study-modal","layerId":"layer-04-overlays","title":"Interactive Case Study Reader","label":"OVERLAY / CASE STUDY MODAL"},{"id":"footer","anchor":"site-footer","layerId":"layer-05-footer","title":"Site Footer & Colophon","label":"FOOTER / SITE INDEX"}]};
     ctx.audio = AudioModule.initSoundSystem();
     ctx.theme = ThemeModule.initThemeEngine(ctx);
     ctx.cursor = CursorModule.initCustomCursor(ctx.audio);
@@ -4383,9 +4409,9 @@ return { meta, mount };
     // Mount all enabled section controllers independently
     Section_header.mount(document.getElementById('navbar'), ctx);
     Section_hero.mount(document.getElementById('hero'), ctx);
-    Section_philosophy.mount(document.getElementById('philosophy'), ctx);
     Section_projects.mount(document.getElementById('work'), ctx);
     Section_about.mount(document.getElementById('about'), ctx);
+    Section_philosophy.mount(document.getElementById('philosophy'), ctx);
     Section_process.mount(document.getElementById('process'), ctx);
     Section_skills.mount(document.getElementById('skills'), ctx);
     Section_experience.mount(document.getElementById('experience'), ctx);

@@ -1,10 +1,10 @@
-/* [SECTION: philosophy | 02 / DESIGN PHILOSOPHY] Self-Contained Controller */
+/* [SECTION: philosophy | 04 / DESIGN PHILOSOPHY] Self-Contained Controller */
 export const meta = {
   id: 'philosophy',
   anchor: 'philosophy',
   layerId: 'layer-03-content',
   title: 'Design Philosophy & Principles',
-  label: '02 / DESIGN PHILOSOPHY'
+  label: '04 / DESIGN PHILOSOPHY'
 };
 
 export function mount(sectionEl, ctx) {

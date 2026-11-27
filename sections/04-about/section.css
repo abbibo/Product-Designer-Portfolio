@@ -1,19 +1,277 @@
-/* [SECTION: about | 04 / ABOUT THE DESIGNER] Scoped Styles */
+/* [SECTION: about | 04 / ABOUT THE DESIGNER] Atmospheric Glass Quote + 2-Col Editorial Grid */
 #about {
-  .about-split-layout { display: grid; grid-template-columns: 1fr 1.35fr; gap: 72px; align-items: flex-start; }
-  .about-portrait-frame { position: sticky; top: 120px; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-card); box-shadow: var(--shadow-lg); }
-  .about-portrait-img { width: 100%; aspect-ratio: 4/5; object-fit: cover; filter: contrast(1.05); }
-  .about-details-content { display: flex; flex-direction: column; gap: 28px; }
-  .about-lead-quote { font-size: clamp(1.8rem, 3.2vw, 2.6rem); font-weight: 700; line-height: 1.28; letter-spacing: -0.03em; }
-  .about-lead-quote em { font-family: var(--font-serif); font-style: italic; font-weight: 400; color: var(--gold); }
-  .about-narrative-prose { font-size: 1.05rem; color: var(--text-muted); line-height: 1.75; }
-  .philosophy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
-  .philosophy-card { padding: 24px; border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border-light); box-shadow: var(--shadow-sm); }
-  .philosophy-card h4 { font-size: 1.05rem; margin-bottom: 8px; }
-  .philosophy-card p { font-size: 0.9rem; color: var(--text-muted); }
+  padding: 0;
+  background: var(--canvas);
+
+  .about-alpine-banner {
+    position: relative;
+    padding: clamp(56px, 8vw, 120px) clamp(20px, 4vw, 60px);
+    overflow: hidden;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: center;
+  }
+
+  .about-alpine-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 42%;
+    z-index: 0;
+  }
+
+  .about-alpine-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(35, 37, 42, 0.38);
+    z-index: 1;
+  }
+
+  .about-glass-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 960px;
+    padding: clamp(32px, 4.5vw, 64px);
+    background: rgba(35, 37, 42, 0.72);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+  }
+
+  .about-glass-card .reg-bracket--tl,
+  .about-glass-card .reg-bracket--tr,
+  .about-glass-card .reg-bracket--bl,
+  .about-glass-card .reg-bracket--br {
+    border-color: rgba(255, 255, 255, 0.75);
+  }
+
+  .about-glass-kicker {
+    font-size: 14px;
+    font-weight: 500;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 24px;
+  }
+
+  .about-lead-quote {
+    font-family: var(--font-primary);
+    font-size: clamp(24px, 3vw, 44px);
+    font-weight: 400;
+    line-height: 122%;
+    letter-spacing: -0.04em;
+    color: #FFFFFF;
+    margin-bottom: clamp(36px, 5vw, 72px);
+  }
+
+  .about-lead-quote em {
+    font-family: var(--font-secondary);
+    font-style: italic;
+    font-weight: 400;
+    color: #FFFFFF;
+    letter-spacing: -0.02em;
+  }
+
+  .about-signature-divider {
+    width: 100%;
+    height: 1px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.35);
+    margin-bottom: 24px;
+  }
+
+  .about-signature-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .about-sig-avatar {
+    width: 60px;
+    height: 54px;
+    object-fit: cover;
+    object-position: 50% 25%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .about-sig-name {
+    font-family: var(--font-primary);
+    font-size: 22px;
+    font-weight: 500;
+    color: #FFFFFF;
+    line-height: 1.2;
+  }
+
+  .about-sig-role {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.75);
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* Editorial "About Me" Title Band */
+  .about-head-band {
+    padding: clamp(56px, 6vw, 96px) 0 clamp(24px, 3vw, 40px);
+    border-bottom: 1px solid var(--border-light);
+    background: var(--canvas);
+  }
+
+  .about-head-band .section-headline-wrap {
+    margin-bottom: 0;
+  }
+
+  /* 2-Column Editorial Bio + Capability Matrix */
+  .about-split-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: 0.85fr 1.35fr;
+    align-items: stretch;
+  }
+
+  .about-split-cross {
+    top: 0;
+    left: 38.6364%;
+  }
+
+  .about-portrait-col {
+    padding: clamp(28px, 4vw, 56px);
+    border-right: 1px solid var(--border-light);
+  }
+
+  .about-portrait-frame {
+    position: sticky;
+    top: calc(var(--layout-navbar-height) + 28px);
+    border-radius: var(--radius-none);
+    overflow: hidden;
+    border: 1px solid var(--border-light);
+    background: var(--color-bg-surface);
+  }
+
+  .about-portrait-img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 50% 25%;
+  }
+
+  .about-portrait-meta {
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border-light);
+    font-size: 12px;
+    color: var(--text-main);
+    text-transform: uppercase;
+  }
+
+  .about-details-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .about-prose-wrap {
+    padding: clamp(28px, 4vw, 56px);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .about-narrative-prose {
+    font-size: clamp(16px, 1.25vw, 18px);
+    color: var(--text-body);
+    line-height: var(--leading-xxxlarge);
+    letter-spacing: var(--tracking-body);
+  }
+
+  .philosophy-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 1px solid var(--border-light);
+  }
+
+  .about-grid-cross {
+    top: 50%;
+    left: 50%;
+  }
+
+  .philosophy-card {
+    padding: clamp(24px, 3vw, 36px);
+    border-radius: var(--radius-none);
+    background: var(--color-bg-surface);
+    border-right: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .philosophy-card:nth-of-type(even) {
+    border-right: none;
+  }
+
+  .philosophy-card:nth-of-type(n + 3) {
+    border-bottom: none;
+  }
+
+  .cap-index {
+    font-size: 13px;
+    color: var(--color-accent-olive);
+  }
+
+  .philosophy-card h4 {
+    font-family: var(--font-primary);
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+  }
+
+  .philosophy-card p {
+    font-size: var(--text-body);
+    color: var(--text-body);
+    line-height: var(--leading-xxxlarge);
+  }
+
   @media (max-width: 991px) {
-    .about-split-layout { grid-template-columns: 1fr; gap: 40px; }
-    .about-portrait-frame { position: static; max-width: 480px; margin: 0 auto; }
-    .philosophy-grid { grid-template-columns: 1fr; }
+    .about-split-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .about-split-cross {
+      display: none;
+    }
+
+    .about-portrait-col {
+      border-right: none;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .about-portrait-frame {
+      position: static;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .philosophy-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .about-grid-cross {
+      display: none;
+    }
+
+    .philosophy-card {
+      border-right: none;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .philosophy-card:last-child {
+      border-bottom: none;
+    }
   }
 }
