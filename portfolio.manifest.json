@@ -57,11 +57,22 @@
       "path": "sections/01-hero"
     },
     {
+      "id": "philosophy",
+      "anchor": "philosophy",
+      "layerId": "layer-03-content",
+      "title": "Design Philosophy & Principles",
+      "label": "02 / DESIGN PHILOSOPHY",
+      "navLabel": "Philosophy",
+      "showInNav": false,
+      "enabled": true,
+      "path": "sections/02-philosophy"
+    },
+    {
       "id": "projects",
       "anchor": "work",
       "layerId": "layer-03-content",
       "title": "Featured Case Studies",
-      "label": "02 / SIGNATURE CASE STUDIES",
+      "label": "03 / SIGNATURE CASE STUDIES",
       "navLabel": "Work",
       "navCount": "05",
       "showInNav": true,
@@ -73,22 +84,22 @@
       "anchor": "about",
       "layerId": "layer-03-content",
       "title": "About Abey Paul",
-      "label": "03 / ABOUT THE DESIGNER",
+      "label": "04 / ABOUT THE DESIGNER",
       "navLabel": "About",
       "showInNav": true,
       "enabled": true,
       "path": "sections/04-about"
     },
     {
-      "id": "philosophy",
-      "anchor": "philosophy",
+      "id": "life-beyond",
+      "anchor": "life-beyond",
       "layerId": "layer-03-content",
-      "title": "Design Philosophy & Principles",
-      "label": "04 / DESIGN PHILOSOPHY",
-      "navLabel": "Philosophy",
+      "title": "Life Beyond Figma, Pixels, and Prototypes",
+      "label": "04B / BEYOND THE SCREENS",
+      "navLabel": "Life Beyond",
       "showInNav": false,
       "enabled": true,
-      "path": "sections/02-philosophy"
+      "path": "sections/04b-life-beyond"
     },
     {
       "id": "process",
@@ -142,8 +153,8 @@
       "title": "Contact & Project Inquiry",
       "label": "09 / CONTACT & INQUIRIES",
       "navLabel": "Contact",
-      "showInNav": true,
-      "enabled": true,
+      "showInNav": false,
+      "enabled": false,
       "path": "sections/09-contact"
     },
     {
@@ -163,6 +174,15 @@
       "label": "FOOTER / SITE INDEX",
       "enabled": true,
       "path": "sections/11-footer"
+    },
+    {
+      "id": "footer-critters",
+      "anchor": "footer-critters",
+      "layerId": "layer-05-footer",
+      "title": "Interactive Critters Stage",
+      "label": "FOOTER / INTERACTIVE STAGE",
+      "enabled": true,
+      "path": "sections/12-footer-critters"
     }
   ]
 }

@@ -18,6 +18,13 @@ function readText(relPath) {
 
 function writeText(relPath, content) {
   const fullPath = path.join(ROOT_DIR, relPath);
+  if (fs.existsSync(fullPath)) {
+    try {
+      if (fs.readFileSync(fullPath, 'utf8') === content) return;
+    } catch {
+      // Fall through and rewrite if reading fails
+    }
+  }
   fs.mkdirSync(path.dirname(fullPath), { recursive: true });
   fs.writeFileSync(fullPath, content, 'utf8');
 }
@@ -375,6 +382,13 @@ ${mountStatementsJs}
 
   writeText('js/stacure.js', finalJs);
   writeText('aa/js/stacure.js', finalJs);
+
+  const vendorThreePath = 'layers/01-foundations/vendor/three-critters-deps.mjs';
+  if (fs.existsSync(path.join(ROOT_DIR, vendorThreePath))) {
+    const vendorThree = readText(vendorThreePath);
+    writeText('js/three-critters-deps.mjs', vendorThree);
+    writeText('aa/js/three-critters-deps.mjs', vendorThree);
+  }
 
   if (!quiet) {
     console.log(`[Stacure Builder] Validated ${manifest.layers.length} layers and ${activeSections.length}/${manifest.sections.length} active sections.`);

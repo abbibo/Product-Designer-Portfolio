@@ -1,10 +1,10 @@
-/* [SECTION: projects | 02 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
 export const meta = {
   id: 'projects',
   anchor: 'work',
   layerId: 'layer-03-content',
   title: 'Featured Case Studies',
-  label: '02 / SIGNATURE CASE STUDIES'
+  label: '03 / SIGNATURE CASE STUDIES'
 };
 
 export function mount(sectionEl, ctx) {

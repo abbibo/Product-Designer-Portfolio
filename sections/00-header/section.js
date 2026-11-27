@@ -51,8 +51,8 @@ export function mount(headerEl, ctx) {
     });
   }
 
-  // Adaptive ScrollSpy automatically tracks whichever sections are mounted in <main>
-  const pageSections = document.querySelectorAll('main section[id]');
+  // Adaptive ScrollSpy automatically tracks whichever sections are mounted in <main> plus footer contact
+  const pageSections = document.querySelectorAll('main section[id], #footer-contact');
   if ('IntersectionObserver' in window && pageSections.length > 0) {
     const spy = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {

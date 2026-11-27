@@ -27,7 +27,10 @@ export function initGlobalMotion() {
   }
 
   // 3. Magnetic Buttons
-  if (!window.matchMedia('(hover: none) and (pointer: coarse)').matches) {
+  if (
+    !window.matchMedia('(hover: none) and (pointer: coarse)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
     document.querySelectorAll('.magnetic-btn').forEach((btn) => {
       btn.addEventListener('mousemove', (e) => {
         const rect = btn.getBoundingClientRect();
@@ -36,7 +39,7 @@ export function initGlobalMotion() {
         btn.style.transform = `translate(${x * 0.22}px, ${y * 0.22}px)`;
       });
       btn.addEventListener('mouseleave', () => {
-        btn.style.transform = 'translate(0px, 0px)';
+        btn.style.transform = '';
       });
     });
   }

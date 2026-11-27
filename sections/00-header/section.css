@@ -82,6 +82,7 @@
     letter-spacing: -0.32px;
     color: var(--text-main);
     text-transform: capitalize;
+    white-space: nowrap;
     padding: 6px 0;
     text-decoration: none;
     text-underline-offset: 6px;

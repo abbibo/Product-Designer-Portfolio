@@ -21,16 +21,22 @@ function stacureModularPlugin() {
         path.join(rootDir, 'sections')
       ];
       server.watcher.add(watchTargets);
+      let rebuildTimer = null;
       server.watcher.on('change', (changedPath) => {
-        if (
-          changedPath.includes(`${path.sep}layers${path.sep}`) ||
-          changedPath.includes(`${path.sep}sections${path.sep}`) ||
-          changedPath.includes(`${path.sep}data${path.sep}`) ||
-          changedPath.endsWith('portfolio.manifest.json')
-        ) {
+        const rel = path.relative(rootDir, path.resolve(changedPath));
+        const isSourceFile =
+          rel.startsWith(`layers${path.sep}`) ||
+          rel.startsWith(`sections${path.sep}`) ||
+          rel.startsWith(`data${path.sep}`) ||
+          rel === 'portfolio.manifest.json';
+
+        if (!isSourceFile) return;
+
+        clearTimeout(rebuildTimer);
+        rebuildTimer = setTimeout(() => {
           buildPortfolio({ quiet: false });
           server.ws.send({ type: 'full-reload' });
-        }
+        }, 120);
       });
 
       // Local Dev No-Code Save Endpoint: writes data/case-studies.json directly on disk

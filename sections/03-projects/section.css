@@ -38,8 +38,8 @@
     transition: var(--t-fast);
   }
   [data-theme="dark"] .btn-studio-trigger {
-    background: var(--color-bg-page);
-    border-color: var(--color-bg-page);
+    background: var(--text-main);
+    border-color: var(--text-main);
     color: #0F1013;
   }
   .btn-studio-trigger:hover {
@@ -186,9 +186,9 @@
     border-color: var(--color-surface-dark);
   }
   [data-theme="dark"] .mockup-switch-btn.active {
-    background: var(--color-bg-page);
+    background: var(--text-main);
     color: #0F1013;
-    border-color: var(--color-bg-page);
+    border-color: var(--text-main);
   }
 
   .mockup-browser-body {
@@ -331,8 +331,8 @@
   }
   [data-theme="dark"] .project-editorial-card:hover .btn-open-case-study,
   [data-theme="dark"] .btn-open-case-study:hover {
-    background: var(--color-bg-page);
-    border-color: var(--color-bg-page);
+    background: var(--text-main);
+    border-color: var(--text-main);
     color: #0F1013;
   }
 

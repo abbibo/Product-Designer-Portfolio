@@ -170,14 +170,14 @@
   .about-details-content {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
   }
 
   .about-prose-wrap {
-    padding: clamp(28px, 4vw, 56px);
+    padding: clamp(24px, 3.2vw, 44px) clamp(28px, 4vw, 56px) clamp(20px, 2.4vw, 32px);
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 18px;
   }
 
   .about-narrative-prose {
@@ -189,8 +189,10 @@
 
   .philosophy-grid {
     position: relative;
+    flex: 1;
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
     border-top: 1px solid var(--border-light);
   }
 
@@ -207,6 +209,7 @@
     border-bottom: 1px solid var(--border-light);
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 10px;
   }
 
@@ -259,6 +262,7 @@
 
     .philosophy-grid {
       grid-template-columns: 1fr;
+      grid-auto-rows: auto;
     }
 
     .about-grid-cross {

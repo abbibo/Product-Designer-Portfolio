@@ -22,9 +22,10 @@ Every part of this portfolio is organized into **5 clearly labeled Architectural
 | :--- | :--- | :--- | :--- | :--- |
 | `00` | `sections/00-header` | `header` / `#navbar` | Site Header & Global Controls | `HEADER / NAVIGATION` |
 | `01` | `sections/01-hero` | `hero` / `#hero` | Hero & Positioning | `01 / HERO & AVAILABILITY` |
-| `02` | `sections/03-projects` | `projects` / `#work` | Featured Case Studies | `02 / SIGNATURE CASE STUDIES` |
-| `03` | `sections/04-about` | `about` / `#about` | About Abey Paul | `03 / ABOUT THE DESIGNER` |
-| `04` | `sections/02-philosophy` | `philosophy` / `#philosophy` | Design Philosophy & Principles | `04 / DESIGN PHILOSOPHY` |
+| `02` | `sections/02-philosophy` | `philosophy` / `#philosophy` | Design Philosophy & Principles | `02 / DESIGN PHILOSOPHY` |
+| `03` | `sections/03-projects` | `projects` / `#work` | Featured Case Studies | `03 / SIGNATURE CASE STUDIES` |
+| `04` | `sections/04-about` | `about` / `#about` | About Abey Paul | `04 / ABOUT THE DESIGNER` |
+| `04B` | `sections/04b-life-beyond` | `life-beyond` / `#life-beyond` | Life Beyond Figma, Pixels, and Prototypes | `04B / BEYOND THE SCREENS` |
 | `05` | `sections/05-process` | `process` / `#process` | Design Process & Methodology | `05 / DESIGN PROCESS` |
 | `06` | `sections/06-skills` | `skills` / `#skills` | Technical Skills & Toolchains | `06 / SKILLS & TOOLCHAINS` |
 | `07` | `sections/07-experience` | `experience` / `#experience` | Professional Experience Timeline | `07 / PROFESSIONAL EXPERIENCE` |

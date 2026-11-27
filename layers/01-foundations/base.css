@@ -217,8 +217,8 @@ main[data-layer-id="layer-03-content"] > section.portfolio-section:first-of-type
 
 [data-theme="dark"] .btn-primary-pill,
 [data-theme="dark"] .btn-solid-gold {
-  background: var(--color-bg-page);
-  color: var(--color-surface-void);
+  background: var(--text-main);
+  color: #0F1013;
 }
 
 .btn-primary-pill:hover,
@@ -264,6 +264,7 @@ main[data-layer-id="layer-03-content"] > section.portfolio-section:first-of-type
   gap: 10px;
   height: 1.15em;
   line-height: 1.15em;
+  flex-shrink: 0;
   transition: transform 0.42s var(--ease-cinematic);
   will-change: transform;
 }
@@ -412,9 +413,9 @@ main[data-layer-id="layer-03-content"] > section.portfolio-section:first-of-type
 }
 [data-theme="dark"] .theme-option-btn.active,
 [data-theme="dark"] .theme-option-btn[aria-checked="true"] {
-  background: var(--color-bg-page);
+  background: var(--text-main);
   color: #0F1013;
-  border-color: var(--color-bg-page);
+  border-color: var(--text-main);
 }
 .theme-opt-icon { width: 13px; height: 13px; flex-shrink: 0; }
 

@@ -143,6 +143,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-bottom: 1px solid var(--border-light);
+    scroll-margin-top: calc(var(--layout-navbar-height) + 16px);
   }
 
   .footer-matrix-col {
