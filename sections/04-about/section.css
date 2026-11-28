@@ -1,5 +1,8 @@
 /* [SECTION: about | 04 / ABOUT THE DESIGNER] Atmospheric Glass Quote + 2-Col Editorial Grid */
 #about {
+  --about-pad-y: clamp(32px, 3.6vw, 52px);
+  --about-pad-x: clamp(24px, 3.4vw, 52px);
+  --about-content-x: clamp(24px, 3vw, 44px);
   padding: 0;
   background: var(--canvas);
   scroll-margin-top: var(--layout-navbar-height);
@@ -122,11 +125,11 @@
     margin-bottom: 0;
   }
 
-  /* 2-Column Editorial Bio + Capability Matrix */
+  /* 2-Column Editorial Bio & Capability Matrix */
   .about-split-layout {
     position: relative;
     display: grid;
-    grid-template-columns: 0.85fr 1.35fr;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
     align-items: stretch;
   }
 
@@ -136,65 +139,89 @@
   }
 
   .about-portrait-col {
-    padding: clamp(28px, 4vw, 56px);
+    padding: var(--about-pad-y) var(--about-pad-x);
     border-right: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
   }
 
   .about-portrait-frame {
-    position: sticky;
-    top: calc(var(--layout-navbar-height) + 28px);
+    flex: 1;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
     border-radius: var(--radius-none);
     overflow: hidden;
     border: 1px solid var(--border-light);
     background: var(--color-bg-surface);
   }
 
-  .about-portrait-img {
+  .about-portrait-media {
+    position: relative;
     width: 100%;
     aspect-ratio: 4 / 5;
+    flex: 1 0 auto;
+    overflow: hidden;
+    background: var(--color-bg-surface);
+  }
+
+  .about-portrait-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     object-position: 50% 25%;
   }
 
   .about-portrait-meta {
-    padding: 16px 18px;
+    padding: 15px 18px;
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px 14px;
     flex-wrap: wrap;
     border-top: 1px solid var(--border-light);
-    font-size: 12px;
+    background: var(--color-bg-surface);
+    font-size: clamp(10.5px, 0.8vw, 12px);
+    line-height: 1.3;
     color: var(--text-main);
     text-transform: uppercase;
+    flex-shrink: 0;
   }
 
   .about-details-content {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
+    padding-bottom: var(--about-pad-y);
+    min-width: 0;
   }
 
   .about-prose-wrap {
-    padding: clamp(24px, 3.2vw, 44px) clamp(28px, 4vw, 56px) clamp(20px, 2.4vw, 32px);
+    padding: calc(var(--about-pad-y) - 4px) var(--about-content-x) clamp(32px, 3.8vw, 56px);
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: clamp(16px, 1.4vw, 22px);
   }
 
   .about-narrative-prose {
-    font-size: clamp(16px, 1.25vw, 18px);
+    font-size: clamp(15.5px, 1.18vw, 18px);
     color: var(--text-body);
-    line-height: var(--leading-xxxlarge);
+    line-height: 1.54;
     letter-spacing: var(--tracking-body);
+    max-width: 90ch;
   }
 
   .philosophy-grid {
     position: relative;
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
     border-top: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    background: var(--color-bg-surface);
   }
 
   .about-grid-cross {
@@ -203,7 +230,7 @@
   }
 
   .philosophy-card {
-    padding: clamp(24px, 3vw, 36px);
+    padding: clamp(24px, 2.6vw, 38px) var(--about-content-x);
     border-radius: var(--radius-none);
     background: var(--color-bg-surface);
     border-right: 1px solid var(--border-light);
@@ -211,7 +238,12 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
+    transition: background-color 0.3s ease;
+  }
+
+  .philosophy-card:hover {
+    background: var(--surface-2);
   }
 
   .philosophy-card:nth-of-type(even) {
@@ -223,22 +255,28 @@
   }
 
   .cap-index {
-    font-size: 13px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
     color: var(--color-accent-olive);
+    margin-bottom: 2px;
   }
 
   .philosophy-card h4 {
     font-family: var(--font-primary);
-    font-size: 22px;
+    font-size: clamp(19px, 1.4vw, 22px);
     font-weight: 400;
+    line-height: 1.22;
     letter-spacing: -0.03em;
     color: var(--text-main);
   }
 
   .philosophy-card p {
-    font-size: var(--text-body);
-    color: var(--text-body);
-    line-height: var(--leading-xxxlarge);
+    font-size: clamp(14.5px, 1.05vw, 15.5px);
+    color: var(--text-muted);
+    line-height: 1.5;
+    letter-spacing: var(--tracking-body);
+    max-width: 44ch;
   }
 
   @media (max-width: 991px) {
@@ -253,12 +291,84 @@
     .about-portrait-col {
       border-right: none;
       border-bottom: 1px solid var(--border-light);
+      padding: clamp(28px, 4.5vw, 44px) var(--pad-x);
     }
 
     .about-portrait-frame {
-      position: static;
+      flex: none;
+      width: 100%;
       max-width: 440px;
       margin: 0 auto;
+    }
+
+    .about-portrait-media {
+      flex: none;
+    }
+
+    .about-details-content {
+      padding-bottom: clamp(28px, 4.5vw, 44px);
+    }
+
+    .about-prose-wrap {
+      padding: clamp(28px, 4.5vw, 40px) var(--pad-x) clamp(24px, 3.8vw, 36px);
+    }
+
+    .philosophy-card {
+      padding: clamp(22px, 3.2vw, 32px) clamp(20px, 3vw, 32px);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .about-alpine-banner {
+      padding: 40px 16px;
+    }
+
+    .about-glass-card {
+      padding: 24px 18px;
+    }
+
+    .about-lead-quote {
+      margin-bottom: 28px;
+    }
+
+    .about-sig-avatar {
+      width: 52px;
+      height: 48px;
+    }
+
+    .about-sig-name {
+      font-size: 19px;
+    }
+
+    .about-head-band {
+      padding: 40px 0 22px;
+    }
+
+    .about-portrait-col {
+      padding: 24px 16px;
+    }
+
+    .about-portrait-frame {
+      max-width: 100%;
+    }
+
+    .about-portrait-meta {
+      padding: 13px 16px;
+      font-size: 11px;
+    }
+
+    .about-details-content {
+      padding-bottom: 24px;
+    }
+
+    .about-prose-wrap {
+      padding: 24px 16px 24px;
+      gap: 14px;
+    }
+
+    .about-narrative-prose {
+      font-size: 15.5px;
+      line-height: 1.54;
     }
 
     .philosophy-grid {
@@ -270,12 +380,15 @@
       display: none;
     }
 
-    .philosophy-card {
+    .philosophy-card,
+    .philosophy-card:nth-of-type(n + 3) {
+      padding: 22px 16px;
       border-right: none;
       border-bottom: 1px solid var(--border-light);
+      justify-content: flex-start;
     }
 
-    .philosophy-card:last-child {
+    .philosophy-card:last-of-type {
       border-bottom: none;
     }
   }

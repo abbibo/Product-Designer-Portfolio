@@ -1,11 +1,11 @@
-/* [SECTION: philosophy | 02 / DESIGN PHILOSOPHY] 5-Column Staggered Grid + 4-Col Proof Strip */
+/* [SECTION: philosophy | 02 / DESIGN PHILOSOPHY] 3-Col Reference Manifesto + 4-Col Pillars + 4-Col Metrics */
 #philosophy {
-  padding: var(--section-gap-medium) 0 0;
+  padding: var(--section-gap-medium) 0 clamp(20px, 2.2vw, 32px);
   background: var(--canvas);
 
   .philosophy-head-wrap {
     text-align: center;
-    margin-bottom: clamp(40px, 5vw, 72px);
+    margin-bottom: clamp(40px, 5vw, 68px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -20,87 +20,121 @@
     white-space: nowrap;
   }
 
-  /* 5-Column Architectural Hairline Lanes */
-  .purposeful-lanes-grid {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Editorial Philosophy Statement Band */
+  .philosophy-manifesto-band {
     border-top: 1px solid var(--border-light);
     background: var(--canvas);
+    padding: clamp(56px, 7.5vw, 112px) 0;
+  }
+
+  .philosophy-manifesto-grid {
+    max-width: 1360px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(190px, 0.28fr) minmax(0, 0.72fr);
+    gap: clamp(24px, 4.5vw, 80px);
+    align-items: start;
+  }
+
+  .manifesto-aside {
+    padding-top: 8px;
+  }
+
+  .manifesto-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--text-label);
+    font-weight: 500;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .manifesto-kicker svg {
+    color: var(--color-accent-olive);
+    flex-shrink: 0;
+  }
+
+  .manifesto-body {
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(20px, 2.2vw, 28px);
+  }
+
+  .manifesto-lead-thesis {
+    font-family: var(--font-primary);
+    font-size: clamp(24px, 2.35vw, 36px);
+    font-weight: 400;
+    line-height: 1.26;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+  }
+
+  .manifesto-lead-thesis em {
+    font-family: var(--font-secondary);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: inherit;
+  }
+
+  .manifesto-prose {
+    font-family: var(--font-primary);
+    font-size: clamp(16px, 1.22vw, 19px);
+    font-weight: 400;
+    line-height: 1.68;
+    letter-spacing: var(--tracking-body);
+    color: var(--text-muted);
+    max-width: 62ch;
+  }
+
+  /* 4-Column Architectural Principles Ledger */
+  .philosophy-pillars-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--border-light);
   }
 
   .lane-cross {
     top: 0;
   }
 
-  .lane-cross-1 {
-    left: 20%;
-  }
+  .lane-cross-1 { left: 25%; }
+  .lane-cross-2 { left: 50%; }
+  .lane-cross-3 { left: 75%; }
 
-  .lane-cross-2 {
-    left: 40%;
-  }
-
-  .lane-cross-3 {
-    left: 60%;
-  }
-
-  .lane-cross-4 {
-    left: 80%;
-  }
-
-  .purposeful-lane {
-    padding: 28px 16px clamp(48px, 6vw, 88px);
+  .philosophy-pillar-card {
+    padding: clamp(28px, 3.2vw, 44px) clamp(20px, 2.2vw, 32px);
+    background: var(--color-bg-surface);
     border-right: 1px solid var(--border-light);
     display: flex;
     flex-direction: column;
+    gap: 14px;
+    transition: background-color 0.3s ease;
   }
 
-  .purposeful-lane:last-of-type {
+  .philosophy-pillar-card:last-of-type {
     border-right: none;
   }
 
-  .lane-offset-mid {
-    padding-top: 72px;
-  }
-
-  .lane-offset-deep {
-    padding-top: 124px;
-  }
-
-  .lane-center {
-    padding-top: 32px;
-  }
-
-  .pillar-bone-card {
-    background: var(--color-bg-surface);
-    border: 1px solid var(--border-light);
-    padding: 26px 22px 30px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    transition: border-color 0.3s ease;
-  }
-
-  .pillar-bone-card:hover {
-    border-color: var(--color-accent-olive);
-  }
-
-  .pillar-bone-card--center {
-    gap: 18px;
+  .philosophy-pillar-card:hover {
+    background: var(--surface-2);
   }
 
   .pillar-index {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--color-accent-olive);
-    margin-bottom: 18px;
+    margin-bottom: 10px;
     text-transform: uppercase;
   }
 
   .pillar-card-title {
     font-family: var(--font-primary);
-    font-size: clamp(20px, 1.65vw, 24px);
+    font-size: clamp(20px, 1.6vw, 24px);
     font-weight: 400;
     line-height: 118%;
     letter-spacing: var(--tracking-body-sm);
@@ -114,35 +148,14 @@
     color: var(--text-body);
   }
 
-  .pillar-center-media {
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    overflow: hidden;
-    border: 1px solid var(--border-light);
-    margin: 6px 0;
-  }
-
-  .pillar-center-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: var(--transition-media);
-  }
-
-  .pillar-bone-card--center:hover .pillar-center-media img {
-    transform: scale(1.03);
-  }
-
-  .pillar-center-cta {
-    width: 100%;
-    margin-top: 4px;
-  }
-
   /* 4-Column Authority Metrics Strip */
   .philosophy-stats-grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-top: 1px solid var(--border-light);
+    border-bottom: 1px solid var(--border-light);
+    background: var(--canvas);
   }
 
   .stat-lane {
@@ -173,30 +186,59 @@
   }
 
   @media (max-width: 1199px) {
-    .purposeful-lanes-grid {
+    .philosophy-pillars-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .lane-cross {
+    .philosophy-pillars-grid .lane-cross {
       display: none;
     }
 
-    .purposeful-lane,
-    .lane-offset-mid,
-    .lane-offset-deep,
-    .lane-center {
-      padding: 20px;
+    .philosophy-pillar-card {
       border-bottom: 1px solid var(--border-light);
     }
 
-    .purposeful-lane:nth-of-type(2),
-    .purposeful-lane:nth-of-type(3),
-    .purposeful-lane:nth-of-type(5) {
+    .philosophy-pillar-card:nth-of-type(even) {
       border-right: none;
     }
 
-    .lane-center {
-      grid-column: 1 / -1;
+    .philosophy-pillar-card:nth-of-type(n + 3) {
+      border-bottom: none;
+    }
+  }
+
+  @media (max-width: 991px) {
+    .philosophy-manifesto-grid {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .manifesto-aside {
+      padding-top: 0;
+    }
+
+    .manifesto-body {
+      max-width: 100%;
+    }
+
+    .philosophy-stats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .philosophy-stats-grid .lane-cross {
+      display: none;
+    }
+
+    .stat-lane {
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .stat-lane:nth-of-type(even) {
+      border-right: none;
+    }
+
+    .stat-lane:nth-of-type(n + 3) {
+      border-bottom: none;
     }
   }
 
@@ -206,17 +248,27 @@
       font-size: clamp(28px, 6.8vw, 38px);
     }
 
-    .purposeful-lanes-grid,
+    .manifesto-lead-thesis {
+      font-size: clamp(22px, 5.6vw, 28px);
+    }
+
+    .philosophy-pillars-grid,
     .philosophy-stats-grid {
       grid-template-columns: 1fr;
     }
 
-    .purposeful-lane,
+    .philosophy-pillar-card,
     .stat-lane {
       border-right: none;
       border-bottom: 1px solid var(--border-light);
     }
 
+    .philosophy-pillar-card:nth-of-type(n + 3),
+    .stat-lane:nth-of-type(n + 3) {
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .philosophy-pillar-card:last-of-type,
     .stat-lane:last-child {
       border-bottom: none;
     }

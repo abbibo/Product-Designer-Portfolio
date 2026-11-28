@@ -8,6 +8,7 @@
   --projects-card-radius: 12px;
 
   padding: 0;
+  border-top: none;
   background: var(--canvas);
   scroll-margin-top: var(--layout-navbar-height);
   overflow-x: clip;

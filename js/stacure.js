@@ -2029,7 +2029,12 @@ return { initCaseStudyStudio };
         "roleLabel": "Lead Product Designer",
         "impactLabel": "Impact",
         "impactValue": "-68% Execution Friction",
-        "stack": ["Figma", "Design Systems", "Data Visualization", "Webflow/React"],
+        "stack": [
+          "Figma",
+          "Design Systems",
+          "Data Visualization",
+          "Webflow/React"
+        ],
         "hudType": "crypto-ticker"
       },
       "hero": {
@@ -2064,10 +2069,35 @@ return { initCaseStudyStudio };
               "id": "cr-meta",
               "type": "metadata-grid",
               "items": [
-                { "label": "Role", "values": ["Lead Product Designer", "UX Architect"] },
-                { "label": "Timeline", "values": ["4 Months (Q1 2026)"] },
-                { "label": "Client", "values": ["Crypto Rock Global Inc.", "USA"] },
-                { "label": "Skills", "values": ["User Research", "Design Systems", "Data Visualization", "Prototyping"] }
+                {
+                  "label": "Role",
+                  "values": [
+                    "Lead Product Designer",
+                    "UX Architect"
+                  ]
+                },
+                {
+                  "label": "Timeline",
+                  "values": [
+                    "4 Months (Q1 2026)"
+                  ]
+                },
+                {
+                  "label": "Client",
+                  "values": [
+                    "Crypto Rock Global Inc.",
+                    "USA"
+                  ]
+                },
+                {
+                  "label": "Skills",
+                  "values": [
+                    "User Research",
+                    "Design Systems",
+                    "Data Visualization",
+                    "Prototyping"
+                  ]
+                }
               ]
             }
           ]
@@ -2206,9 +2236,21 @@ return { initCaseStudyStudio };
               "id": "cr-metrics",
               "type": "metrics-row",
               "metrics": [
-                { "value": "+42%", "label": "Session Duration", "context": "Increase in average active trading session length" },
-                { "value": "-68%", "label": "Submission Errors", "context": "Reduction in misconfigured orders and slippage" },
-                { "value": "40,000+", "label": "Private Beta Adoption", "context": "Active traders onboarded within first 60 days" }
+                {
+                  "value": "+42%",
+                  "label": "Session Duration",
+                  "context": "Increase in average active trading session length"
+                },
+                {
+                  "value": "-68%",
+                  "label": "Submission Errors",
+                  "context": "Reduction in misconfigured orders and slippage"
+                },
+                {
+                  "value": "40,000+",
+                  "label": "Private Beta Adoption",
+                  "context": "Active traders onboarded within first 60 days"
+                }
               ]
             },
             {
@@ -2246,7 +2288,12 @@ return { initCaseStudyStudio };
         "roleLabel": "Senior Interaction Designer",
         "impactLabel": "Retention",
         "impactValue": "94% 30-Day Cohort",
-        "stack": ["Mobile UI/UX", "Biometric Telemetry", "Haptic Patterns", "Design Systems"],
+        "stack": [
+          "Mobile UI/UX",
+          "Biometric Telemetry",
+          "Haptic Patterns",
+          "Design Systems"
+        ],
         "hudType": "ring-biometrics"
       },
       "hero": {
@@ -2291,10 +2338,35 @@ return { initCaseStudyStudio };
               "id": "wr-meta",
               "type": "metadata-grid",
               "items": [
-                { "label": "Role", "values": ["Senior Product Designer", "Interaction Specialist"] },
-                { "label": "Timeline", "values": ["5 Months (2026)"] },
-                { "label": "Client", "values": ["Wowra Technologies Ltd.", "Canada"] },
-                { "label": "Skills", "values": ["Mobile UI/UX", "iOS & Android", "Biometric Data Viz", "Micro-interactions"] }
+                {
+                  "label": "Role",
+                  "values": [
+                    "Senior Product Designer",
+                    "Interaction Specialist"
+                  ]
+                },
+                {
+                  "label": "Timeline",
+                  "values": [
+                    "5 Months (2026)"
+                  ]
+                },
+                {
+                  "label": "Client",
+                  "values": [
+                    "Wowra Technologies Ltd.",
+                    "Canada"
+                  ]
+                },
+                {
+                  "label": "Skills",
+                  "values": [
+                    "Mobile UI/UX",
+                    "iOS & Android",
+                    "Biometric Data Viz",
+                    "Micro-interactions"
+                  ]
+                }
               ]
             }
           ]
@@ -2406,9 +2478,21 @@ return { initCaseStudyStudio };
               "id": "wr-metrics",
               "type": "metrics-row",
               "metrics": [
-                { "value": "94%", "label": "30-Day Retention", "context": "Active cohort engagement surpassing 75% goal" },
-                { "value": "4.9 / 5", "label": "App Store Rating", "context": "Launch rating across iOS and Android releases" },
-                { "value": "72 hrs", "label": "Pre-Order Sellout", "context": "Initial hardware batch sold out across Canada & US" }
+                {
+                  "value": "94%",
+                  "label": "30-Day Retention",
+                  "context": "Active cohort engagement surpassing 75% goal"
+                },
+                {
+                  "value": "4.9 / 5",
+                  "label": "App Store Rating",
+                  "context": "Launch rating across iOS and Android releases"
+                },
+                {
+                  "value": "72 hrs",
+                  "label": "Pre-Order Sellout",
+                  "context": "Initial hardware batch sold out across Canada & US"
+                }
               ]
             },
             {
@@ -2446,7 +2530,12 @@ return { initCaseStudyStudio };
         "roleLabel": "Product Designer & Strategist",
         "impactLabel": "Completion",
         "impactValue": "3.4x Module Finish Rate",
-        "stack": ["Enterprise UX", "Gamification Engine", "Component Matrix", "Accessibility AA"],
+        "stack": [
+          "Enterprise UX",
+          "Gamification Engine",
+          "Component Matrix",
+          "Accessibility AA"
+        ],
         "hudType": "none"
       },
       "hero": {
@@ -2481,10 +2570,35 @@ return { initCaseStudyStudio };
               "id": "rg-meta",
               "type": "metadata-grid",
               "items": [
-                { "label": "Role", "values": ["Product Designer", "Design Strategist"] },
-                { "label": "Timeline", "values": ["3.5 Months (2026)"] },
-                { "label": "Client", "values": ["Realistic Green Education Group", "USA"] },
-                { "label": "Skills", "values": ["Enterprise UX", "Gamification Mechanics", "Responsive Web", "Design Systems"] }
+                {
+                  "label": "Role",
+                  "values": [
+                    "Product Designer",
+                    "Design Strategist"
+                  ]
+                },
+                {
+                  "label": "Timeline",
+                  "values": [
+                    "3.5 Months (2026)"
+                  ]
+                },
+                {
+                  "label": "Client",
+                  "values": [
+                    "Realistic Green Education Group",
+                    "USA"
+                  ]
+                },
+                {
+                  "label": "Skills",
+                  "values": [
+                    "Enterprise UX",
+                    "Gamification Mechanics",
+                    "Responsive Web",
+                    "Design Systems"
+                  ]
+                }
               ]
             }
           ]
@@ -2585,9 +2699,21 @@ return { initCaseStudyStudio };
               "id": "rg-metrics",
               "type": "metrics-row",
               "metrics": [
-                { "value": "3.4x", "label": "Module Completion", "context": "Improvement over passive video baseline" },
-                { "value": "18", "label": "University Depts", "context": "Active adoption across North America" },
-                { "value": "#1", "label": "Student Usability", "context": "Ranked top platform in ESG Academic Reviews" }
+                {
+                  "value": "3.4x",
+                  "label": "Module Completion",
+                  "context": "Improvement over passive video baseline"
+                },
+                {
+                  "value": "18",
+                  "label": "University Depts",
+                  "context": "Active adoption across North America"
+                },
+                {
+                  "value": "#1",
+                  "label": "Student Usability",
+                  "context": "Ranked top platform in ESG Academic Reviews"
+                }
               ]
             }
           ]
@@ -2613,7 +2739,11 @@ return { initCaseStudyStudio };
         "roleLabel": "Creative Director & Lead Frontend",
         "impactLabel": "Performance",
         "impactValue": "98 Lighthouse Score",
-        "stack": ["Editorial Typography", "GSAP Animation", "Asset Streaming"],
+        "stack": [
+          "Editorial Typography",
+          "GSAP Animation",
+          "Asset Streaming"
+        ],
         "hudType": "none"
       },
       "hero": {
@@ -2648,10 +2778,35 @@ return { initCaseStudyStudio };
               "id": "ese-meta",
               "type": "metadata-grid",
               "items": [
-                { "label": "Role", "values": ["Creative Director", "Lead Frontend Designer"] },
-                { "label": "Timeline", "values": ["3 Months (2026)"] },
-                { "label": "Client", "values": ["Ese Creative Studios", "Canada"] },
-                { "label": "Skills", "values": ["Creative Direction", "GSAP Motion", "Responsive Architecture", "Performance Tuning"] }
+                {
+                  "label": "Role",
+                  "values": [
+                    "Creative Director",
+                    "Lead Frontend Designer"
+                  ]
+                },
+                {
+                  "label": "Timeline",
+                  "values": [
+                    "3 Months (2026)"
+                  ]
+                },
+                {
+                  "label": "Client",
+                  "values": [
+                    "Ese Creative Studios",
+                    "Canada"
+                  ]
+                },
+                {
+                  "label": "Skills",
+                  "values": [
+                    "Creative Direction",
+                    "GSAP Motion",
+                    "Responsive Architecture",
+                    "Performance Tuning"
+                  ]
+                }
               ]
             }
           ]
@@ -2741,9 +2896,21 @@ return { initCaseStudyStudio };
               "id": "ese-metrics",
               "type": "metrics-row",
               "metrics": [
-                { "value": "+130%", "label": "Enterprise Leads", "context": "Increase in inbound creative direction requests" },
-                { "value": "98", "label": "Lighthouse Score", "context": "Verified performance across mobile & desktop" },
-                { "value": "SOTD", "label": "Design Recognition", "context": "Featured as Site of the Day internationally" }
+                {
+                  "value": "+130%",
+                  "label": "Enterprise Leads",
+                  "context": "Increase in inbound creative direction requests"
+                },
+                {
+                  "value": "98",
+                  "label": "Lighthouse Score",
+                  "context": "Verified performance across mobile & desktop"
+                },
+                {
+                  "value": "SOTD",
+                  "label": "Design Recognition",
+                  "context": "Featured as Site of the Day internationally"
+                }
               ]
             }
           ]
@@ -2769,7 +2936,11 @@ return { initCaseStudyStudio };
         "roleLabel": "Lead Product Designer",
         "impactLabel": "Pipeline",
         "impactValue": "€2.4M Qualified Leads",
-        "stack": ["Product Configurator", "B2B Procurement", "Data Calculator"],
+        "stack": [
+          "Product Configurator",
+          "B2B Procurement",
+          "Data Calculator"
+        ],
         "hudType": "none"
       },
       "hero": {
@@ -2804,10 +2975,34 @@ return { initCaseStudyStudio };
               "id": "dr-meta",
               "type": "metadata-grid",
               "items": [
-                { "label": "Role", "values": ["Lead Product Designer"] },
-                { "label": "Timeline", "values": ["4 Months (2026)"] },
-                { "label": "Client", "values": ["RedOne Displays GmbH", "Germany"] },
-                { "label": "Skills", "values": ["B2B Enterprise UX", "Product Configurator", "Technical Data Viz", "Design Tokens"] }
+                {
+                  "label": "Role",
+                  "values": [
+                    "Lead Product Designer"
+                  ]
+                },
+                {
+                  "label": "Timeline",
+                  "values": [
+                    "4 Months (2026)"
+                  ]
+                },
+                {
+                  "label": "Client",
+                  "values": [
+                    "RedOne Displays GmbH",
+                    "Germany"
+                  ]
+                },
+                {
+                  "label": "Skills",
+                  "values": [
+                    "B2B Enterprise UX",
+                    "Product Configurator",
+                    "Technical Data Viz",
+                    "Design Tokens"
+                  ]
+                }
               ]
             }
           ]
@@ -2907,9 +3102,21 @@ return { initCaseStudyStudio };
               "id": "dr-metrics",
               "type": "metrics-row",
               "metrics": [
-                { "value": "€2.4M", "label": "Q1 Pipeline", "context": "Qualified enterprise leads generated in Q1" },
-                { "value": "-45%", "label": "Support Inquiry Time", "context": "Reduction in manual specification tickets" },
-                { "value": "EU-Wide", "label": "Sales Standard", "context": "Standardized across European sales teams" }
+                {
+                  "value": "€2.4M",
+                  "label": "Q1 Pipeline",
+                  "context": "Qualified enterprise leads generated in Q1"
+                },
+                {
+                  "value": "-45%",
+                  "label": "Support Inquiry Time",
+                  "context": "Reduction in manual specification tickets"
+                },
+                {
+                  "value": "EU-Wide",
+                  "label": "Sales Standard",
+                  "context": "Standardized across European sales teams"
+                }
               ]
             }
           ]
