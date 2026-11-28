@@ -2,6 +2,7 @@
 #about {
   padding: 0;
   background: var(--canvas);
+  scroll-margin-top: var(--layout-navbar-height);
 
   .about-alpine-banner {
     position: relative;

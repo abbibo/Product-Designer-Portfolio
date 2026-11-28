@@ -3251,7 +3251,7 @@ return { meta, mount };
 
   // [03 / SIGNATURE CASE STUDIES] Featured Case Studies
   const Section_projects = (() => {
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Dynamic Portfolio Gallery Controller */
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Sticky Horizontal Case Studies Gallery Controller */
 const meta = {
   id: 'projects',
   anchor: 'work',
@@ -3259,10 +3259,34 @@ const meta = {
   title: 'Featured Case Studies',
   label: '03 / SIGNATURE CASE STUDIES'
 };
+
+function clamp01(val) {
+  return Math.max(0, Math.min(1, val));
+}
 function mount(sectionEl, ctx) {
   if (!sectionEl) return;
 
+  const stickyParentEl = sectionEl.querySelector('[data-projects-sticky-parent]');
+  const stickyEl = sectionEl.querySelector('[data-projects-sticky]');
+  const viewportEl = sectionEl.querySelector('[data-projects-viewport]');
+  const trackEl = sectionEl.querySelector('[data-projects-track]');
   const listEl = sectionEl.querySelector('#projects-cards-list');
+  const dotsEl = sectionEl.querySelector('[data-projects-dots]');
+  const counterEl = sectionEl.querySelector('[data-projects-counter]');
+  const progressEl = sectionEl.querySelector('[data-projects-progress]');
+  const prevBtn = sectionEl.querySelector('[data-projects-prev]');
+  const nextBtn = sectionEl.querySelector('[data-projects-next]');
+  const bridgeBtn = sectionEl.querySelector('[data-projects-to-about]');
+
+  const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const shortViewportQuery = window.matchMedia ? window.matchMedia('(max-height: 560px)') : null;
+
+  let maxTranslateX = 0;
+  let verticalTravel = 0;
+  let cardStops = [];
+  let lastProgress = -1;
+  let activeCardIndex = 0;
+  let rafId = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -3271,6 +3295,10 @@ function mount(sectionEl, ctx) {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function isHorizontalDisabled() {
+    return Boolean((reducedMotionQuery && reducedMotionQuery.matches) || (shortViewportQuery && shortViewportQuery.matches));
   }
 
   function renderHudControls(hudType) {
@@ -3320,6 +3348,160 @@ function mount(sectionEl, ctx) {
     return '';
   }
 
+  function getCards() {
+    return listEl ? Array.from(listEl.querySelectorAll('.project-editorial-card')) : [];
+  }
+
+  function syncStepDots() {
+    if (!dotsEl) return;
+    const cards = getCards();
+    dotsEl.innerHTML = cards.map((card, idx) => {
+      const title = card.querySelector('.project-title-editorial')?.textContent?.trim() || `Case Study ${idx + 1}`;
+      const num = String(idx + 1).padStart(2, '0');
+      const isActive = idx === activeCardIndex;
+      return `<button type="button" class="projects-step-dot mono ${isActive ? 'is-active' : ''}" data-project-step="${idx}" role="tab" aria-selected="${isActive ? 'true' : 'false'}" aria-label="Jump to Case Study ${num}: ${esc(title)}">${num}</button>`;
+    }).join('');
+  }
+
+  function measureAndLayout() {
+    if (!stickyParentEl || !stickyEl || !viewportEl || !trackEl) return;
+
+    const viewportW = viewportEl.clientWidth;
+    if (viewportW > 0) {
+      stickyEl.style.setProperty('--projects-viewport-w', `${viewportW}px`);
+    }
+
+    if (isHorizontalDisabled()) {
+      maxTranslateX = 0;
+      verticalTravel = 0;
+      cardStops = [];
+      stickyParentEl.style.height = 'auto';
+      trackEl.style.transform = '';
+      if (progressEl) progressEl.style.transform = 'scaleX(0)';
+      return;
+    }
+
+    const trackW = trackEl.scrollWidth;
+    const stickyHeight = stickyEl.offsetHeight;
+    maxTranslateX = Math.max(0, trackW - viewportW);
+
+    if (maxTranslateX <= 1) {
+      verticalTravel = 0;
+      stickyParentEl.style.height = 'auto';
+      trackEl.style.transform = 'translate3d(0, 0, 0)';
+    } else {
+      const speedRatio = window.innerWidth < 1024 ? 1.15 : 0.92;
+      verticalTravel = Math.max(1, Math.round(maxTranslateX * speedRatio));
+      stickyParentEl.style.height = `${stickyHeight + verticalTravel}px`;
+    }
+
+    const cards = getCards();
+    const trackPadLeft = parseFloat(getComputedStyle(trackEl).paddingLeft) || 0;
+    cardStops = cards.map((card, idx) => {
+      if (idx === 0 || maxTranslateX <= 0) return 0;
+      return Math.min(maxTranslateX, Math.max(0, card.offsetLeft - trackPadLeft));
+    });
+
+    updateFromScroll(true);
+  }
+
+  function updateHudState(nextIdx, progress) {
+    const cards = getCards();
+    if (cards.length === 0) return;
+    const clampedIdx = Math.max(0, Math.min(cards.length - 1, nextIdx));
+    activeCardIndex = clampedIdx;
+
+    cards.forEach((card, idx) => {
+      card.classList.toggle('is-active', idx === clampedIdx);
+    });
+
+    if (dotsEl) {
+      dotsEl.querySelectorAll('[data-project-step]').forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-project-step'));
+        const isMatch = idx === clampedIdx;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+    }
+
+    if (counterEl) {
+      const num = String(clampedIdx + 1).padStart(2, '0');
+      const total = String(cards.length).padStart(2, '0');
+      const title = cards[clampedIdx]?.querySelector('.project-title-editorial')?.textContent?.trim() || 'SELECTED WORKS';
+      counterEl.textContent = `${num} / ${total} • ${title.toUpperCase()}`;
+    }
+
+    if (prevBtn) {
+      prevBtn.disabled = clampedIdx === 0 && progress < 0.02;
+    }
+    if (nextBtn) {
+      const atEnd = clampedIdx === cards.length - 1 && progress > 0.96;
+      nextBtn.setAttribute('aria-label', atEnd ? 'Continue to 04 / About Me' : 'Next case study');
+    }
+  }
+
+  function updateFromScroll(force = false) {
+    if (!stickyParentEl || !stickyEl || !trackEl || !viewportEl) return;
+    if (isHorizontalDisabled() || verticalTravel <= 0) return;
+
+    const stickyTop = parseFloat(getComputedStyle(stickyEl).top) || 0;
+    const parentRect = stickyParentEl.getBoundingClientRect();
+    const scrolled = stickyTop - parentRect.top;
+    const progress = clamp01(scrolled / verticalTravel);
+
+    if (!force && Math.abs(progress - lastProgress) < 0.0002) return;
+    lastProgress = progress;
+
+    const translateX = progress * maxTranslateX;
+    trackEl.style.transform = `translate3d(${(-translateX).toFixed(2)}px, 0, 0)`;
+
+    if (progressEl) {
+      progressEl.style.transform = `scaleX(${progress.toFixed(4)})`;
+    }
+
+    const viewportW = viewportEl.clientWidth;
+    const focalX = translateX + viewportW * 0.35;
+    let nextIdx = 0;
+    for (let i = 0; i < cardStops.length; i++) {
+      if (cardStops[i] <= focalX) nextIdx = i;
+    }
+    updateHudState(nextIdx, progress);
+  }
+
+  function scheduleUpdate() {
+    updateFromScroll(false);
+    if (rafId === null) {
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+      });
+    }
+  }
+
+  function scrollToAbout() {
+    const aboutEl = document.getElementById('about');
+    if (aboutEl) {
+      ctx.audio?.click();
+      aboutEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function scrollToCard(index, behavior = 'smooth') {
+    const cards = getCards();
+    if (cards.length === 0) return;
+    const clampedIdx = Math.max(0, Math.min(cards.length - 1, index));
+
+    if (isHorizontalDisabled() || verticalTravel <= 0 || maxTranslateX <= 0) {
+      cards[clampedIdx].scrollIntoView({ behavior, block: 'center' });
+      return;
+    }
+
+    const stickyTop = parseFloat(getComputedStyle(stickyEl).top) || 0;
+    const parentDocTop = stickyParentEl.getBoundingClientRect().top + window.scrollY;
+    const targetProgress = clamp01((cardStops[clampedIdx] || 0) / maxTranslateX);
+    const targetY = Math.max(0, parentDocTop - stickyTop + targetProgress * verticalTravel);
+    window.scrollTo({ top: targetY, behavior });
+  }
+
   function renderCardsFromStore() {
     if (!listEl || !ctx.caseStudies) return;
     const studies = ctx.caseStudies.getAll();
@@ -3327,11 +3509,12 @@ function mount(sectionEl, ctx) {
     listEl.innerHTML = studies.map((cs, idx) => {
       const card = cs.card || {};
       const reverseCls = idx % 2 === 1 ? 'reverse-grid' : '';
+      const activeCls = idx === 0 ? 'is-active' : '';
       const imgUrl = ctx.caseStudies.resolveAssetUrl(card.image || cs.hero?.frames?.[0]?.image || '');
       const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${esc(tag)}</span>`).join('');
 
       return `
-        <article class="project-editorial-card surface-card reveal-init revealed ${reverseCls}" data-cursor="${esc(cs.title.toUpperCase())}" data-case-id="${esc(cs.id)}">
+        <article class="project-editorial-card surface-card ${reverseCls} ${activeCls}" data-cursor="${esc(cs.title.toUpperCase())}" data-case-id="${esc(cs.id)}">
           <div class="project-visual-col">
             <div class="mockup-browser-frame">
               <div class="mockup-browser-header">
@@ -3344,7 +3527,7 @@ function mount(sectionEl, ctx) {
                 ${renderHudControls(card.hudType)}
               </div>
               <div class="mockup-browser-body">
-                ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="lazy" width="870" height="480" />` : ''}
+                ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />` : ''}
                 ${renderHudOverlay(card.hudType)}
               </div>
             </div>
@@ -3380,6 +3563,8 @@ function mount(sectionEl, ctx) {
     }).join('');
 
     bindCardInteractions();
+    syncStepDots();
+    measureAndLayout();
     ctx.cursor?.rebind();
   }
 
@@ -3454,6 +3639,59 @@ function mount(sectionEl, ctx) {
     });
   }
 
+  // Step dots, arrow controls & bridge navigation
+  const onDotsClick = (e) => {
+    const dotBtn = e.target.closest('[data-project-step]');
+    if (!dotBtn) return;
+    const idx = Number(dotBtn.getAttribute('data-project-step'));
+    if (!Number.isNaN(idx)) {
+      ctx.audio?.click();
+      scrollToCard(idx);
+    }
+  };
+  dotsEl?.addEventListener('click', onDotsClick);
+
+  const onPrevClick = () => {
+    ctx.audio?.click();
+    scrollToCard(Math.max(0, activeCardIndex - 1));
+  };
+  const onNextClick = () => {
+    const cards = getCards();
+    if (activeCardIndex >= cards.length - 1 && lastProgress > 0.92) {
+      scrollToAbout();
+      return;
+    }
+    ctx.audio?.click();
+    scrollToCard(Math.min(cards.length - 1, activeCardIndex + 1));
+  };
+  prevBtn?.addEventListener('click', onPrevClick);
+  nextBtn?.addEventListener('click', onNextClick);
+
+  const onBridgeClick = (e) => {
+    e.preventDefault();
+    scrollToAbout();
+  };
+  bridgeBtn?.addEventListener('click', onBridgeClick);
+
+  // Keep keyboard-focused cards visible inside the horizontal viewport
+  const onFocusIn = (e) => {
+    if (!viewportEl || isHorizontalDisabled() || maxTranslateX <= 0) return;
+    viewportEl.scrollLeft = 0;
+    const focusedCard = e.target.closest('.project-editorial-card');
+    if (focusedCard) {
+      const idx = getCards().indexOf(focusedCard);
+      if (idx !== -1) {
+        const currentX = clamp01(lastProgress) * maxTranslateX;
+        const cardStart = focusedCard.offsetLeft;
+        const cardEnd = cardStart + focusedCard.offsetWidth;
+        if (cardStart < currentX || cardEnd > currentX + viewportEl.clientWidth) {
+          scrollToCard(idx, 'auto');
+        }
+      }
+    }
+  };
+  viewportEl?.addEventListener('focusin', onFocusIn);
+
   // Studio launcher buttons in section header
   sectionEl.querySelectorAll('[data-studio-open]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -3468,13 +3706,56 @@ function mount(sectionEl, ctx) {
     renderCardsFromStore();
   } else {
     bindCardInteractions();
+    syncStepDots();
   }
 
-  ctx.events.on('case-studies:change', () => {
+  const unsubscribeStore = ctx.events.on('case-studies:change', () => {
     renderCardsFromStore();
   });
 
-  ctx.registerSection(meta, sectionEl);
+  const onResizeOrReady = () => measureAndLayout();
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', onResizeOrReady, { passive: true });
+  window.addEventListener('load', onResizeOrReady);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(onResizeOrReady).catch(() => {});
+  }
+  if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
+    reducedMotionQuery.addEventListener('change', onResizeOrReady);
+  }
+  if (shortViewportQuery && shortViewportQuery.addEventListener) {
+    shortViewportQuery.addEventListener('change', onResizeOrReady);
+  }
+
+  let resizeObserver = null;
+  if ('ResizeObserver' in window && viewportEl && trackEl) {
+    resizeObserver = new ResizeObserver(() => measureAndLayout());
+    resizeObserver.observe(viewportEl);
+    resizeObserver.observe(trackEl);
+  }
+
+  measureAndLayout();
+
+  ctx.registerSection(meta, sectionEl, () => {
+    window.removeEventListener('scroll', scheduleUpdate);
+    window.removeEventListener('resize', onResizeOrReady);
+    window.removeEventListener('load', onResizeOrReady);
+    dotsEl?.removeEventListener('click', onDotsClick);
+    prevBtn?.removeEventListener('click', onPrevClick);
+    nextBtn?.removeEventListener('click', onNextClick);
+    bridgeBtn?.removeEventListener('click', onBridgeClick);
+    viewportEl?.removeEventListener('focusin', onFocusIn);
+    if (reducedMotionQuery && reducedMotionQuery.removeEventListener) {
+      reducedMotionQuery.removeEventListener('change', onResizeOrReady);
+    }
+    if (shortViewportQuery && shortViewportQuery.removeEventListener) {
+      shortViewportQuery.removeEventListener('change', onResizeOrReady);
+    }
+    if (resizeObserver) resizeObserver.disconnect();
+    if (typeof unsubscribeStore === 'function') unsubscribeStore();
+    if (rafId !== null) cancelAnimationFrame(rafId);
+  });
 }
 return { meta, mount };
 })();
@@ -3498,7 +3779,7 @@ return { meta, mount };
 
   // [04B / BEYOND THE SCREENS] Life Beyond Figma, Pixels, and Prototypes
   const Section_life_beyond = (() => {
-/* [SECTION: life-beyond | 04B / BEYOND THE SCREENS] Interactive Scrapbook & Lightbox Controller */
+/* [SECTION: life-beyond | 04B / BEYOND THE SCREENS] Collage Lightbox Controller */
 const meta = {
   id: 'life-beyond',
   anchor: 'life-beyond',
@@ -3506,125 +3787,20 @@ const meta = {
   title: 'Life Beyond Figma, Pixels, and Prototypes',
   label: '04B / BEYOND THE SCREENS'
 };
-
-const LIFE_MEMORIES = [
-  {
-    key: 'camera',
-    kicker: '01 / BEHIND A CAMERA',
-    title: 'Always behind a camera',
-    desc: 'Framing quiet everyday light on 35mm — looking for geometry, human moments, and natural shadows outside the interface grid.',
-    src: 'images/life/camera.jpg',
-    alt: 'Hands holding a classic silver-and-black 35mm rangefinder camera in golden sunlight'
-  },
-  {
-    key: 'travel-1',
-    kicker: '02 / EXPLORING NEW PLACES',
-    title: 'Wandering slow streets',
-    desc: 'Getting intentionally lost down unfamiliar stone alleys with a camera in hand, noticing textures, signage, and local rhythm.',
-    src: 'images/life/travel-1.jpg',
-    alt: 'Quiet sunlit historic cobblestone street framed by stone archways'
-  },
-  {
-    key: 'travel-2',
-    kicker: '03 / EXPLORING NEW PLACES',
-    title: 'Golden hour by the water',
-    desc: 'Stopping wherever twilight catches coastal cliffs and warm streetlamps before heading back.',
-    src: 'images/life/travel-2.jpg',
-    alt: 'Scenic coastal village rooftops glowing softly at golden twilight'
-  },
-  {
-    key: 'mountains-1',
-    kicker: '04 / MOUNTAIN ESCAPE',
-    title: 'Misty high-altitude mornings',
-    desc: 'Trading city notifications for pine ridges, shifting fog, and crisp mountain air.',
-    src: 'images/life/mountains-1.jpg',
-    alt: 'Misty Himalayan mountain ridges wrapped in morning clouds and pine trees'
-  },
-  {
-    key: 'mountains-2',
-    kicker: '05 / MOUNTAIN ESCAPE',
-    title: 'Planning the next ridge trail',
-    desc: 'Always keeping a shortlist of scenic ridge walks and quiet mountain valleys queued up for the next break.',
-    src: 'images/life/mountains-2.jpg',
-    alt: 'Winding scenic ridge trail overlooking green mountain valleys'
-  },
-  {
-    key: 'crochet',
-    kicker: '06 / HANDMADE CRAFT',
-    title: 'Experimenting with crochet',
-    desc: 'Tactile loop-by-loop craft away from screens — testing textures, yarn weights, and earthy color palettes by hand.',
-    src: 'images/life/crochet.jpg',
-    alt: 'Handmade crochet granny squares in olive, cream, and terracotta yarn with a wooden hook'
-  },
-  {
-    key: 'sketchbook',
-    kicker: '07 / ANALOG SKETCHING',
-    title: 'Lost in a sketchbook',
-    desc: 'Paper comes before Figma: landscape studies, rapid thumbnails, and raw product ideas sketched out in ink and graphite.',
-    src: 'images/life/sketchbook.jpg',
-    alt: 'Open cream sketchbook showing ink mountain drawings and minimalist wireframe thumbnails with pen and pencil'
-  },
-  {
-    key: 'friends-cozy',
-    kicker: '08 / COMFORT SHOW & PLAYLISTS',
-    title: 'Friends in the background',
-    desc: 'Winding down late evenings with familiar coffeehouse episodes playing softly alongside an old-school playlist.',
-    src: 'images/life/friends-cozy.jpg',
-    alt: 'Cozy evening table with laptop playing a warm 90s coffeehouse sitcom scene beside a ceramic mug and knit blanket'
-  }
-];
 function mount(sectionEl, ctx) {
   if (!sectionEl) return;
 
   const cleanups = [];
-
-  // 1. Interactive Cassette Tape Toggle
-  const cassetteBtn = sectionEl.querySelector('#life-cassette-toggle');
-  const cassetteStatus = sectionEl.querySelector('#life-cassette-status span:last-child');
-  if (cassetteBtn) {
-    const onToggleCassette = () => {
-      const nextPlaying = !cassetteBtn.classList.contains('is-playing');
-      cassetteBtn.classList.toggle('is-playing', nextPlaying);
-      cassetteBtn.setAttribute('aria-pressed', String(nextPlaying));
-      if (cassetteStatus) {
-        cassetteStatus.textContent = nextPlaying ? 'NOW SPINNING • SIDE A' : 'TAP TO PLAY TAPE';
-      }
-      ctx.audio?.chime(nextPlaying);
-    };
-    cassetteBtn.addEventListener('click', onToggleCassette);
-    cleanups.push(() => cassetteBtn.removeEventListener('click', onToggleCassette));
-  }
-
-  // 2. Accessible Memory Lightbox
+  const trigger = sectionEl.querySelector('#life-collage-trigger');
+  const collageImg = sectionEl.querySelector('#life-collage-img');
   const lightbox = sectionEl.querySelector('#life-lightbox');
   const lbImg = sectionEl.querySelector('#life-lb-img');
-  const lbKicker = sectionEl.querySelector('#life-lb-kicker');
-  const lbTitle = sectionEl.querySelector('#life-lb-title');
-  const lbDesc = sectionEl.querySelector('#life-lb-desc');
   const lbClose = sectionEl.querySelector('#life-lb-close');
-  const lbPrev = sectionEl.querySelector('#life-lb-prev');
-  const lbNext = sectionEl.querySelector('#life-lb-next');
-  const previewBtns = Array.from(sectionEl.querySelectorAll('[data-life-preview]'));
 
-  let activeIndex = -1;
-  let lastTriggerEl = null;
-
-  function renderMemory(index) {
-    const item = LIFE_MEMORIES[index];
-    if (!item || !lbImg || !lbKicker || !lbTitle || !lbDesc) return;
-    lbImg.src = item.src;
-    lbImg.alt = item.alt;
-    lbKicker.textContent = item.kicker;
-    lbTitle.textContent = item.title;
-    lbDesc.textContent = item.desc;
-  }
-
-  function openLightbox(key, triggerEl) {
-    const idx = LIFE_MEMORIES.findIndex((m) => m.key === key);
-    if (idx < 0 || !lightbox) return;
-    activeIndex = idx;
-    lastTriggerEl = triggerEl || null;
-    renderMemory(activeIndex);
+  function openLightbox() {
+    if (!lightbox || !lbImg || !collageImg) return;
+    lbImg.src = collageImg.currentSrc || collageImg.src;
+    lbImg.alt = collageImg.alt || '';
     lightbox.classList.add('open');
     lightbox.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -3638,24 +3814,13 @@ function mount(sectionEl, ctx) {
     lightbox.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     ctx.audio?.click();
-    if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') {
-      lastTriggerEl.focus();
-    }
-    activeIndex = -1;
+    trigger?.focus();
   }
 
-  function stepMemory(delta) {
-    if (activeIndex < 0) return;
-    activeIndex = (activeIndex + delta + LIFE_MEMORIES.length) % LIFE_MEMORIES.length;
-    renderMemory(activeIndex);
-    ctx.audio?.hover();
+  if (trigger) {
+    trigger.addEventListener('click', openLightbox);
+    cleanups.push(() => trigger.removeEventListener('click', openLightbox));
   }
-
-  previewBtns.forEach((btn) => {
-    const onClick = () => openLightbox(btn.getAttribute('data-life-preview'), btn);
-    btn.addEventListener('click', onClick);
-    cleanups.push(() => btn.removeEventListener('click', onClick));
-  });
 
   sectionEl.querySelectorAll('[data-life-close]').forEach((el) => {
     el.addEventListener('click', closeLightbox);
@@ -3666,22 +3831,11 @@ function mount(sectionEl, ctx) {
     lbClose.addEventListener('click', closeLightbox);
     cleanups.push(() => lbClose.removeEventListener('click', closeLightbox));
   }
-  if (lbPrev) {
-    const onPrev = () => stepMemory(-1);
-    lbPrev.addEventListener('click', onPrev);
-    cleanups.push(() => lbPrev.removeEventListener('click', onPrev));
-  }
-  if (lbNext) {
-    const onNext = () => stepMemory(1);
-    lbNext.addEventListener('click', onNext);
-    cleanups.push(() => lbNext.removeEventListener('click', onNext));
-  }
 
   const onKeyDown = (e) => {
-    if (!lightbox || !lightbox.classList.contains('open')) return;
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowLeft') stepMemory(-1);
-    if (e.key === 'ArrowRight') stepMemory(1);
+    if (e.key === 'Escape' && lightbox?.classList.contains('open')) {
+      closeLightbox();
+    }
   };
   document.addEventListener('keydown', onKeyDown);
   cleanups.push(() => document.removeEventListener('keydown', onKeyDown));
