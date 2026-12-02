@@ -76,6 +76,25 @@ export function mount(modalOverlay, ctx) {
       : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
     const layout = hero.layout || 'browser-frame';
 
+    if (layout === 'mockup-placeholder' || (!frames[0]?.image && !study.card?.image)) {
+      const sectionCount = Array.isArray(study.sections) ? study.sections.length : 0;
+      const specText = hero.slotDimensions || '1740 × 960 px (16:9)';
+      const countLabel = hero.captureSummary || (sectionCount ? `${sectionCount} chapters below` : 'Case study below');
+      return `
+        <div class="cs-hero-mockup-slot" role="region" aria-label="Reserved mockup slot">
+          <div class="cs-mockup-slot-corners" aria-hidden="true"></div>
+          <div class="cs-mockup-slot-kicker">Presentation mockup slot &bull; Reserved</div>
+          <div class="cs-mockup-slot-title">${esc(hero.placeholderTitle || `${study.title} presentation mockup`)}</div>
+          <p class="cs-mockup-slot-desc">${esc(hero.placeholderNote || 'Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. Live product screens, flows, and V2 explorations appear below.')}</p>
+          <div class="cs-mockup-slot-specs">
+            <span>${esc(specText)}</span>
+            <span>No generated mockup</span>
+            <span>${esc(countLabel)}</span>
+          </div>
+        </div>
+      `;
+    }
+
     if (layout === 'triple-mockup') {
       const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
       return `
@@ -175,18 +194,23 @@ export function mount(modalOverlay, ctx) {
       }
 
       case 'media-grid': {
-        const cols = Math.min(3, Math.max(1, Number(blk.columns) || 3));
+        const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
+        const aspectCls = blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
+        const gridCls = blk.aspect === 'phone' ? 'is-phone-grid' : '';
         return `
-          <div class="cs-media-grid" style="--cols:${cols}">
-            ${(blk.items || []).map((item) => `
-              <figure class="cs-media-card">
-                <div class="cs-media-thumb" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
-                  <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" />
-                </div>
-                ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
-                ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
-              </figure>
-            `).join('')}
+          <div class="cs-media-block">
+            ${blk.title ? `<div class="cs-media-group-title">${esc(blk.title)}</div>` : ''}
+            <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
+              ${(blk.items || []).map((item) => `
+                <figure class="cs-media-card">
+                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
+                    <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" loading="lazy" />
+                  </div>
+                  ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
+                  ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
+                </figure>
+              `).join('')}
+            </div>
           </div>
         `;
       }
@@ -233,15 +257,18 @@ export function mount(modalOverlay, ctx) {
         `;
       }
 
-      case 'image-showcase':
+      case 'image-showcase': {
+        const containCls = blk.fit === 'contain' ? 'is-contain' : '';
         return `
           <figure class="cs-image-showcase">
-            <div class="cs-image-wrap" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption)}">
-              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || 'Showcase visual')}" />
+            ${blk.title ? `<div class="cs-image-showcase-title">${esc(blk.title)}</div>` : ''}
+            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption || blk.title)}">
+              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || blk.title || 'Showcase visual')}" loading="lazy" />
             </div>
             ${blk.caption ? `<figcaption class="cs-image-caption">${esc(blk.caption)}</figcaption>` : ''}
           </figure>
         `;
+      }
 
       case 'bullet-list': {
         const tag = blk.style === 'numbered' ? 'ol' : 'ul';
@@ -289,6 +316,31 @@ export function mount(modalOverlay, ctx) {
             </div>
           </div>
         `;
+
+      case 'table': {
+        const cols = Array.isArray(blk.columns) ? blk.columns : [];
+        const rows = Array.isArray(blk.rows) ? blk.rows : [];
+        return `
+          <div class="cs-table-block">
+            ${blk.title ? `<div class="cs-table-title">${esc(blk.title)}</div>` : ''}
+            <div class="cs-table-wrap">
+              <table class="cs-table">
+                ${cols.length ? `
+                  <thead>
+                    <tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>
+                  </thead>
+                ` : ''}
+                <tbody>
+                  ${rows.map((row) => `
+                    <tr>${(Array.isArray(row) ? row : []).map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${blk.caption ? `<div class="cs-table-caption">${esc(blk.caption)}</div>` : ''}
+          </div>
+        `;
+      }
 
       default:
         return '';
@@ -350,7 +402,9 @@ export function mount(modalOverlay, ctx) {
     const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
     const nextStudy = ctx.caseStudies?.getNext(study.id);
     const sections = study.sections || [];
-    const backdropImg = resolveImg(study.hero?.backdropImage || study.card?.image);
+    const backdropImg = (study.hero?.layout === 'mockup-placeholder' && !study.hero?.backdropImage)
+      ? ''
+      : resolveImg(study.hero?.backdropImage || study.card?.image);
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
     const ctaUrl = study.hero?.ctaUrl || '#';

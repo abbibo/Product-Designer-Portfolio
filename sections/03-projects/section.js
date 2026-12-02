@@ -50,15 +50,6 @@ export function mount(sectionEl, ctx) {
   }
 
   function renderHudControls(hudType) {
-    if (hudType === 'crypto-ticker') {
-      return `
-        <div class="mockup-controls-row">
-          <button type="button" class="pill-badge mockup-switch-btn active" data-crypto-tf="1H">1H</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-crypto-tf="1D">1D</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-crypto-tf="1W">1W</button>
-        </div>
-      `;
-    }
     if (hudType === 'ring-biometrics') {
       return `
         <div class="mockup-controls-row">
@@ -72,15 +63,6 @@ export function mount(sectionEl, ctx) {
   }
 
   function renderHudOverlay(hudType) {
-    if (hudType === 'crypto-ticker') {
-      return `
-        <div class="mockup-hud-pill mono hud-bottom-left">
-          <span class="hud-label">BTC/USD:</span>
-          <span id="crypto-live-price" class="hud-value">$68,420.50</span>
-          <span id="crypto-live-change" class="hud-delta">+1.45%</span>
-        </div>
-      `;
-    }
     if (hudType === 'ring-biometrics') {
       return `
         <div class="mockup-hud-pill mono hud-bottom-right">
@@ -94,6 +76,19 @@ export function mount(sectionEl, ctx) {
       `;
     }
     return '';
+  }
+
+  function renderMockupPlaceholder(cs, card) {
+    const label = card.placeholderLabel || `${cs.title} presentation mockup`;
+    const note = card.placeholderNote || 'Add a custom showcase mockup here (1740 × 960 px). Live MVP screens, flows, and V2 designs open inside the case study.';
+    return `
+      <div class="mockup-placeholder-slot" role="region" aria-label="Reserved mockup slot for ${esc(cs.title)}">
+        <div class="mockup-placeholder-kicker mono">Mockup slot &bull; Reserved</div>
+        <div class="mockup-placeholder-title">${esc(label)}</div>
+        <p class="mockup-placeholder-desc">${esc(note)}</p>
+        <span class="mockup-placeholder-spec mono">Placeholder &bull; No generated mockup</span>
+      </div>
+    `;
   }
 
   function getCards() {
@@ -275,7 +270,9 @@ export function mount(sectionEl, ctx) {
                 ${renderHudControls(card.hudType)}
               </div>
               <div class="mockup-browser-body">
-                ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />` : ''}
+                ${imgUrl
+                  ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
+                  : renderMockupPlaceholder(cs, card)}
                 ${renderHudOverlay(card.hudType)}
               </div>
             </div>
@@ -317,32 +314,7 @@ export function mount(sectionEl, ctx) {
   }
 
   function bindCardInteractions() {
-    // 1. Live Mockup: Crypto Rock Timeframe Switcher
-    const tfButtons = sectionEl.querySelectorAll('[data-crypto-tf]');
-    const cryptoPrice = sectionEl.querySelector('#crypto-live-price');
-    const cryptoChange = sectionEl.querySelector('#crypto-live-change');
-    const tfData = {
-      '1H': { price: '$68,420.50', change: '+1.45%' },
-      '1D': { price: '$69,850.12', change: '+3.82%' },
-      '1W': { price: '$72,110.80', change: '+8.65%' }
-    };
-
-    tfButtons.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        tfButtons.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const tf = btn.getAttribute('data-crypto-tf');
-        if (cryptoPrice && cryptoChange && tfData[tf]) {
-          cryptoPrice.textContent = tfData[tf].price;
-          cryptoChange.textContent = tfData[tf].change;
-        }
-        ctx.audio?.click();
-      });
-    });
-
-    // 2. Live Mockup: Wowra Ring Biometric Switcher
+    // 1. Live Mockup: Wowra Ring Biometric Switcher
     const ringModes = sectionEl.querySelectorAll('[data-ring-metric]');
     const ringScore = sectionEl.querySelector('#ring-score-val');
     const ringDesc = sectionEl.querySelector('#ring-score-desc');

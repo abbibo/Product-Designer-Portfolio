@@ -581,6 +581,18 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
           left: { title: 'Key Takeaway 01', text: 'Visualizing solutions early aligned engineering and product stakeholders far faster than written specs alone.' },
           right: { title: 'Key Takeaway 02', text: 'Validating mental models through low-friction prototypes prevented costly mid-sprint rework.' }
         };
+      case 'table':
+        return {
+          id: uid,
+          type: 'table',
+          title: 'Comparison Matrix',
+          columns: ['Criteria', 'Current Baseline', 'Proposed V2'],
+          rows: [
+            ['Workflow Step', 'Observed behavior', 'Streamlined experience'],
+            ['Outcome', 'Measured baseline', 'Target benchmark']
+          ],
+          caption: ''
+        };
       default:
         return { id: uid, type: 'paragraph', text: 'Custom text block.' };
     }
@@ -1018,7 +1030,13 @@ return { initCaseStudiesStore };
 /* [LAYER 01] No-Code Case Study Customization Studio Controller */
 function initCaseStudyStudio(ctx, callbacks = {}) {
   const ASSET_PRESETS = [
-    { label: 'Crypto Terminal (Work 1)', value: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg' },
+    { label: 'SuperGIG Hero Overview', value: 'images/supergig/hero-overview.png' },
+    { label: 'SuperGIG IA Diagram', value: 'images/supergig/ia-diagram.png' },
+    { label: 'SuperGIG V2 Prototype', value: 'images/supergig/prototype-proration-backfill.png' },
+    { label: 'SuperGIG Before/After V2', value: 'images/supergig/decision-after-v2.png' },
+    { label: 'SuperGIG Seeker Dashboard', value: 'images/supergig/hero-seeker-dashboard.png' },
+    { label: 'SuperGIG Creator Dashboard', value: 'images/supergig/hero-creator-dashboard.png' },
+    { label: 'SuperGIG Admin Panel', value: 'images/supergig/hero-admin-dashboard.png' },
     { label: 'Biometric Ring (Work 2)', value: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg' },
     { label: 'Eco LMS Portal (Work 3)', value: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg' },
     { label: 'Studio Showroom (Work 4)', value: 'images/cdn/69c0210857a69405e891472b_Work_4.jpg' },
@@ -1035,13 +1053,14 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
     { type: 'metadata-grid', label: 'Metadata Grid', hint: 'Role, Timeline, Team, Skills' },
     { type: 'callout', label: 'Insight Callout', hint: 'Highlighted soft card' },
     { type: 'step-cards-grid', label: 'Journey / Step Cards', hint: 'Numbered 2-3 col cards' },
-    { type: 'media-grid', label: 'Media Gallery Grid', hint: '1-3 col image + caption cards' },
+    { type: 'media-grid', label: 'Media Gallery Grid', hint: '1-4 col image + caption cards' },
     { type: 'carousel', label: 'Interactive Carousel', hint: 'Swipeable slides + dots' },
     { type: 'image-showcase', label: 'Image Showcase', hint: 'Full-width framed visual' },
     { type: 'bullet-list', label: 'Editorial List', hint: 'Numbered or bulleted list' },
     { type: 'metrics-row', label: 'Impact Metrics', hint: 'KPI results grid' },
     { type: 'quote', label: 'Pull Quote', hint: 'Research or user quote' },
-    { type: 'split-two-col', label: '2-Column Split', hint: 'Takeaways or comparison' }
+    { type: 'split-two-col', label: '2-Column Split', hint: 'Takeaways or comparison' },
+    { type: 'table', label: 'Comparison Table', hint: 'Structured multi-column matrix' }
   ];
 
   let activeTab = 'sections'; // 'sections' | 'meta' | 'library'
@@ -1279,14 +1298,15 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         </div>
       `).join('');
       fieldsHtml = `
-        <div class="studio-field">
-          <label class="studio-label">Columns</label>
-          <select class="studio-select" data-blk-num="columns" ${prefix}>
-            <option value="1" ${Number(blk.columns) === 1 ? 'selected' : ''}>1 Column</option>
-            <option value="2" ${Number(blk.columns) === 2 ? 'selected' : ''}>2 Columns</option>
-            <option value="3" ${Number(blk.columns) === 3 || !blk.columns ? 'selected' : ''}>3 Columns</option>
-          </select>
-        </div>
+          <div class="studio-field">
+            <label class="studio-label">Columns</label>
+            <select class="studio-select" data-blk-num="columns" ${prefix}>
+              <option value="1" ${Number(blk.columns) === 1 ? 'selected' : ''}>1 Column</option>
+              <option value="2" ${Number(blk.columns) === 2 ? 'selected' : ''}>2 Columns</option>
+              <option value="3" ${Number(blk.columns) === 3 || !blk.columns ? 'selected' : ''}>3 Columns</option>
+              <option value="4" ${Number(blk.columns) === 4 ? 'selected' : ''}>4 Columns</option>
+            </select>
+          </div>
         <div class="studio-sublist">${mediaHtml}</div>
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Media Card</button>
       `;
@@ -1327,6 +1347,14 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       fieldsHtml = `
         <div class="studio-sublist">${metHtml}</div>
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="metrics" ${prefix}>+ Add KPI Metric</button>
+      `;
+    } else if (blk.type === 'table') {
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Table Title</label>
+          <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
+        </div>
+        <p class="studio-help-text">Structured matrix (${(blk.columns || []).length} columns, ${(blk.rows || []).length} rows). Edit rows directly via Export/Import JSON or <code>data/case-studies.json</code>.</p>
       `;
     }
 
@@ -1470,6 +1498,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
           <div class="studio-field">
             <label class="studio-label">Hero Presentation Layout</label>
             <select class="studio-select" data-hero-field="layout">
+              <option value="mockup-placeholder" ${study.hero?.layout === 'mockup-placeholder' ? 'selected' : ''}>Mockup Placeholder (Reserved Slot)</option>
               <option value="browser-frame" ${study.hero?.layout === 'browser-frame' ? 'selected' : ''}>Browser Frame (Desktop App / Web)</option>
               <option value="triple-mockup" ${study.hero?.layout === 'triple-mockup' ? 'selected' : ''}>Triple Mobile Frames (Stitch / Untitled Style)</option>
               <option value="single-frame" ${study.hero?.layout === 'single-frame' ? 'selected' : ''}>Single Floating Showcase Frame</option>
@@ -2011,92 +2040,131 @@ return { initCaseStudyStudio };
   "version": "1.0.0",
   "caseStudies": [
     {
-      "id": "crypto-rock",
-      "title": "Crypto Rock",
-      "subtitle": "Sub-second DeFi trading terminal and multi-chain liquidity workspace",
-      "category": "Fintech • Web3 SaaS",
-      "fullCategory": "Fintech SaaS & Web3 Trading Terminal",
-      "client": "Crypto Rock Global Inc.",
+      "id": "supergig",
+      "title": "SuperGIG",
+      "subtitle": "Designing Shift Integrity, Fair Pay & Multi-Role Trust in an Indian Gig Marketplace",
+      "category": "Gig Marketplace • 3-Role Staffing",
+      "fullCategory": "Mobile-First Shift & Event Staffing Marketplace (390px + 1280px Ops)",
+      "client": "SuperGIG (Patel Web Solutions Ecosystem)",
       "year": "2026",
-      "country": "USA",
-      "role": "Lead Product Designer & UX Architect",
-      "duration": "4 Months (Q1 2026)",
+      "country": "India",
+      "role": "UI/UX Product Designer",
+      "duration": "390px Mobile + 1280px Ops",
       "card": {
-        "summary": "Decentralized high-frequency trading terminal and real-time portfolio tracking interface designed for sub-second trade execution and multi-chain liquidity visualization.",
-        "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
-        "imageAlt": "Crypto Rock High-Frequency Trading Terminal Mockup",
-        "urlBar": "cryptorock.app/terminal",
-        "roleLabel": "Lead Product Designer",
-        "impactLabel": "Impact",
-        "impactValue": "-68% Execution Friction",
+        "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
+        "image": "",
+        "imageAlt": "SuperGIG presentation mockup slot",
+        "mockupPlaceholder": true,
+        "placeholderLabel": "SuperGIG presentation mockup",
+        "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study.",
+        "urlBar": "supergig.in/case-study",
+        "roleLabel": "UI/UX Product Designer",
+        "impactLabel": "Ecosystem",
+        "impactValue": "390px Mobile + 1280px Ops",
         "stack": [
-          "Figma",
-          "Design Systems",
-          "Data Visualization",
-          "Webflow/React"
+          "Figma Systems",
+          "FigJam Flows",
+          "Interaction Design",
+          "Usability Audit"
         ],
-        "hudType": "crypto-ticker"
+        "hudType": "none"
       },
       "hero": {
-        "layout": "browser-frame",
-        "backdropImage": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
-        "accentColor": "#e5c378",
-        "urlBar": "cryptorock.app/terminal",
-        "ctaLabel": "Explore Terminal Specs",
-        "ctaUrl": "#architecture",
+        "layout": "mockup-placeholder",
+        "backdropImage": "",
+        "placeholderTitle": "SuperGIG presentation mockup",
+        "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
+        "slotDimensions": "1740 × 960 px (16:9)",
+        "captureSummary": "10 chapters • 40 visuals below",
+        "accentColor": "#7D39EB",
+        "urlBar": "supergig.in/case-study",
+        "ctaLabel": "Explore Core Screens",
+        "ctaUrl": "#ui-designs",
         "frames": [
           {
-            "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
-            "caption": "Dockable Multi-Chain Trading Terminal",
-            "deviceLabel": "Desktop Terminal"
+            "image": "",
+            "caption": "Reserved presentation mockup slot",
+            "deviceLabel": "Mockup slot"
           }
         ]
       },
       "sections": [
         {
           "id": "tldr",
-          "navLabel": "TL;DR",
-          "eyebrow": "TL;DR",
-          "heading": "Overview",
+          "navLabel": "1. Overview",
+          "eyebrow": "01 / OVERVIEW",
+          "heading": "Shift integrity, fair pay, and multi-role trust for Indian short-term staffing",
           "variant": "default",
           "blocks": [
             {
-              "id": "cr-ov-p1",
+              "id": "sg-ov-p1",
               "type": "paragraph",
-              "text": "Crypto Rock is a mission-critical digital asset tracking and trading terminal engineered for decentralized finance (DeFi) traders and algorithmic asset managers. Built to deliver sub-second telemetry and multi-chain liquidity clarity without visual noise."
+              "text": "SuperGIG connects mobile-first Job Seekers, agency Job Creators, and Operations Admins around verified offline and remote shifts across events, hospitality, logistics, and field promotions."
             },
             {
-              "id": "cr-meta",
+              "id": "sg-meta",
               "type": "metadata-grid",
               "items": [
                 {
-                  "label": "Role",
+                  "label": "My Role",
                   "values": [
-                    "Lead Product Designer",
-                    "UX Architect"
+                    "UI/UX Product Designer",
+                    "IA, Figma System, Wireframes, UI, Microcopy, Prototype & Audit"
                   ]
                 },
                 {
-                  "label": "Timeline",
+                  "label": "Tooling",
                   "values": [
-                    "4 Months (Q1 2026)"
+                    "Figma (Variables, Components, Auto Layout)",
+                    "FigJam (Flows, Service Blueprints)"
                   ]
                 },
                 {
-                  "label": "Client",
+                  "label": "Ecosystem",
                   "values": [
-                    "Crypto Rock Global Inc.",
-                    "USA"
+                    "Mobile web (390px)",
+                    "Desktop ops (1280px+)"
                   ]
                 },
                 {
-                  "label": "Skills",
+                  "label": "Core Scope",
                   "values": [
-                    "User Research",
-                    "Design Systems",
-                    "Data Visualization",
-                    "Prototyping"
+                    "Dual-mode Seeker <-> Creator",
+                    "Eligibility lock, Work Bros, Rate Negotiate, Admin QA & payouts"
                   ]
+                }
+              ]
+            },
+            {
+              "id": "sg-hero-capture",
+              "type": "image-showcase",
+              "title": "Three-role marketplace overview",
+              "image": "images/supergig/hero-overview.png",
+              "frame": "browser",
+              "fit": "contain",
+              "caption": "Mobile Seeker and Creator workflows wired to desktop Admin shift approvals."
+            },
+            {
+              "id": "sg-hero-roles",
+              "type": "media-grid",
+              "title": "Role home screens",
+              "columns": 3,
+              "aspect": "phone",
+              "items": [
+                {
+                  "image": "images/supergig/hero-seeker-dashboard.png",
+                  "title": "Job Seeker",
+                  "caption": "Status counters, 40% profile prompt & matched shifts."
+                },
+                {
+                  "image": "images/supergig/hero-creator-dashboard.png",
+                  "title": "Job Creator",
+                  "caption": "Active (5), pending (2), applicants (9) & hired (8)."
+                },
+                {
+                  "image": "images/supergig/hero-admin-dashboard.png",
+                  "title": "Operations Admin",
+                  "caption": "Users (6), review queue (2), live jobs (5) & bids (9)."
                 }
               ]
             }
@@ -2104,166 +2172,651 @@ return { initCaseStudyStudio };
         },
         {
           "id": "problem",
-          "navLabel": "Problem",
-          "eyebrow": "The Problem",
-          "heading": "Existing decentralized exchanges suffer from fragmented liquidity indicators, cluttered interfaces, and delayed execution states that cause costly slippage.",
+          "navLabel": "2. Problem & Strategy",
+          "eyebrow": "02 / PROBLEM & UX STRATEGY",
+          "heading": "Short-term shift staffing breaks across eligibility, pay trust, and screen density",
           "variant": "default",
           "blocks": [
             {
-              "id": "cr-prob-p",
+              "id": "sg-prob-p",
               "type": "paragraph",
-              "text": "High-volume crypto day traders, institutional asset managers, and yield strategists demand sub-second telemetry and minimal UI friction. How can we streamline complex multi-chain execution from 6 clicks down to a calm, instant 2-click workflow?"
+              "text": "Indian event staffing enforces 18+ age, gender splits, height brackets, dress codes, and multi-day IST windows. My strategy blocks impossible bids upfront and tailors density to each role."
             },
             {
-              "id": "cr-obj-list",
-              "type": "bullet-list",
-              "title": "Core Business Objectives",
-              "style": "numbered",
-              "items": [
-                "Streamline order execution from 6 clicks down to a 2-click instant workflow",
-                "Consolidate multi-chain liquidity metrics into a unified real-time depth graph",
-                "Engineer a dark, high-contrast visual design system compliant with WCAG 2.1 AA standards"
+              "id": "sg-prob-metrics",
+              "type": "metrics-row",
+              "metrics": [
+                {
+                  "value": "7.7M -> 23.5M",
+                  "label": "India Gig Workforce",
+                  "context": "2020–21 to 2029–30 growth (NITI Aayog, 2022)."
+                },
+                {
+                  "value": "3 Core Gaps",
+                  "label": "Staffing Friction",
+                  "context": "Blind bids, opaque pay/KYC, and narrow desktop layout."
+                },
+                {
+                  "value": "3 Roles",
+                  "label": "UX Strategy",
+                  "context": "Pre-gating, Work Bros, Rate Negotiate & adaptive width."
+                }
               ]
-            }
-          ]
-        },
-        {
-          "id": "research",
-          "navLabel": "Research",
-          "eyebrow": "Research",
-          "heading": "16 trader interviews and multi-monitor eye-tracking studies",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "cr-res-p",
-              "type": "paragraph",
-              "text": "We conducted 16 user interviews with active crypto traders across North America and Europe, paired with eye-tracking studies on multi-monitor trading desks to observe how traders scan order books during sharp market swings."
             },
             {
-              "id": "cr-pain-cards",
+              "id": "sg-prob-cards",
               "type": "step-cards-grid",
               "columns": 3,
               "cards": [
                 {
-                  "label": "[01] VOLATILITY",
-                  "title": "Cognitive Fatigue",
-                  "body": "Competing blinking tickers and unprioritized alerts overload peripheral vision during rapid market volatility."
+                  "label": "GAP 01 -> PRE-GATING",
+                  "title": "Prevent ineligible & double-booked bids",
+                  "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
                 },
                 {
-                  "label": "[02] SLIPPAGE",
-                  "title": "Ambiguous Confirmations",
-                  "body": "Multi-step wallet prompts and buried gas fee previews slow down execution when milliseconds determine entry price."
+                  "label": "GAP 02 -> PAY & TRUST",
+                  "title": "Fair pay negotiation & honest copy",
+                  "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
                 },
                 {
-                  "label": "[03] WORKSPACE",
-                  "title": "Rigid Desktop Layouts",
-                  "body": "Lack of modular desktop customization forces traders to juggle four browser tabs simultaneously."
-                }
-              ]
-            },
-            {
-              "id": "cr-insight",
-              "type": "callout",
-              "eyebrow": "Synthesis",
-              "title": "Key Insight",
-              "text": "Traders do not want fewer data points — they want spatial predictability. When price delta, depth, and confirmation live in fixed muscular-memory zones, execution errors drop dramatically."
-            }
-          ]
-        },
-        {
-          "id": "architecture",
-          "navLabel": "Architecture",
-          "eyebrow": "Architecture & System",
-          "heading": "A 3-tier dockable workspace backed by the Obsidian Gold design system",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "cr-arch-split",
-              "type": "split-two-col",
-              "left": {
-                "title": "Information Architecture",
-                "text": "Architected a 3-tier modular workspace: Global Telemetry Header -> Dockable Trading Canvas (Chart, Order Book, Depth, Trade History) -> Unified Asset Migration Drawer."
-              },
-              "right": {
-                "title": "Obsidian Gold Design System",
-                "text": "Designed the Obsidian Gold component library with 140+ verified Figma components, WCAG AAA contrast ratios for numeric telemetry, and modular CSS design tokens."
-              }
-            },
-            {
-              "id": "cr-carousel",
-              "type": "carousel",
-              "slides": [
-                {
-                  "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
-                  "title": "Unified Order Book & Liquidity Depth",
-                  "caption": "Consolidated multi-chain depth graph with instant 2-click execution controls.",
-                  "frame": "browser"
-                },
-                {
-                  "image": "images/cdn/69c38392274fd9935823338b_Services_1.jpg",
-                  "title": "Obsidian Gold Component Tokens",
-                  "caption": "140+ verified Figma components built for sub-pixel legibility across dark/light themes.",
-                  "frame": "browser"
+                  "label": "GAP 03 -> ADAPTIVE DENSITY",
+                  "title": "Match width to each user context",
+                  "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
                 }
               ]
             }
           ]
         },
         {
-          "id": "engineering",
-          "navLabel": "Solutions",
-          "eyebrow": "Engineering Craft",
-          "heading": "Zero-jank WebSocket rendering under peak volatility",
+          "id": "users",
+          "navLabel": "3. Users",
+          "eyebrow": "03 / TARGET USERS",
+          "heading": "Three hypothesis proto-personas grounded in role rules and agency scenarios",
+          "variant": "callout-band",
+          "blocks": [
+            {
+              "id": "sg-users-transparency",
+              "type": "callout",
+              "eyebrow": "Research Scope",
+              "title": "Hypothesis proto-personas (no live interviews or telemetry yet)",
+              "text": "Roles synthesize seeded scenarios and business rules pending post-launch sessions."
+            },
+            {
+              "id": "sg-personas",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "JOB SEEKER • HYPOTHESIS",
+                  "title": "Rohan Sharma (25, Mumbai)",
+                  "body": "Scans ₹1,500–₹2,500/day weekend shifts on commute. Needs instant eligibility clarity, safety via Work Bros pairing, travel-rate negotiation & payout tracking."
+                },
+                {
+                  "label": "JOB CREATOR • HYPOTHESIS",
+                  "title": "Priya Patel (Patel Web Solutions)",
+                  "body": "Hires co-ed crews on laptop/mobile and also works Seeker shifts. Needs quick gender splits, candidate checks, prorated partial pay & instant waitlist backfill."
+                },
+                {
+                  "label": "OPERATIONS ADMIN • HYPOTHESIS",
+                  "title": "Moderation Lead (1280px+)",
+                  "body": "Trust reviewer inspecting pay rates, slot counts, shift rules & creator history side-by-side. Needs enforced rejection reasons and fast user suspension."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "discovery",
+          "navLabel": "4. Audit & Market",
+          "eyebrow": "04 / BENCHMARK & UX AUDIT",
+          "heading": "Market whitespace in India and five critical defects found in Figma",
           "variant": "default",
           "blocks": [
             {
-              "id": "cr-eng-callout",
+              "id": "sg-disc-p",
+              "type": "paragraph",
+              "text": "Benchmarked against public docs for Awign, Taskmo (Quess), Urban Company, and Apna, then audited against live screens."
+            },
+            {
+              "id": "sg-competitor-table",
+              "type": "table",
+              "title": "Competitive Positioning",
+              "columns": [
+                "Platform",
+                "Strengths",
+                "Trade-Off",
+                "SuperGIG Opportunity"
+              ],
+              "rows": [
+                [
+                  "Awign & Taskmo",
+                  "Enterprise fulfillment & milestone pay",
+                  "Rigid SLA pricing; no negotiation",
+                  "Pair IST locks & gender splits with live Rate Negotiation"
+                ],
+                [
+                  "Urban Company",
+                  "Aadhaar/PAN/police KYC, Mon/Wed/Fri pay & insurance",
+                  "Heavy center-based onboarding",
+                  "Clear KYC & predictable payouts with fast crew onboarding"
+                ],
+                [
+                  "Apna",
+                  "Fast OTP sign-in, regional reach & rapid posting",
+                  "No shift-level conflict locking",
+                  "Add Work Bros, partial payouts, waitlist backfill & desktop ops"
+                ]
+              ]
+            },
+            {
+              "id": "sg-audit-table",
+              "type": "table",
+              "title": "Heuristic Audit Findings",
+              "columns": [
+                "Audit Finding",
+                "Observed Evidence",
+                "Fix Priority"
+              ],
+              "rows": [
+                [
+                  "Unit & Copy Bug",
+                  "Cards show 5.5FT–6.5FT; Rules print \"between 5.5cm and 6.5cm\".",
+                  "Standardize feet units across screens"
+                ],
+                [
+                  "Token Drift",
+                  "Feed CTA drifts blue; detail badges introduce bright mint green.",
+                  "Enforce Black + Electric Violet + Acid Lime tokens"
+                ],
+                [
+                  "Type & Table Clip",
+                  "Badges/headers drop to 8–11px; mobile STATUS header clips right.",
+                  "Enforce 13px floor & responsive reflow"
+                ],
+                [
+                  "Desktop Space Waste",
+                  "430px centered column leaves ~66% laptop empty; 8-section post form.",
+                  "Split form to 4 steps & adopt 1200px split panes"
+                ],
+                [
+                  "Ledger Mismatch",
+                  "Payments show ₹30,000 (5 gigs); Profile modal shows static ₹24,500.",
+                  "Bind profile summaries to live ledger data"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ia",
+          "navLabel": "5. IA & Flows",
+          "eyebrow": "05 / ARCHITECTURE & FLOWS",
+          "heading": "Role-segregated workspaces wired to marketplace rules",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "sg-ia-img",
+              "type": "image-showcase",
+              "title": "Information Architecture & Role Switcher",
+              "image": "images/supergig/ia-diagram.png",
+              "frame": "none",
+              "fit": "contain",
+              "caption": "Guests verify via +91 OTP/Google into Seeker or Creator modes with header switching; new gigs require Admin approval before publishing."
+            },
+            {
+              "id": "sg-ia-zones",
+              "type": "step-cards-grid",
+              "columns": 2,
+              "cards": [
+                {
+                  "label": "ZONE 01 • ENTRY",
+                  "title": "Public & Onboarding",
+                  "body": "Landing -> Public Feed Preview -> +91 OTP / Google -> Role Picker -> Core Profile (18+ DOB, gender, height, city)."
+                },
+                {
+                  "label": "ZONE 02 • SEEKER (4 TABS)",
+                  "title": "Mobile Discovery & Payouts",
+                  "body": "• Home: Counters, 40% prompt & picks\n• Browse: Search, category pills & matched feed\n• Applied: Submissions (pending/waitlisted) vs. Active/Completed/Payments\n• Profile: Weighted builder, KYC & role switch"
+                },
+                {
+                  "label": "ZONE 03 • CREATOR (4 TABS)",
+                  "title": "Hiring & Settlement",
+                  "body": "• Dashboard: Active, pending, applicants & hired\n• Post Job: Publish or duplicate gigs\n• My Jobs: Candidate rosters & checkout\n• Profile: Company info & Seeker switcher"
+                },
+                {
+                  "label": "ZONE 04 • ADMIN (3 TABS)",
+                  "title": "Governance Suite",
+                  "body": "• Stats: KPIs (Users, Pending, Live, Bids)\n• Queue: Pending, Reviewing, Approved, Rejected\n• Users: Search, KYC check, bans & global ledger"
+                }
+              ]
+            },
+            {
+              "id": "sg-blueprint-table",
+              "type": "table",
+              "title": "Service Blueprint Across Roles",
+              "columns": [
+                "Stage",
+                "Frontstage Flow",
+                "System Rules"
+              ],
+              "rows": [
+                [
+                  "Onboarding",
+                  "OTP/Google -> Role Picker -> Lean Profile",
+                  "Supabase Auth phone lock, 18+ floor, dual-role state"
+                ],
+                [
+                  "Publishing",
+                  "Post Job (venues, IST times, gender splits/pay, <=3 tags) -> Queue",
+                  "Pending hold until Admin approves or writes >= 5-char rejection"
+                ],
+                [
+                  "Hiring",
+                  "Eligible Feed, Work Bro toggle, Rate Negotiate, Roster Accept",
+                  "Gender slot limits, height bounds & IST auto-withdraw on overlap"
+                ],
+                [
+                  "Settlement",
+                  "2-step withdraw, Seeker ledger, Creator checkout & Waitlist",
+                  "24h cancel lock, slot-reopen alert, V2 proration & backfill"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wireframes",
+          "navLabel": "6. Wireframes",
+          "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
+          "heading": "Four structural explorations solving clutter, form fatigue, and drop-offs",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "sg-wf-grid",
+              "type": "media-grid",
+              "title": "Wireframe Explorations (1–4)",
+              "columns": 2,
+              "aspect": "wide",
+              "items": [
+                {
+                  "image": "images/supergig/wf-a-card-tags.png",
+                  "title": "1 / Scannable Card & Eligibility Chip",
+                  "caption": "Capped tags to 3 + overflow and added \"Showing shifts matching Male • 5.8ft\"."
+                },
+                {
+                  "image": "images/supergig/wf-b-4step-wizard.png",
+                  "title": "2 / 4-Step Creator Wizard",
+                  "caption": "Chunked 8 sections into Role, IST Schedule, Gender Splits & Preview with draft recovery."
+                },
+                {
+                  "image": "images/supergig/wf-c-admin-split.png",
+                  "title": "3 / 1280px Desktop Split-Pane",
+                  "caption": "360px queue rail beside an 800px inspector eliminates blank laptop margins."
+                },
+                {
+                  "image": "images/supergig/wf-d-partial-backfill.png",
+                  "title": "4 / Partial Pay & Waitlist Backfill",
+                  "caption": "Adds hourly/half-day adjustments with reason plus 1-tap waitlist replacement."
+                }
+              ]
+            },
+            {
+              "id": "sg-proto-showcase",
+              "type": "image-showcase",
+              "title": "Interactive Prototype: Prorated Settlement & Urgent Backfill",
+              "image": "images/supergig/prototype-proration-backfill.png",
+              "frame": "none",
+              "fit": "contain",
+              "caption": "Hour settlement presets (8/8 hrs ₹2,500, 6/8 hrs ₹1,875, 4/8 hrs ₹1,250, 0 hrs ₹0) paired with a 15-minute urgent replacement offer."
+            }
+          ]
+        },
+        {
+          "id": "system",
+          "navLabel": "7. UI & Copy",
+          "eyebrow": "07 / DESIGN SYSTEM & COPY",
+          "heading": "High-contrast tokens, 13px–16px type guardrails, and honest microcopy",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "sg-sys-media",
+              "type": "media-grid",
+              "title": "Figma Variables & Mobile Typography Scale",
+              "columns": 2,
+              "aspect": "wide",
+              "items": [
+                {
+                  "image": "images/supergig/design-system-colors.png",
+                  "title": "Color Tokens",
+                  "caption": "#000000 canvas + #333333 cards; #7D39EB/#B28BFF borders/tabs; #C6FF33/#D9FF66 strictly for primary CTAs & ₹ pay; #FFFFFF + 50–60% ink."
+                },
+                {
+                  "image": "images/supergig/design-system-typography.png",
+                  "title": "Type & Touch Floors",
+                  "caption": "Plus Jakarta Sans (600–700) for titles, ₹ pay & CTAs; DM Sans (400–500) for metadata. Floors: 13px labels, 14px CTA, 15px body, 16px zoom-safe inputs."
+                }
+              ]
+            },
+            {
+              "id": "sg-copy-cards",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "TONE • ENTRY",
+                  "title": "Direct value positioning",
+                  "body": "\"The Premium Gig Marketplace For India's Best Minds.\", \"Connect. Work. Earn.\" & \"Choose Your Journey\"."
+                },
+                {
+                  "label": "TONE • GUIDANCE",
+                  "title": "Context beside key actions",
+                  "body": "\"Apply together to secure shifts side-by-side\" (Work Bros); counter-offers \"within 10–15% of original budget\"."
+                },
+                {
+                  "label": "TONE • TRUST",
+                  "title": "Plain manual boundaries",
+                  "body": "\"Checks are carried out manually by the Supergig team\" (KYC) & brief rejection prompts."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ui-designs",
+          "navLabel": "8. Core Screens",
+          "eyebrow": "08 / CORE UI SCREENS",
+          "heading": "Figma Auto Layout flows across 390×844 mobile and 1280×800 desktop",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "sg-ui-group-a",
+              "type": "media-grid",
+              "title": "Guest Entry, +91 OTP & Role Onboarding (01–04)",
+              "columns": 4,
+              "aspect": "phone",
+              "items": [
+                {
+                  "image": "images/supergig/ui-01-landing.png",
+                  "title": "01 / Landing",
+                  "caption": "Hire / Find Work CTA & 3 value tiles."
+                },
+                {
+                  "image": "images/supergig/ui-02-public-feed.png",
+                  "title": "02 / Public Feed",
+                  "caption": "Guest shift cards before sign-in."
+                },
+                {
+                  "image": "images/supergig/ui-03-signin.png",
+                  "title": "03 / +91 OTP & Google",
+                  "caption": "Phone OTP, Google & test roles."
+                },
+                {
+                  "image": "images/supergig/ui-04-role-picker.png",
+                  "title": "04 / Role Onboarding",
+                  "caption": "Split Seeker vs. Creator entry."
+                }
+              ]
+            },
+            {
+              "id": "sg-ui-group-b",
+              "type": "media-grid",
+              "title": "Seeker Profile, Matched Feeds, Negotiation & Payouts (05–10)",
+              "columns": 3,
+              "aspect": "phone",
+              "items": [
+                {
+                  "image": "images/supergig/ui-05-core-profile.png",
+                  "title": "05 / Core Profile",
+                  "caption": "Verified phone, 18+ DOB, gender, height & city."
+                },
+                {
+                  "image": "images/supergig/ui-06-male-feed.png",
+                  "title": "06 / Male Feed",
+                  "caption": "Eligibility filter, Work Bros & 0/10 SLOTS counter."
+                },
+                {
+                  "image": "images/supergig/ui-07-female-feed.png",
+                  "title": "07 / Female Feed",
+                  "caption": "Surfaces 3 female-eligible hospitality shifts."
+                },
+                {
+                  "image": "images/supergig/ui-08-gig-detail.png",
+                  "title": "08 / Gig Detail",
+                  "caption": "Itinerary, dress code, 24h rules & sticky pay bar."
+                },
+                {
+                  "image": "images/supergig/ui-09-rate-negotiate.png",
+                  "title": "09 / Rate Negotiation",
+                  "caption": "Bottom sheet with 10–15% offer tip."
+                },
+                {
+                  "image": "images/supergig/ui-10-seeker-payouts.png",
+                  "title": "10 / Seeker Payments",
+                  "caption": "₹30,000 Confirmed Paid across 5 gigs."
+                }
+              ]
+            },
+            {
+              "id": "sg-ui-group-c",
+              "type": "media-grid",
+              "title": "Creator Dashboard, Authoring & Roster (11–14)",
+              "columns": 4,
+              "aspect": "phone",
+              "items": [
+                {
+                  "image": "images/supergig/ui-11-creator-dashboard.png",
+                  "title": "11 / Creator Home",
+                  "caption": "Pipeline KPIs & review history."
+                },
+                {
+                  "image": "images/supergig/ui-12-creator-jobs.png",
+                  "title": "12 / My Jobs",
+                  "caption": "Active, Completed & Payments tabs."
+                },
+                {
+                  "image": "images/supergig/ui-13-creator-post-job.png",
+                  "title": "13 / Post Opportunity",
+                  "caption": "Multi-section builder & tag chips."
+                },
+                {
+                  "image": "images/supergig/ui-14-creator-candidates.png",
+                  "title": "14 / Roster",
+                  "caption": "HIRED crew, bids, phones & slot release."
+                }
+              ]
+            },
+            {
+              "id": "sg-ui-group-d",
+              "type": "media-grid",
+              "title": "Admin Queue, Rejection & Governance (15–18)",
+              "columns": 4,
+              "aspect": "phone",
+              "items": [
+                {
+                  "image": "images/supergig/ui-15-admin-queue.png",
+                  "title": "15 / Review Queue",
+                  "caption": "4-tab queue with Approve / Reject."
+                },
+                {
+                  "image": "images/supergig/ui-16-admin-reject.png",
+                  "title": "16 / Reject Modal",
+                  "caption": "Mandatory written reason to Creator."
+                },
+                {
+                  "image": "images/supergig/ui-17-admin-users.png",
+                  "title": "17 / User Bans",
+                  "caption": "Role badges with Suspend / Ban actions."
+                },
+                {
+                  "image": "images/supergig/ui-18-admin-ledger.png",
+                  "title": "18 / Global Bids",
+                  "caption": "Ledger across all 9 submitted bids."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "decisions",
+          "navLabel": "9. Decisions & Edge Cases",
+          "eyebrow": "09 / DECISIONS, EDGE CASES & TECH",
+          "heading": "Key UX trade-offs, failure recovery, and engineering constraints",
+          "variant": "default",
+          "blocks": [
+            {
+              "id": "sg-dec-compare",
+              "type": "media-grid",
+              "title": "Before vs. After: Audited MVP UI vs. Proposed V2",
+              "columns": 2,
+              "aspect": "wide",
+              "items": [
+                {
+                  "image": "images/supergig/decision-before-live.png",
+                  "title": "Before: Audited live UI",
+                  "caption": "5.5cm bug, hidden filter logic, <13px tags, blue CTA drift, ₹24,500 mismatch & 430px desktop shell."
+                },
+                {
+                  "image": "images/supergig/decision-after-v2.png",
+                  "title": "After: Proposed V2 spec",
+                  "caption": "5.5FT fixed, \"Matched for Male • 5.8FT\" chip, 13px floor, Acid Lime CTA, ₹30,000 sync & 1200px split panes."
+                }
+              ]
+            },
+            {
+              "id": "sg-dec-list",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "DECISION 01 • SWITCHER",
+                  "title": "Header toggle over separate apps",
+                  "body": "Lets agency founders hire and take shifts under one account without managing two logins."
+                },
+                {
+                  "label": "DECISION 02 • ONBOARDING",
+                  "title": "4-field gate + 40% prompt",
+                  "body": "18+ DOB, gender, height & city unlock the feed quickly; full bio and skills come afterward."
+                },
+                {
+                  "label": "DECISION 03 • SCREENING",
+                  "title": "Pre-apply IST & rule locks",
+                  "body": "Blocking bad fits upfront cuts creator noise—paired with fixing 5.5cm -> FT and filter chips."
+                },
+                {
+                  "label": "DECISION 04 • TRUST",
+                  "title": "2-step cancel & honest labels",
+                  "body": ">24h inline withdrawal and clear manual-KYC / simulated-checkout labels protect user trust."
+                },
+                {
+                  "label": "DECISION 05 • RESPONSIVE",
+                  "title": "390px seeker vs. 1200px ops",
+                  "body": "Keeps mobile thumb reach for workers while ending table clipping and blank margins on laptop."
+                },
+                {
+                  "label": "EDGE & GOVERNANCE",
+                  "title": "Collisions, waitlists & bans",
+                  "body": "• IST collision auto-withdraws bids\n• Full pools flip CTA to Waitlist\n• V2 adds partial pay & 1-tap backfill\n• Ban locks out; Suspend stays read-only"
+                }
+              ]
+            },
+            {
+              "id": "sg-resp-grid",
+              "type": "media-grid",
+              "title": "Desktop Ops Framing (1280×800)",
+              "columns": 2,
+              "aspect": "wide",
+              "items": [
+                {
+                  "image": "images/supergig/responsive-desktop-admin.png",
+                  "title": "Admin on 1280×800",
+                  "caption": "Centered 430px column wastes ~66% width, motivating Exploration 3."
+                },
+                {
+                  "image": "images/supergig/responsive-desktop-landing.png",
+                  "title": "Landing on 1280×800",
+                  "caption": "Keeps pinch-zoom and 16px touch inputs intact."
+                }
+              ]
+            },
+            {
+              "id": "sg-edge-screens",
+              "type": "media-grid",
+              "title": "Captured Edge, Empty & Recovery Screens",
+              "columns": 3,
+              "aspect": "phone",
+              "items": [
+                {
+                  "image": "images/supergig/edge-04-copy-bug.png",
+                  "title": "04 / Rules & 5.5cm Bug",
+                  "caption": "14-day & cancel terms; \"5.5cm\" bug & mint CTA."
+                },
+                {
+                  "image": "images/supergig/edge-05-404.png",
+                  "title": "05 / 404 Recovery",
+                  "caption": "\"This page isn't here\" routes back to open gigs."
+                },
+                {
+                  "image": "images/supergig/edge-13-empty-submissions.png",
+                  "title": "13 / Empty Submissions",
+                  "caption": "\"No Pending Submissions\" guides to Browse."
+                },
+                {
+                  "image": "images/supergig/edge-15-profile-43.png",
+                  "title": "15 / 43% Profile Alert",
+                  "caption": "Flags missing Bio, Skills, Locations & Experience."
+                },
+                {
+                  "image": "images/supergig/edge-16-kyc-boundary.png",
+                  "title": "16 / Manual KYC",
+                  "caption": "Aadhaar (12 digits), PAN & <=5MB marked manual."
+                },
+                {
+                  "image": "images/supergig/edge-22-empty-ledger.png",
+                  "title": "22 / Empty Ledger",
+                  "caption": "Confirms all completed gigs are paid out."
+                }
+              ]
+            },
+            {
+              "id": "sg-tech-callout",
               "type": "callout",
-              "eyebrow": "Challenge & Solution",
-              "title": "Canvas Micro-Graphs & Batched Visual Deltas",
-              "text": "Challenge: Rendering thousands of real-time WebSocket order updates without CPU lag. Solution: Designed a minimal canvas-based micro-graph system paired with batched visual delta animations that keep 60fps responsiveness under load."
+              "eyebrow": "Supporting Tech Context",
+              "title": "Platform constraints shaping the UI (Next.js & Supabase)",
+              "text": "• Auth & Concurrency: Next.js + Supabase Auth (read-only verified phones via +91 OTP/Google) and RLS with atomic locks for Work Bros (2 slots; up to 6 on 20+ slot gigs).\n• IST & Alerts: Schedules normalize to UTC+5:30 IST and sync in-app updates with email/WhatsApp triggers; audit flagged clickable card divs (a11y) and static profile totals needing live ledger binding."
             }
           ]
         },
         {
           "id": "outcomes",
-          "navLabel": "Impact",
-          "eyebrow": "Impact & Takeaways",
-          "heading": "40,000+ active traders in 60 days and 68% fewer order errors",
+          "navLabel": "10. Outcomes",
+          "eyebrow": "10 / OUTCOMES & NEXT PLAN",
+          "heading": "Verified design deliverables separated from unvalidated targets",
           "variant": "default",
           "blocks": [
             {
-              "id": "cr-metrics",
-              "type": "metrics-row",
-              "metrics": [
-                {
-                  "value": "+42%",
-                  "label": "Session Duration",
-                  "context": "Increase in average active trading session length"
-                },
-                {
-                  "value": "-68%",
-                  "label": "Submission Errors",
-                  "context": "Reduction in misconfigured orders and slippage"
-                },
-                {
-                  "value": "40,000+",
-                  "label": "Private Beta Adoption",
-                  "context": "Active traders onboarded within first 60 days"
-                }
-              ]
+              "id": "sg-truth-callout",
+              "type": "callout",
+              "eyebrow": "Evidence Discipline",
+              "title": "Pre-launch baseline: deliverables vs. hypotheses",
+              "text": "No live analytics or user testing ran yet, separating shipped design specs from V2 targets."
             },
             {
-              "id": "cr-takeaways",
+              "id": "sg-outcome-split",
               "type": "split-two-col",
               "left": {
-                "title": "Target Audience Fit",
-                "text": "High-volume crypto day traders, institutional asset managers, and yield strategists requiring sub-second telemetry and modular desktop ergonomics."
+                "title": "Verified Deliverables",
+                "text": "• 3-Role Figma System: Complete Guest, Seeker, Creator & Admin flows with Work Bros, Rate Negotiate, Moderation & Payouts.\n• Token & Accessibility Spec: Enforced #000000 / #7D39EB / #C6FF33 hierarchy, Plus Jakarta + DM Sans & 16px touch inputs.\n• Pre-Scale Audit Fixes: Pinpointed 5.5cm->5.5FT copy bug, blue/mint drift, <13px badges, clipped headers & desktop split panes."
               },
               "right": {
-                "title": "Tools & Stack Deployed",
-                "text": "Built and validated across Figma, Design Systems, Data Visualization, Webflow/React, and Tailwind CSS."
+                "title": "V2 Hypotheses & Validation Plan",
+                "text": "• Expected Impact: Cut Creator form drop-off via the 4-step wizard and speed Admin triage via 1200px split panes while enforcing >= 5-char rejections.\n• Next Usability Study: Run 5 think-aloud sessions (3 mobile Seekers on Work Bros/IST/Negotiate; 2 Creators on 4-step builder & proration) + 3 desktop Admin trials."
               }
+            },
+            {
+              "id": "sg-closing-quote",
+              "type": "quote",
+              "quote": "Complete 3-role Figma system, strict token hierarchy, and candid UX audit grounded in the SuperGIG MVP—ready for lean Seeker, Creator, and Admin testing.",
+              "attribution": "Abey Paul, UI/UX Product Designer"
             }
           ]
         }
@@ -3509,15 +4062,6 @@ function mount(sectionEl, ctx) {
   }
 
   function renderHudControls(hudType) {
-    if (hudType === 'crypto-ticker') {
-      return `
-        <div class="mockup-controls-row">
-          <button type="button" class="pill-badge mockup-switch-btn active" data-crypto-tf="1H">1H</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-crypto-tf="1D">1D</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-crypto-tf="1W">1W</button>
-        </div>
-      `;
-    }
     if (hudType === 'ring-biometrics') {
       return `
         <div class="mockup-controls-row">
@@ -3531,15 +4075,6 @@ function mount(sectionEl, ctx) {
   }
 
   function renderHudOverlay(hudType) {
-    if (hudType === 'crypto-ticker') {
-      return `
-        <div class="mockup-hud-pill mono hud-bottom-left">
-          <span class="hud-label">BTC/USD:</span>
-          <span id="crypto-live-price" class="hud-value">$68,420.50</span>
-          <span id="crypto-live-change" class="hud-delta">+1.45%</span>
-        </div>
-      `;
-    }
     if (hudType === 'ring-biometrics') {
       return `
         <div class="mockup-hud-pill mono hud-bottom-right">
@@ -3553,6 +4088,19 @@ function mount(sectionEl, ctx) {
       `;
     }
     return '';
+  }
+
+  function renderMockupPlaceholder(cs, card) {
+    const label = card.placeholderLabel || `${cs.title} presentation mockup`;
+    const note = card.placeholderNote || 'Add a custom showcase mockup here (1740 × 960 px). Live MVP screens, flows, and V2 designs open inside the case study.';
+    return `
+      <div class="mockup-placeholder-slot" role="region" aria-label="Reserved mockup slot for ${esc(cs.title)}">
+        <div class="mockup-placeholder-kicker mono">Mockup slot &bull; Reserved</div>
+        <div class="mockup-placeholder-title">${esc(label)}</div>
+        <p class="mockup-placeholder-desc">${esc(note)}</p>
+        <span class="mockup-placeholder-spec mono">Placeholder &bull; No generated mockup</span>
+      </div>
+    `;
   }
 
   function getCards() {
@@ -3734,7 +4282,9 @@ function mount(sectionEl, ctx) {
                 ${renderHudControls(card.hudType)}
               </div>
               <div class="mockup-browser-body">
-                ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />` : ''}
+                ${imgUrl
+                  ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
+                  : renderMockupPlaceholder(cs, card)}
                 ${renderHudOverlay(card.hudType)}
               </div>
             </div>
@@ -3776,32 +4326,7 @@ function mount(sectionEl, ctx) {
   }
 
   function bindCardInteractions() {
-    // 1. Live Mockup: Crypto Rock Timeframe Switcher
-    const tfButtons = sectionEl.querySelectorAll('[data-crypto-tf]');
-    const cryptoPrice = sectionEl.querySelector('#crypto-live-price');
-    const cryptoChange = sectionEl.querySelector('#crypto-live-change');
-    const tfData = {
-      '1H': { price: '$68,420.50', change: '+1.45%' },
-      '1D': { price: '$69,850.12', change: '+3.82%' },
-      '1W': { price: '$72,110.80', change: '+8.65%' }
-    };
-
-    tfButtons.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        tfButtons.forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const tf = btn.getAttribute('data-crypto-tf');
-        if (cryptoPrice && cryptoChange && tfData[tf]) {
-          cryptoPrice.textContent = tfData[tf].price;
-          cryptoChange.textContent = tfData[tf].change;
-        }
-        ctx.audio?.click();
-      });
-    });
-
-    // 2. Live Mockup: Wowra Ring Biometric Switcher
+    // 1. Live Mockup: Wowra Ring Biometric Switcher
     const ringModes = sectionEl.querySelectorAll('[data-ring-metric]');
     const ringScore = sectionEl.querySelector('#ring-score-val');
     const ringDesc = sectionEl.querySelector('#ring-score-desc');
@@ -4416,6 +4941,25 @@ function mount(modalOverlay, ctx) {
       : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
     const layout = hero.layout || 'browser-frame';
 
+    if (layout === 'mockup-placeholder' || (!frames[0]?.image && !study.card?.image)) {
+      const sectionCount = Array.isArray(study.sections) ? study.sections.length : 0;
+      const specText = hero.slotDimensions || '1740 × 960 px (16:9)';
+      const countLabel = hero.captureSummary || (sectionCount ? `${sectionCount} chapters below` : 'Case study below');
+      return `
+        <div class="cs-hero-mockup-slot" role="region" aria-label="Reserved mockup slot">
+          <div class="cs-mockup-slot-corners" aria-hidden="true"></div>
+          <div class="cs-mockup-slot-kicker">Presentation mockup slot &bull; Reserved</div>
+          <div class="cs-mockup-slot-title">${esc(hero.placeholderTitle || `${study.title} presentation mockup`)}</div>
+          <p class="cs-mockup-slot-desc">${esc(hero.placeholderNote || 'Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. Live product screens, flows, and V2 explorations appear below.')}</p>
+          <div class="cs-mockup-slot-specs">
+            <span>${esc(specText)}</span>
+            <span>No generated mockup</span>
+            <span>${esc(countLabel)}</span>
+          </div>
+        </div>
+      `;
+    }
+
     if (layout === 'triple-mockup') {
       const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
       return `
@@ -4515,18 +5059,23 @@ function mount(modalOverlay, ctx) {
       }
 
       case 'media-grid': {
-        const cols = Math.min(3, Math.max(1, Number(blk.columns) || 3));
+        const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
+        const aspectCls = blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
+        const gridCls = blk.aspect === 'phone' ? 'is-phone-grid' : '';
         return `
-          <div class="cs-media-grid" style="--cols:${cols}">
-            ${(blk.items || []).map((item) => `
-              <figure class="cs-media-card">
-                <div class="cs-media-thumb" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
-                  <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" />
-                </div>
-                ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
-                ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
-              </figure>
-            `).join('')}
+          <div class="cs-media-block">
+            ${blk.title ? `<div class="cs-media-group-title">${esc(blk.title)}</div>` : ''}
+            <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
+              ${(blk.items || []).map((item) => `
+                <figure class="cs-media-card">
+                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
+                    <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" loading="lazy" />
+                  </div>
+                  ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
+                  ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
+                </figure>
+              `).join('')}
+            </div>
           </div>
         `;
       }
@@ -4573,15 +5122,18 @@ function mount(modalOverlay, ctx) {
         `;
       }
 
-      case 'image-showcase':
+      case 'image-showcase': {
+        const containCls = blk.fit === 'contain' ? 'is-contain' : '';
         return `
           <figure class="cs-image-showcase">
-            <div class="cs-image-wrap" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption)}">
-              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || 'Showcase visual')}" />
+            ${blk.title ? `<div class="cs-image-showcase-title">${esc(blk.title)}</div>` : ''}
+            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption || blk.title)}">
+              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || blk.title || 'Showcase visual')}" loading="lazy" />
             </div>
             ${blk.caption ? `<figcaption class="cs-image-caption">${esc(blk.caption)}</figcaption>` : ''}
           </figure>
         `;
+      }
 
       case 'bullet-list': {
         const tag = blk.style === 'numbered' ? 'ol' : 'ul';
@@ -4629,6 +5181,31 @@ function mount(modalOverlay, ctx) {
             </div>
           </div>
         `;
+
+      case 'table': {
+        const cols = Array.isArray(blk.columns) ? blk.columns : [];
+        const rows = Array.isArray(blk.rows) ? blk.rows : [];
+        return `
+          <div class="cs-table-block">
+            ${blk.title ? `<div class="cs-table-title">${esc(blk.title)}</div>` : ''}
+            <div class="cs-table-wrap">
+              <table class="cs-table">
+                ${cols.length ? `
+                  <thead>
+                    <tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>
+                  </thead>
+                ` : ''}
+                <tbody>
+                  ${rows.map((row) => `
+                    <tr>${(Array.isArray(row) ? row : []).map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${blk.caption ? `<div class="cs-table-caption">${esc(blk.caption)}</div>` : ''}
+          </div>
+        `;
+      }
 
       default:
         return '';
@@ -4690,7 +5267,9 @@ function mount(modalOverlay, ctx) {
     const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
     const nextStudy = ctx.caseStudies?.getNext(study.id);
     const sections = study.sections || [];
-    const backdropImg = resolveImg(study.hero?.backdropImage || study.card?.image);
+    const backdropImg = (study.hero?.layout === 'mockup-placeholder' && !study.hero?.backdropImage)
+      ? ''
+      : resolveImg(study.hero?.backdropImage || study.card?.image);
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
     const ctaUrl = study.hero?.ctaUrl || '#';

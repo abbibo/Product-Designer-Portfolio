@@ -1,7 +1,13 @@
 /* [LAYER 01] No-Code Case Study Customization Studio Controller */
 export function initCaseStudyStudio(ctx, callbacks = {}) {
   const ASSET_PRESETS = [
-    { label: 'Crypto Terminal (Work 1)', value: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg' },
+    { label: 'SuperGIG Hero Overview', value: 'images/supergig/hero-overview.png' },
+    { label: 'SuperGIG IA Diagram', value: 'images/supergig/ia-diagram.png' },
+    { label: 'SuperGIG V2 Prototype', value: 'images/supergig/prototype-proration-backfill.png' },
+    { label: 'SuperGIG Before/After V2', value: 'images/supergig/decision-after-v2.png' },
+    { label: 'SuperGIG Seeker Dashboard', value: 'images/supergig/hero-seeker-dashboard.png' },
+    { label: 'SuperGIG Creator Dashboard', value: 'images/supergig/hero-creator-dashboard.png' },
+    { label: 'SuperGIG Admin Panel', value: 'images/supergig/hero-admin-dashboard.png' },
     { label: 'Biometric Ring (Work 2)', value: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg' },
     { label: 'Eco LMS Portal (Work 3)', value: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg' },
     { label: 'Studio Showroom (Work 4)', value: 'images/cdn/69c0210857a69405e891472b_Work_4.jpg' },
@@ -18,13 +24,14 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
     { type: 'metadata-grid', label: 'Metadata Grid', hint: 'Role, Timeline, Team, Skills' },
     { type: 'callout', label: 'Insight Callout', hint: 'Highlighted soft card' },
     { type: 'step-cards-grid', label: 'Journey / Step Cards', hint: 'Numbered 2-3 col cards' },
-    { type: 'media-grid', label: 'Media Gallery Grid', hint: '1-3 col image + caption cards' },
+    { type: 'media-grid', label: 'Media Gallery Grid', hint: '1-4 col image + caption cards' },
     { type: 'carousel', label: 'Interactive Carousel', hint: 'Swipeable slides + dots' },
     { type: 'image-showcase', label: 'Image Showcase', hint: 'Full-width framed visual' },
     { type: 'bullet-list', label: 'Editorial List', hint: 'Numbered or bulleted list' },
     { type: 'metrics-row', label: 'Impact Metrics', hint: 'KPI results grid' },
     { type: 'quote', label: 'Pull Quote', hint: 'Research or user quote' },
-    { type: 'split-two-col', label: '2-Column Split', hint: 'Takeaways or comparison' }
+    { type: 'split-two-col', label: '2-Column Split', hint: 'Takeaways or comparison' },
+    { type: 'table', label: 'Comparison Table', hint: 'Structured multi-column matrix' }
   ];
 
   let activeTab = 'sections'; // 'sections' | 'meta' | 'library'
@@ -262,14 +269,15 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
         </div>
       `).join('');
       fieldsHtml = `
-        <div class="studio-field">
-          <label class="studio-label">Columns</label>
-          <select class="studio-select" data-blk-num="columns" ${prefix}>
-            <option value="1" ${Number(blk.columns) === 1 ? 'selected' : ''}>1 Column</option>
-            <option value="2" ${Number(blk.columns) === 2 ? 'selected' : ''}>2 Columns</option>
-            <option value="3" ${Number(blk.columns) === 3 || !blk.columns ? 'selected' : ''}>3 Columns</option>
-          </select>
-        </div>
+          <div class="studio-field">
+            <label class="studio-label">Columns</label>
+            <select class="studio-select" data-blk-num="columns" ${prefix}>
+              <option value="1" ${Number(blk.columns) === 1 ? 'selected' : ''}>1 Column</option>
+              <option value="2" ${Number(blk.columns) === 2 ? 'selected' : ''}>2 Columns</option>
+              <option value="3" ${Number(blk.columns) === 3 || !blk.columns ? 'selected' : ''}>3 Columns</option>
+              <option value="4" ${Number(blk.columns) === 4 ? 'selected' : ''}>4 Columns</option>
+            </select>
+          </div>
         <div class="studio-sublist">${mediaHtml}</div>
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Media Card</button>
       `;
@@ -310,6 +318,14 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
       fieldsHtml = `
         <div class="studio-sublist">${metHtml}</div>
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="metrics" ${prefix}>+ Add KPI Metric</button>
+      `;
+    } else if (blk.type === 'table') {
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Table Title</label>
+          <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
+        </div>
+        <p class="studio-help-text">Structured matrix (${(blk.columns || []).length} columns, ${(blk.rows || []).length} rows). Edit rows directly via Export/Import JSON or <code>data/case-studies.json</code>.</p>
       `;
     }
 
@@ -453,6 +469,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
           <div class="studio-field">
             <label class="studio-label">Hero Presentation Layout</label>
             <select class="studio-select" data-hero-field="layout">
+              <option value="mockup-placeholder" ${study.hero?.layout === 'mockup-placeholder' ? 'selected' : ''}>Mockup Placeholder (Reserved Slot)</option>
               <option value="browser-frame" ${study.hero?.layout === 'browser-frame' ? 'selected' : ''}>Browser Frame (Desktop App / Web)</option>
               <option value="triple-mockup" ${study.hero?.layout === 'triple-mockup' ? 'selected' : ''}>Triple Mobile Frames (Stitch / Untitled Style)</option>
               <option value="single-frame" ${study.hero?.layout === 'single-frame' ? 'selected' : ''}>Single Floating Showcase Frame</option>

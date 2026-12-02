@@ -214,6 +214,18 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
           left: { title: 'Key Takeaway 01', text: 'Visualizing solutions early aligned engineering and product stakeholders far faster than written specs alone.' },
           right: { title: 'Key Takeaway 02', text: 'Validating mental models through low-friction prototypes prevented costly mid-sprint rework.' }
         };
+      case 'table':
+        return {
+          id: uid,
+          type: 'table',
+          title: 'Comparison Matrix',
+          columns: ['Criteria', 'Current Baseline', 'Proposed V2'],
+          rows: [
+            ['Workflow Step', 'Observed behavior', 'Streamlined experience'],
+            ['Outcome', 'Measured baseline', 'Target benchmark']
+          ],
+          caption: ''
+        };
       default:
         return { id: uid, type: 'paragraph', text: 'Custom text block.' };
     }
