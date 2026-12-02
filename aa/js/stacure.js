@@ -2093,13 +2093,13 @@ return { initCaseStudyStudio };
           "id": "tldr",
           "navLabel": "1. Overview",
           "eyebrow": "01 / OVERVIEW",
-          "heading": "Shift integrity, fair pay, and multi-role trust for Indian short-term staffing",
+          "heading": "Designing a more trusted way to find, manage, and work gig shifts",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-ov-p1",
               "type": "paragraph",
-              "text": "SuperGIG connects mobile-first Job Seekers, agency Job Creators, and Operations Admins around verified offline and remote shifts across events, hospitality, logistics, and field promotions."
+              "text": "SuperGIG is a mobile-first gig marketplace designed to connect job seekers with businesses and agencies hiring for short-term shifts across India. The platform brings discovery, eligibility checks, rate negotiation, worker coordination, and payment tracking into one connected experience. My focus was to create a seamless, role-adaptive experience for Seekers, Creators, and Operations Admins—making every shift easier to discover, manage, and complete with greater clarity and trust."
             },
             {
               "id": "sg-meta",
@@ -2108,15 +2108,15 @@ return { initCaseStudyStudio };
                 {
                   "label": "My Role",
                   "values": [
-                    "UI/UX Product Designer",
-                    "IA, Figma System, Wireframes, UI, Microcopy, Prototype & Audit"
+                    "UI/UX Product Designer (End-to-end Product Discovery",
+                    "Information Architecture)"
                   ]
                 },
                 {
                   "label": "Tooling",
                   "values": [
-                    "Figma (Variables, Components, Auto Layout)",
-                    "FigJam (Flows, Service Blueprints)"
+                    "Figma",
+                    "Claude code .Antigravity CLI"
                   ]
                 },
                 {
@@ -2134,15 +2134,6 @@ return { initCaseStudyStudio };
                   ]
                 }
               ]
-            },
-            {
-              "id": "sg-hero-capture",
-              "type": "image-showcase",
-              "title": "Three-role marketplace overview",
-              "image": "images/supergig/hero-overview.png",
-              "frame": "browser",
-              "fit": "contain",
-              "caption": "Mobile Seeker and Creator workflows wired to desktop Admin shift approvals."
             },
             {
               "id": "sg-hero-roles",
