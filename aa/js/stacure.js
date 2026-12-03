@@ -2108,8 +2108,8 @@ return { initCaseStudyStudio };
                 {
                   "label": "My Role",
                   "values": [
-                    "UI/UX Product Designer (End-to-end Product Discovery",
-                    "Information Architecture)"
+                    "UI/UX Product Designer",
+                    "End-to-end Product Discovery & Information Architecture"
                   ]
                 },
                 {
