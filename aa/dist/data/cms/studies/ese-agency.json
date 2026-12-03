@@ -1,0 +1,201 @@
+{
+  "id": "ese-agency",
+  "title": "Ese Agency",
+  "subtitle": "Cinematic digital showroom for a Canadian 3D animation and spatial film studio",
+  "category": "Creative Studio • Web",
+  "fullCategory": "Creative Studio Platform & Digital Showcase",
+  "client": "Ese Creative Studios",
+  "year": "2026",
+  "country": "Canada",
+  "role": "Creative Director & Lead Frontend Designer",
+  "duration": "3 Months (2026)",
+  "card": {
+    "summary": "Cinematic digital showroom and editorial portfolio for a Canadian boutique studio specializing in luxury 3D animation and spatial brand films.",
+    "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+    "imageAlt": "Ese Agency Bespoke 3D Portfolio Showcase",
+    "urlBar": "ese.agency/showroom",
+    "roleLabel": "Creative Director & Lead Frontend",
+    "impactLabel": "Performance",
+    "impactValue": "98 Lighthouse Score",
+    "stack": [
+      "Editorial Typography",
+      "GSAP Animation",
+      "Asset Streaming"
+    ],
+    "hudType": "none"
+  },
+  "hero": {
+    "layout": "editorial-banner",
+    "backdropImage": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+    "accentColor": "#e5c378",
+    "urlBar": "ese.agency/showroom",
+    "ctaLabel": "Inspect Motion Architecture",
+    "ctaUrl": "#craft",
+    "frames": [
+      {
+        "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+        "caption": "Spatial Brand Film Showroom",
+        "deviceLabel": "Showroom"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "tldr",
+      "navLabel": "Overview",
+      "eyebrow": "TL;DR",
+      "heading": "Overview",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "ese-ov",
+          "type": "paragraph",
+          "text": "Ese Agency is an award-winning Canadian boutique studio specializing in 3D architectural animation, spatial brand films, and luxury creative experiences for global brand managers, producers, and architectural developers."
+        },
+        {
+          "id": "ese-meta",
+          "type": "metadata-grid",
+          "items": [
+            {
+              "label": "Role",
+              "values": [
+                "Creative Director",
+                "Lead Frontend Designer"
+              ]
+            },
+            {
+              "label": "Timeline",
+              "values": [
+                "3 Months (2026)"
+              ]
+            },
+            {
+              "label": "Client",
+              "values": [
+                "Ese Creative Studios",
+                "Canada"
+              ]
+            },
+            {
+              "label": "Skills",
+              "values": [
+                "Creative Direction",
+                "GSAP Motion",
+                "Responsive Architecture",
+                "Performance Tuning"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brief",
+      "navLabel": "Brief",
+      "eyebrow": "The Brief",
+      "heading": "Their legacy portfolio was sluggish and visually cluttered — failing to reflect the fidelity of their 3D film craft.",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "ese-obj",
+          "type": "bullet-list",
+          "title": "Project Objectives",
+          "style": "numbered",
+          "items": [
+            "Build a lightning-fast, typography-led digital showroom with 60fps video streaming",
+            "Attain a 95+ Google Lighthouse performance score on mobile and desktop",
+            "Generate qualified enterprise creative direction inquiries"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "benchmarks",
+      "navLabel": "Benchmarks",
+      "eyebrow": "Research & Benchmarking",
+      "heading": "Analyzing Awwwards Site of the Year showrooms for compression and typographic pacing",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "ese-bench-grid",
+          "type": "media-grid",
+          "columns": 2,
+          "items": [
+            {
+              "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+              "title": "Media Streaming Latency",
+              "caption": "Heavy unbuffered video reels stalled first paint across prospective agency producers."
+            },
+            {
+              "image": "images/cdn/69c383913b738fa3d035a294_Services_3.jpg",
+              "title": "Editorial Personality",
+              "caption": "Replaced generic agency grids with bold serif hierarchy and disciplined monochrome whitespace."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "craft",
+      "navLabel": "Craft",
+      "eyebrow": "Architecture & Motion",
+      "heading": "Fullscreen Horizontal Reel -> Deep-Dive Project Dossiers -> Consultation Gateway",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "ese-split",
+          "type": "split-two-col",
+          "left": {
+            "title": "Monochrome Luxury System",
+            "text": "High-contrast monochrome architecture accented with subtle metallic gold states and fluid viewport choreography."
+          },
+          "right": {
+            "title": "Hardware-Composited Streaming",
+            "text": "Implemented progressive lazy image buffers and GPU-composited canvas transitions to eliminate buffering stutters."
+          }
+        },
+        {
+          "id": "ese-callout",
+          "type": "callout",
+          "eyebrow": "Performance Engineering",
+          "title": "60fps Full-Bleed Transitions Without Buffering",
+          "text": "By decoupling poster frame hydration from stream preloading and constraining animations strictly to transform/opacity layers, the showroom maintained 60fps across mobile and desktop."
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "navLabel": "Results",
+      "eyebrow": "Impact",
+      "heading": "+130% inbound enterprise leads and 98 Lighthouse performance",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "ese-metrics",
+          "type": "metrics-row",
+          "metrics": [
+            {
+              "value": "+130%",
+              "label": "Enterprise Leads",
+              "context": "Increase in inbound creative direction requests"
+            },
+            {
+              "value": "98",
+              "label": "Lighthouse Score",
+              "context": "Verified performance across mobile & desktop"
+            },
+            {
+              "value": "SOTD",
+              "label": "Design Recognition",
+              "context": "Featured as Site of the Day internationally"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "status": "published",
+  "updatedAt": "2026-12-03T10:59:31.644Z",
+  "revision": 1,
+  "attachments": []
+}

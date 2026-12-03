@@ -1,5 +1,5 @@
 /**
- * STACURE MODULAR ARCHITECTURE RUNTIME v4.0
+ * STACURE MODULAR ARCHITECTURE RUNTIME v4.1
  * Generated from portfolio.manifest.json — Layers & Isolated Section Controllers
  */
 
@@ -7,7 +7,7 @@
   'use strict';
 
   /* =========================================================================
-     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion, Case Studies)
+     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion, CMS)
      ========================================================================= */
   const RegistryModule = (() => {
 /* [LAYER 01] Modular Section Registry & Inter-Layer Event Bus */
@@ -364,119 +364,334 @@ function initGlobalMotion() {
 }
 return { initGlobalMotion };
 })();
-  const CaseStudiesStoreModule = (() => {
-/* [LAYER 01] Case Studies Data Store, Schema Factories & Persistent Customization Engine */
-function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
-  const STORAGE_KEY = 'stacure-case-studies-v1';
-  const defaultStudies = Array.isArray(seedPayload?.caseStudies) ? seedPayload.caseStudies : [];
+  const CmsStorageModule = (() => {
+/* [LAYER 01] IndexedDB + LocalStorage Persistence Adapter for Drafts, Offline Blobs & Revisions */
+function createCmsStorage() {
+  const DB_NAME = 'stacure-cms-db';
+  const DB_VERSION = 1;
+  const LEGACY_LS_KEY = 'stacure-case-studies-v1';
+  const META_LS_KEY = 'stacure-cms-meta-v1';
 
-  // Build Vite-hashed / DOM asset resolution index from static markup & registry
-  const assetMap = new Map();
-  function indexDomAssets() {
-    const collect = (rawSrc) => {
-      if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('http')) return;
-      const clean = rawSrc.replace(/^\.\//, '');
-      const filePart = clean.split('/').pop()?.replace(/-[a-zA-Z0-9_-]{8}(?=\.[a-z0-9]+$)/i, '');
-      if (filePart) assetMap.set(filePart, rawSrc);
-    };
+  const memoryDrafts = new Map();
+  const memoryAssets = new Map();
+  const memoryRevisions = new Map();
+  const memoryMeta = new Map();
+  const objectUrlCache = new Map();
 
-    const tpl = document.getElementById('stacure-asset-registry');
-    if (tpl && tpl.content) {
-      tpl.content.querySelectorAll('img[data-asset-key]').forEach((img) => {
-        const key = img.getAttribute('data-asset-key');
-        const resolved = img.getAttribute('src');
-        if (key && resolved) assetMap.set(key, resolved);
-        collect(resolved);
-      });
-    }
-    document.querySelectorAll('img[src]').forEach((img) => {
-      collect(img.getAttribute('src'));
+  let dbPromise = null;
+  let idbBroken = false;
+
+  function openDb() {
+    if (idbBroken || typeof indexedDB === 'undefined') return Promise.resolve(null);
+    if (dbPromise) return dbPromise;
+
+    dbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('drafts')) {
+            db.createObjectStore('drafts', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('assets')) {
+            db.createObjectStore('assets', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('revisions')) {
+            const store = db.createObjectStore('revisions', { keyPath: 'revId' });
+            store.createIndex('studyId', 'studyId', { unique: false });
+          }
+          if (!db.objectStoreNames.contains('meta')) {
+            db.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => {
+          idbBroken = true;
+          resolve(null);
+        };
+      } catch {
+        idbBroken = true;
+        resolve(null);
+      }
+    });
+    return dbPromise;
+  }
+
+  async function withStore(storeName, mode, fn) {
+    const db = await openDb();
+    if (!db) return null;
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(storeName, mode);
+        const store = tx.objectStore(storeName);
+        const res = fn(store);
+        tx.oncomplete = () => resolve(res?.result ?? true);
+        tx.onerror = () => reject(tx.error || new Error(`IndexedDB tx failed on ${storeName}`));
+      } catch (err) {
+        reject(err);
+      }
     });
   }
-  indexDomAssets();
 
-  function resolveAssetUrl(url) {
-    if (!url || typeof url !== 'string') return '';
-    if (url.startsWith('data:') || url.startsWith('blob:') || url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    if (assetMap.has(url)) return assetMap.get(url);
-    const filename = url.split('/').pop();
-    if (filename && assetMap.has(filename)) return assetMap.get(filename);
-    return url;
+  function idbGetAll(storeName) {
+    return openDb().then((db) => {
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        } catch {
+          resolve([]);
+        }
+      });
+    });
   }
+
+  async function saveDraft(id, record) {
+    const clean = { ...record, id };
+    memoryDrafts.set(id, clean);
+    try {
+      await withStore('drafts', 'readwrite', (store) => store.put(clean));
+    } catch (_) {}
+    return clean;
+  }
+
+  async function deleteDraft(id) {
+    memoryDrafts.delete(id);
+    try {
+      await withStore('drafts', 'readwrite', (store) => store.delete(id));
+    } catch (_) {}
+  }
+
+  async function loadAllDrafts() {
+    const rows = await idbGetAll('drafts');
+    if (Array.isArray(rows)) {
+      rows.forEach((r) => {
+        if (r?.id) memoryDrafts.set(r.id, r);
+      });
+    }
+    const out = {};
+    memoryDrafts.forEach((v, k) => { out[k] = v; });
+    return out;
+  }
+
+  async function clearAllDrafts() {
+    memoryDrafts.clear();
+    try {
+      await withStore('drafts', 'readwrite', (store) => store.clear());
+    } catch (_) {}
+  }
+
+  async function saveOfflineAsset(assetRecord) {
+    memoryAssets.set(assetRecord.id, assetRecord);
+    if (assetRecord.blob && typeof URL !== 'undefined' && URL.createObjectURL) {
+      if (!objectUrlCache.has(assetRecord.id)) {
+        objectUrlCache.set(assetRecord.id, URL.createObjectURL(assetRecord.blob));
+      }
+    }
+    try {
+      await withStore('assets', 'readwrite', (store) => store.put(assetRecord));
+    } catch (_) {}
+    return assetRecord;
+  }
+
+  async function loadOfflineAssets() {
+    const rows = await idbGetAll('assets');
+    if (Array.isArray(rows)) {
+      rows.forEach((r) => {
+        if (!r?.id) return;
+        memoryAssets.set(r.id, r);
+        if (r.blob && typeof URL !== 'undefined' && URL.createObjectURL && !objectUrlCache.has(r.id)) {
+          objectUrlCache.set(r.id, URL.createObjectURL(r.blob));
+        }
+      });
+    }
+    return Array.from(memoryAssets.values());
+  }
+
+  async function deleteOfflineAsset(assetId) {
+    memoryAssets.delete(assetId);
+    const cachedUrl = objectUrlCache.get(assetId);
+    if (cachedUrl && typeof URL !== 'undefined' && URL.revokeObjectURL) {
+      URL.revokeObjectURL(cachedUrl);
+    }
+    objectUrlCache.delete(assetId);
+    try {
+      await withStore('assets', 'readwrite', (store) => store.delete(assetId));
+    } catch (_) {}
+  }
+
+  function resolveIdbAssetUrl(idbPath) {
+    if (!idbPath || typeof idbPath !== 'string' || !idbPath.startsWith('idb://')) return '';
+    const assetId = idbPath.slice('idb://'.length);
+    if (objectUrlCache.has(assetId)) return objectUrlCache.get(assetId);
+    const rec = memoryAssets.get(assetId);
+    if (rec?.blob && typeof URL !== 'undefined' && URL.createObjectURL) {
+      const objUrl = URL.createObjectURL(rec.blob);
+      objectUrlCache.set(assetId, objUrl);
+      return objUrl;
+    }
+    return '';
+  }
+
+  async function saveRevision(revRecord, maxPerStudy = 30) {
+    memoryRevisions.set(revRecord.revId, revRecord);
+    try {
+      await withStore('revisions', 'readwrite', (store) => store.put(revRecord));
+      const all = await loadRevisions(revRecord.studyId);
+      if (all.length > maxPerStudy) {
+        const toDrop = all.slice(maxPerStudy);
+        await withStore('revisions', 'readwrite', (store) => {
+          toDrop.forEach((item) => {
+            memoryRevisions.delete(item.revId);
+            store.delete(item.revId);
+          });
+        });
+      }
+    } catch (_) {}
+    return revRecord;
+  }
+
+  async function loadRevisions(studyId = null) {
+    const rows = await idbGetAll('revisions');
+    if (Array.isArray(rows)) {
+      rows.forEach((r) => {
+        if (r?.revId) memoryRevisions.set(r.revId, r);
+      });
+    }
+    const list = Array.from(memoryRevisions.values());
+    const filtered = studyId ? list.filter((r) => r.studyId === studyId) : list;
+    return filtered.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+  }
+
+  async function setMeta(key, value) {
+    memoryMeta.set(key, value);
+    try {
+      await withStore('meta', 'readwrite', (store) => store.put({ key, value }));
+    } catch (_) {}
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const existing = JSON.parse(localStorage.getItem(META_LS_KEY) || '{}');
+        existing[key] = value;
+        localStorage.setItem(META_LS_KEY, JSON.stringify(existing));
+      }
+    } catch (_) {}
+  }
+
+  async function getMeta(key, fallback = null) {
+    if (memoryMeta.has(key)) return memoryMeta.get(key);
+    const rows = await idbGetAll('meta');
+    if (Array.isArray(rows)) {
+      rows.forEach((r) => { if (r?.key) memoryMeta.set(r.key, r.value); });
+      if (memoryMeta.has(key)) return memoryMeta.get(key);
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const existing = JSON.parse(localStorage.getItem(META_LS_KEY) || '{}');
+        if (Object.prototype.hasOwnProperty.call(existing, key)) return existing[key];
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
+  function readLegacyLocalStorage() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = localStorage.getItem(LEGACY_LS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.caseStudies) && parsed.caseStudies.length > 0) {
+        return parsed;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function clearLegacyLocalStorage() {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(LEGACY_LS_KEY);
+    } catch (_) {}
+  }
+
+  return {
+    saveDraft,
+    deleteDraft,
+    loadAllDrafts,
+    clearAllDrafts,
+    saveOfflineAsset,
+    loadOfflineAssets,
+    deleteOfflineAsset,
+    resolveIdbAssetUrl,
+    saveRevision,
+    loadRevisions,
+    setMeta,
+    getMeta,
+    readLegacyLocalStorage,
+    clearLegacyLocalStorage
+  };
+}
+return { createCmsStorage };
+})();
+  const CmsValidatorModule = (() => {
+/* [LAYER 01] CMS Schema Normalization, Validation, Diffing & Asset Reference Scanner */
+function createCmsValidator() {
+  const BLOCK_CATALOG = [
+    { type: 'paragraph', category: 'text', label: 'Paragraph', hint: 'Editorial prose block' },
+    { type: 'subheading', category: 'text', label: 'Subheading + Copy', hint: 'Feature or chapter narrative' },
+    { type: 'callout', category: 'text', label: 'Insight Callout', hint: 'Highlighted insight card' },
+    { type: 'quote', category: 'text', label: 'Pull Quote', hint: 'User or research quote' },
+    { type: 'bullet-list', category: 'text', label: 'Editorial List', hint: 'Numbered or bulleted takeaways' },
+    { type: 'split-two-col', category: 'text', label: '2-Column Split', hint: 'Side-by-side comparison or takeaways' },
+    { type: 'image-showcase', category: 'media', label: 'Image Showcase', hint: 'Full-width framed visual' },
+    { type: 'media-grid', category: 'media', label: 'Media Gallery Grid', hint: '1-4 col screens + captions' },
+    { type: 'carousel', category: 'media', label: 'Interactive Carousel', hint: 'Swipeable slides + device frames' },
+    { type: 'attachments', category: 'media', label: 'Documents & Links', hint: 'Downloadable PDFs, decks, specs' },
+    { type: 'metadata-grid', category: 'data', label: 'Metadata Grid', hint: 'Role, Timeline, Tooling, Scope' },
+    { type: 'step-cards-grid', category: 'data', label: 'Step / Journey Cards', hint: 'Numbered 2-3 col cards' },
+    { type: 'metrics-row', category: 'data', label: 'Impact Metrics', hint: 'KPI outcomes grid' },
+    { type: 'table', category: 'data', label: 'Comparison Table', hint: 'Structured matrix with editable cells' }
+  ];
 
   function clone(val) {
     return JSON.parse(JSON.stringify(val));
   }
 
-  function slugify(text) {
-    return String(text || 'case-study')
+  function slugify(text, fallback = 'case-study') {
+    return String(text || fallback)
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || `case-${Date.now()}`;
+      .replace(/^-+|-+$/g, '') || `${fallback}-${Date.now().toString(36)}`;
   }
 
   function uniqueId(base, existingIds) {
-    let candidate = slugify(base);
+    const clean = slugify(base);
+    let candidate = clean;
     let idx = 2;
-    while (existingIds.has(candidate)) {
-      candidate = `${slugify(base)}-${idx++}`;
+    while (existingIds && existingIds.has(candidate)) {
+      candidate = `${clean}-${idx++}`;
     }
     return candidate;
   }
 
-  function loadInitialState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.caseStudies) && parsed.caseStudies.length > 0) {
-          return parsed.caseStudies;
-        }
-      }
-    } catch (err) {
-      console.warn('[CaseStudiesStore] Failed to parse localStorage, using defaults.', err);
+  function computeHash(value) {
+    const str = typeof value === 'string' ? value : JSON.stringify(value);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
     }
-    return clone(defaultStudies);
+    return (h >>> 0).toString(16).padStart(8, '0');
   }
 
-  let studies = loadInitialState();
-  let isCustomDirty = false;
-  try {
-    isCustomDirty = Boolean(localStorage.getItem(STORAGE_KEY));
-  } catch (_) {}
-
-  function persist(reason = 'update') {
-    isCustomDirty = true;
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: seedPayload?.version || '1.0.0',
-        updatedAt: new Date().toISOString(),
-        caseStudies: studies
-      }));
-    } catch (err) {
-      console.error('[CaseStudiesStore] localStorage quota exceeded or blocked:', err);
-    }
-    ctx?.events?.emit('case-studies:change', { reason, caseStudies: getAll() });
-  }
-
-  function getAll() {
-    return clone(studies);
-  }
-
-  function getById(id) {
-    const found = studies.find((c) => c.id === id);
-    return found ? clone(found) : null;
-  }
-
-  function getNext(id) {
-    if (studies.length === 0) return null;
-    const idx = studies.findIndex((c) => c.id === id);
-    if (idx === -1) return clone(studies[0]);
-    const nextIdx = (idx + 1) % studies.length;
-    return clone(studies[nextIdx]);
+  function isSafeUrl(url) {
+    if (!url || typeof url !== 'string') return true;
+    const trimmed = url.trim();
+    if (!trimmed) return true;
+    if (/^(javascript|vbscript|data:text\/html)/i.test(trimmed)) return false;
+    return true;
   }
 
   function createDefaultBlock(type = 'paragraph') {
@@ -521,7 +736,9 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
         return {
           id: uid,
           type: 'media-grid',
+          title: '',
           columns: 3,
+          aspect: 'default',
           items: [
             { image: defaultImg, title: 'Insight 01', caption: 'Short editorial caption explaining what this artifact demonstrates.' },
             { image: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg', title: 'Insight 02', caption: 'Short editorial caption explaining the interaction pattern.' },
@@ -541,9 +758,20 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
         return {
           id: uid,
           type: 'image-showcase',
+          title: '',
           image: defaultImg,
           frame: 'browser',
+          fit: 'cover',
           caption: 'Full-width product showcase visual with subtle editorial framing.'
+        };
+      case 'attachments':
+        return {
+          id: uid,
+          type: 'attachments',
+          title: 'Supporting Documents & Artifacts',
+          items: [
+            { title: 'Product Spec / Research Deck', url: '', kind: 'document', caption: 'Upload or link a PDF, Figma prototype, or research summary.' }
+          ]
         };
       case 'bullet-list':
         return {
@@ -598,6 +826,746 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
     }
   }
 
+  function normalizeStudy(raw, fallbackStatus = 'published') {
+    if (!raw || typeof raw !== 'object') return null;
+    const copy = clone(raw);
+    const id = slugify(copy.id || copy.title || 'case-study');
+    copy.id = id;
+    copy.title = String(copy.title || 'Untitled Case Study').trim();
+    copy.subtitle = String(copy.subtitle ?? '').trim();
+    copy.category = String(copy.category || 'Product Design • UX').trim();
+    copy.fullCategory = String(copy.fullCategory || copy.category).trim();
+    copy.client = String(copy.client ?? '').trim();
+    copy.year = String(copy.year || String(new Date().getFullYear())).trim();
+    copy.country = String(copy.country ?? '').trim();
+    copy.role = String(copy.role || 'Product Designer').trim();
+    copy.duration = String(copy.duration ?? '').trim();
+    copy.status = copy.status === 'draft' ? 'draft' : (copy.status === 'published' ? 'published' : fallbackStatus);
+    copy.updatedAt = copy.updatedAt || new Date().toISOString();
+    copy.revision = Number.isFinite(Number(copy.revision)) ? Number(copy.revision) : 1;
+
+    copy.card = {
+      summary: copy.card?.summary ?? copy.subtitle ?? '',
+      image: copy.card?.image ?? '',
+      imageAlt: copy.card?.imageAlt ?? `${copy.title} Case Study Mockup`,
+      urlBar: copy.card?.urlBar ?? `${id}.app`,
+      roleLabel: copy.card?.roleLabel ?? copy.role,
+      impactLabel: copy.card?.impactLabel ?? 'Impact',
+      impactValue: copy.card?.impactValue ?? '',
+      stack: Array.isArray(copy.card?.stack) ? copy.card.stack.filter(Boolean) : [],
+      hudType: copy.card?.hudType ?? 'none',
+      ...copy.card
+    };
+
+    const defaultFrames = Array.isArray(copy.hero?.frames) && copy.hero.frames.length
+      ? copy.hero.frames
+      : [{ image: copy.card.image || '', caption: copy.title, deviceLabel: 'Preview' }];
+
+    copy.hero = {
+      layout: 'browser-frame',
+      backdropImage: copy.hero?.backdropImage ?? copy.card.image ?? '',
+      accentColor: '#A29C5D',
+      urlBar: copy.hero?.urlBar ?? copy.card.urlBar ?? `${id}.app`,
+      ctaLabel: copy.hero?.ctaLabel ?? '',
+      ctaUrl: copy.hero?.ctaUrl ?? '#solution',
+      ...copy.hero,
+      frames: defaultFrames.map((f) => ({
+        image: f?.image ?? '',
+        caption: f?.caption ?? '',
+        deviceLabel: f?.deviceLabel ?? ''
+      }))
+    };
+
+    copy.attachments = Array.isArray(copy.attachments)
+      ? copy.attachments.filter(Boolean).map((a, idx) => ({
+          id: a.id || `att-${idx}-${computeHash(a.url || a.title || idx)}`,
+          title: String(a.title || 'Attachment'),
+          kind: a.kind || 'document',
+          url: String(a.url || ''),
+          assetId: a.assetId || '',
+          caption: String(a.caption || ''),
+          size: Number(a.size) || 0,
+          mimeType: String(a.mimeType || '')
+        }))
+      : [];
+
+    copy.sections = Array.isArray(copy.sections)
+      ? copy.sections.map((sec, sIdx) => ({
+          id: slugify(sec?.id || sec?.navLabel || `section-${sIdx + 1}`),
+          navLabel: String(sec?.navLabel || sec?.eyebrow || `Section ${sIdx + 1}`),
+          eyebrow: String(sec?.eyebrow ?? ''),
+          heading: String(sec?.heading ?? ''),
+          variant: sec?.variant === 'callout-band' ? 'callout-band' : 'default',
+          blocks: Array.isArray(sec?.blocks)
+            ? sec.blocks.filter((b) => b && b.type).map((b, bIdx) => ({
+                ...b,
+                id: b.id || `${id}-s${sIdx}-b${bIdx}`
+              }))
+            : []
+        }))
+      : [];
+
+    return copy;
+  }
+
+  function validateStudy(study, existingIds = null) {
+    const errors = [];
+    const warnings = [];
+    if (!study || typeof study !== 'object') {
+      return { valid: false, errors: [{ field: 'study', message: 'Case study object is missing.' }], warnings };
+    }
+    if (!String(study.title || '').trim()) {
+      errors.push({ field: 'title', message: 'Project title is required.' });
+    }
+    if (!String(study.id || '').trim() || !/^[a-z0-9-]+$/.test(study.id)) {
+      errors.push({ field: 'id', message: 'Slug ID must use lowercase letters, numbers, and hyphens only.' });
+    }
+    if (existingIds && existingIds.filter((x) => x === study.id).length > 1) {
+      errors.push({ field: 'id', message: `Duplicate case study ID "${study.id}".` });
+    }
+    if (!Array.isArray(study.sections) || study.sections.length === 0) {
+      errors.push({ field: 'sections', message: 'At least one section/chapter is required.' });
+    } else {
+      const secIds = new Set();
+      study.sections.forEach((sec, idx) => {
+        if (!String(sec.navLabel || '').trim() && !String(sec.eyebrow || '').trim()) {
+          warnings.push({ field: `sections[${idx}]`, message: `Section ${idx + 1} has no sidebar or eyebrow label.` });
+        }
+        if (secIds.has(sec.id)) {
+          warnings.push({ field: `sections[${idx}].id`, message: `Duplicate section ID "${sec.id}".` });
+        }
+        secIds.add(sec.id);
+      });
+    }
+    if (!isSafeUrl(study.hero?.ctaUrl)) {
+      errors.push({ field: 'hero.ctaUrl', message: 'CTA link contains an unsafe URL scheme.' });
+    }
+    for (const ref of extractAssetRefs(study)) {
+      if (!isSafeUrl(ref.url)) {
+        errors.push({ field: ref.location, message: `Unsafe asset URL in ${ref.location}.` });
+      }
+    }
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  function validateWorkspace(studies) {
+    if (!Array.isArray(studies) || studies.length === 0) {
+      return { valid: false, errors: [{ field: 'caseStudies', message: 'At least one case study is required.' }], warnings: [] };
+    }
+    const ids = studies.map((s) => s?.id).filter(Boolean);
+    const allErrors = [];
+    const allWarnings = [];
+    studies.forEach((s) => {
+      const res = validateStudy(s, ids);
+      res.errors.forEach((e) => allErrors.push({ ...e, studyId: s?.id }));
+      res.warnings.forEach((w) => allWarnings.push({ ...w, studyId: s?.id }));
+    });
+    return { valid: allErrors.length === 0, errors: allErrors, warnings: allWarnings };
+  }
+
+  function extractAssetRefs(study) {
+    const refs = [];
+    if (!study || typeof study !== 'object') return refs;
+
+    const addRef = (url, location, kind, setUrl) => {
+      if (!url || typeof url !== 'string') return;
+      const clean = url.trim();
+      if (!clean) return;
+      refs.push({ url: clean, location, kind, setUrl });
+    };
+
+    addRef(study.card?.image, 'Portfolio Card → Thumbnail', 'image', (cs, v) => {
+      cs.card = cs.card || {};
+      cs.card.image = v;
+    });
+    addRef(study.hero?.backdropImage, 'Hero Banner → Backdrop', 'image', (cs, v) => {
+      cs.hero = cs.hero || {};
+      cs.hero.backdropImage = v;
+    });
+    (study.hero?.frames || []).forEach((f, idx) => {
+      addRef(f?.image, `Hero Banner → Frame ${idx + 1}`, 'image', (cs, v) => {
+        if (cs.hero?.frames?.[idx]) cs.hero.frames[idx].image = v;
+      });
+    });
+    (study.attachments || []).forEach((att, idx) => {
+      addRef(att?.url, `Documents → ${att?.title || `Attachment ${idx + 1}`}`, att?.kind || 'document', (cs, v) => {
+        if (cs.attachments?.[idx]) cs.attachments[idx].url = v;
+      });
+    });
+
+    (study.sections || []).forEach((sec, sIdx) => {
+      const secLabel = sec.navLabel || `Section ${sIdx + 1}`;
+      (sec.blocks || []).forEach((blk, bIdx) => {
+        if (blk.type === 'image-showcase') {
+          addRef(blk.image, `${secLabel} → Image Showcase #${bIdx + 1}`, 'image', (cs, v) => {
+            if (cs.sections?.[sIdx]?.blocks?.[bIdx]) cs.sections[sIdx].blocks[bIdx].image = v;
+          });
+        } else if (blk.type === 'media-grid') {
+          (blk.items || []).forEach((it, i) => {
+            addRef(it?.image, `${secLabel} → Media Grid #${bIdx + 1} (${it?.title || `Card ${i + 1}`})`, 'image', (cs, v) => {
+              if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].image = v;
+            });
+          });
+        } else if (blk.type === 'carousel') {
+          (blk.slides || []).forEach((sl, i) => {
+            addRef(sl?.image, `${secLabel} → Carousel #${bIdx + 1} (Slide ${i + 1})`, 'image', (cs, v) => {
+              if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.slides?.[i]) cs.sections[sIdx].blocks[bIdx].slides[i].image = v;
+            });
+          });
+        } else if (blk.type === 'attachments') {
+          (blk.items || []).forEach((it, i) => {
+            addRef(it?.url, `${secLabel} → Documents #${bIdx + 1} (${it?.title || `Doc ${i + 1}`})`, 'document', (cs, v) => {
+              if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].url = v;
+            });
+          });
+        }
+      });
+    });
+
+    return refs;
+  }
+
+  function summarizeChanges(prevStudy, nextStudy) {
+    if (!prevStudy) return `Created "${nextStudy?.title || 'Case Study'}"`;
+    if (!nextStudy) return `Removed "${prevStudy.title}"`;
+    const parts = [];
+    if (prevStudy.title !== nextStudy.title) parts.push('renamed title');
+    if (computeHash(prevStudy.hero) !== computeHash(nextStudy.hero)) parts.push('updated hero');
+    if (computeHash(prevStudy.card) !== computeHash(nextStudy.card)) parts.push('updated card');
+    if (computeHash(prevStudy.attachments) !== computeHash(nextStudy.attachments)) parts.push('updated attachments');
+
+    const prevSecs = prevStudy.sections || [];
+    const nextSecs = nextStudy.sections || [];
+    if (prevSecs.length !== nextSecs.length) {
+      const diff = nextSecs.length - prevSecs.length;
+      parts.push(diff > 0 ? `added ${diff} section${diff > 1 ? 's' : ''}` : `removed ${Math.abs(diff)} section${Math.abs(diff) > 1 ? 's' : ''}`);
+    } else {
+      const changedSecs = [];
+      nextSecs.forEach((sec, idx) => {
+        if (computeHash(sec) !== computeHash(prevSecs[idx])) {
+          changedSecs.push(sec.navLabel || `Sec ${idx + 1}`);
+        }
+      });
+      if (changedSecs.length > 0) {
+        parts.push(`edited ${changedSecs.slice(0, 2).join(', ')}${changedSecs.length > 2 ? ` +${changedSecs.length - 2}` : ''}`);
+      }
+    }
+    return parts.length ? parts.join(' • ') : 'Saved updates';
+  }
+
+  return {
+    BLOCK_CATALOG,
+    clone,
+    slugify,
+    uniqueId,
+    computeHash,
+    isSafeUrl,
+    createDefaultBlock,
+    normalizeStudy,
+    validateStudy,
+    validateWorkspace,
+    extractAssetRefs,
+    summarizeChanges
+  };
+}
+return { createCmsValidator };
+})();
+  const CaseStudiesStoreModule = (() => {
+/* [LAYER 01] Canonical Case Studies Store, Draft/Publish State Machine, Asset Library & Revision Engine */
+function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapSeed = {}) {
+  const validator = ctx?.cmsValidator;
+  const storage = ctx?.cmsStorage;
+
+  const clone = (val) => JSON.parse(JSON.stringify(val));
+  const normalizeStudy = (raw, status = 'published') =>
+    validator ? validator.normalizeStudy(raw, status) : raw;
+  const computeHash = (val) =>
+    validator ? validator.computeHash(val) : String(JSON.stringify(val).length);
+
+  const defaultStudies = (Array.isArray(seedPayload?.caseStudies) ? seedPayload.caseStudies : [])
+    .map((s) => normalizeStudy(s, 'published'))
+    .filter(Boolean);
+
+  const seedHash = bootstrapSeed?.seedHash || computeHash(defaultStudies);
+
+  // Asset URL Resolution Index (Vite hashed assets + DOM registry + disk assets + IndexedDB blobs)
+  const assetMap = new Map();
+  const assetRecords = new Map();
+  const brokenProbeCache = new Map(); // url -> boolean (true = verified ok, false = missing/404)
+
+  function indexDomAssets() {
+    if (typeof document === 'undefined') return;
+    const collect = (rawSrc) => {
+      if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('http') || rawSrc.startsWith('blob:')) return;
+      const clean = rawSrc.replace(/^\.\//, '');
+      const filePart = clean.split('/').pop()?.replace(/-[a-zA-Z0-9_-]{8}(?=\.[a-z0-9]+$)/i, '');
+      if (filePart && !assetMap.has(filePart)) assetMap.set(filePart, rawSrc);
+    };
+
+    const tpl = document.getElementById('stacure-asset-registry');
+    if (tpl && tpl.content) {
+      tpl.content.querySelectorAll('img[data-asset-key]').forEach((img) => {
+        const key = img.getAttribute('data-asset-key');
+        const resolved = img.getAttribute('src');
+        if (key && resolved) assetMap.set(key, resolved);
+        collect(resolved);
+      });
+    }
+    document.querySelectorAll('img[src]').forEach((img) => {
+      collect(img.getAttribute('src'));
+    });
+  }
+  indexDomAssets();
+
+  function registerAssetList(list = []) {
+    list.forEach((asset) => {
+      if (!asset?.path && !asset?.id) return;
+      const key = asset.path || `idb://${asset.id}`;
+      assetRecords.set(key, asset);
+    });
+  }
+  registerAssetList(bootstrapSeed?.assets || []);
+
+  function resolveAssetUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('idb://')) {
+      return storage?.resolveIdbAssetUrl(trimmed) || '';
+    }
+    if (trimmed.startsWith('data:') || trimmed.startsWith('blob:') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    const normalized = trimmed.replace(/^\.\//, '');
+    if (assetMap.has(normalized)) return assetMap.get(normalized);
+    if (assetMap.has(trimmed)) return assetMap.get(trimmed);
+    const filename = normalized.split('/').pop();
+    if (filename && assetMap.has(filename)) return assetMap.get(filename);
+    return trimmed;
+  }
+
+  // Canonical state
+  let publishedStudies = clone(defaultStudies);
+  let studies = clone(defaultStudies);
+  let serverConnected = false;
+  let saveState = {
+    status: 'published', // 'published' | 'saving' | 'draft' | 'error'
+    lastSavedAt: null,
+    lastPublishedAt: bootstrapSeed?.updatedAt || null,
+    lastError: null,
+    serverConnected: false,
+    dirtyStudyIds: [],
+    orderDirty: false
+  };
+
+  let pendingRecoveries = []; // [{ id, title, savedAt, source, study, order }]
+  let missingReferences = Array.isArray(bootstrapSeed?.missingReferences) ? [...bootstrapSeed.missingReferences] : [];
+  const serverRevisionsCache = new Map();
+
+  // Undo / Redo Stacks
+  const undoStack = [];
+  const redoStack = [];
+  let lastUndoTimestamp = 0;
+  let lastUndoStudyId = null;
+
+  let autosaveTimer = null;
+  let lastAutoSnapshotAt = 0;
+
+  function pushUndoSnapshot(studyId, label = 'Edit', coalesce = false) {
+    const now = Date.now();
+    if (
+      coalesce &&
+      undoStack.length > 0 &&
+      lastUndoStudyId === studyId &&
+      now - lastUndoTimestamp < 900
+    ) {
+      lastUndoTimestamp = now;
+      return;
+    }
+    undoStack.push({
+      studies: clone(studies),
+      studyId,
+      label,
+      timestamp: now
+    });
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack.length = 0;
+    lastUndoTimestamp = now;
+    lastUndoStudyId = studyId;
+  }
+
+  function computeDirtyState() {
+    const pubById = new Map(publishedStudies.map((s) => [s.id, s]));
+    const dirtyIds = [];
+    for (const s of studies) {
+      const pub = pubById.get(s.id);
+      if (!pub || computeHash(pub) !== computeHash(s)) {
+        dirtyIds.push(s.id);
+      }
+    }
+    const pubOrder = publishedStudies.map((s) => s.id).join(',');
+    const curOrder = studies.map((s) => s.id).join(',');
+    const orderDirty = pubOrder !== curOrder || publishedStudies.length !== studies.length;
+    return { dirtyIds, orderDirty };
+  }
+
+  function refreshSaveFlags() {
+    const { dirtyIds, orderDirty } = computeDirtyState();
+    saveState.dirtyStudyIds = dirtyIds;
+    saveState.orderDirty = orderDirty;
+    saveState.serverConnected = serverConnected;
+    if (saveState.status !== 'saving' && saveState.status !== 'error') {
+      saveState.status = (dirtyIds.length > 0 || orderDirty) ? 'draft' : 'published';
+    }
+    ctx?.events?.emit('cms:save-status', { ...saveState });
+  }
+
+  function emitChange(reason = 'update', extra = {}) {
+    refreshSaveFlags();
+    ctx?.events?.emit('case-studies:change', {
+      reason,
+      caseStudies: getAll(),
+      galleryStudies: getPublishedForGallery(),
+      saveState: getSaveState(),
+      ...extra
+    });
+  }
+
+  async function flushDraftToPersistence(affectedStudyIds = null) {
+    if (!storage) return;
+    saveState.status = 'saving';
+    saveState.lastError = null;
+    ctx?.events?.emit('cms:save-status', { ...saveState });
+
+    const { dirtyIds, orderDirty } = computeDirtyState();
+    const idsToSave = affectedStudyIds || dirtyIds;
+    const nowIso = new Date().toISOString();
+
+    try {
+      const pubById = new Map(publishedStudies.map((s) => [s.id, s]));
+
+      for (const s of studies) {
+        const pub = pubById.get(s.id);
+        const isDirty = !pub || computeHash(pub) !== computeHash(s);
+        if (isDirty && idsToSave.includes(s.id)) {
+          const draftRecord = {
+            id: s.id,
+            seedHash,
+            savedAt: nowIso,
+            baseRevision: Number(pub?.revision || s.revision || 1),
+            contentHash: computeHash(s),
+            study: clone(s)
+          };
+          await storage.saveDraft(s.id, draftRecord);
+
+          if (serverConnected) {
+            const resp = await fetch('/__api/cms/draft', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ studyId: s.id, study: s })
+            });
+            if (!resp.ok) throw new Error(`Server draft autosave HTTP ${resp.status}`);
+          }
+        } else if (!isDirty) {
+          await storage.deleteDraft(s.id);
+          if (serverConnected) {
+            fetch(`/__api/cms/draft?id=${encodeURIComponent(s.id)}`, { method: 'DELETE' }).catch(() => {});
+          }
+        }
+      }
+
+      if (orderDirty) {
+        await storage.saveDraft('_order', {
+          id: '_order',
+          seedHash,
+          savedAt: nowIso,
+          order: studies.map((s) => s.id)
+        });
+      } else {
+        await storage.deleteDraft('_order');
+      }
+
+      // Periodic local autosave snapshot (at most every 45s) for safety recovery
+      if (dirtyIds.length > 0 && Date.now() - lastAutoSnapshotAt > 45000) {
+        lastAutoSnapshotAt = Date.now();
+        for (const id of dirtyIds) {
+          const st = studies.find((x) => x.id === id);
+          if (st) {
+            await storage.saveRevision({
+              revId: `rev-auto-${Date.now().toString(36)}-${computeHash(st).slice(0, 5)}`,
+              studyId: id,
+              timestamp: nowIso,
+              source: 'autosave',
+              summary: `Autosave snapshot (${st.sections?.length || 0} chapters)`,
+              contentHash: computeHash(st),
+              sectionCount: st.sections?.length || 0,
+              snapshot: clone(st)
+            });
+          }
+        }
+      }
+
+      saveState.lastSavedAt = nowIso;
+      saveState.status = (dirtyIds.length > 0 || orderDirty) ? 'draft' : 'published';
+      ctx?.events?.emit('cms:save-status', { ...saveState });
+    } catch (err) {
+      saveState.status = 'error';
+      saveState.lastError = err?.message || 'Autosave failed';
+      ctx?.events?.emit('cms:save-status', { ...saveState });
+    }
+  }
+
+  function scheduleAutosave(reason = 'edit', studyId = null) {
+    const affected = studyId ? [studyId] : null;
+    saveState.status = 'saving';
+    ctx?.events?.emit('cms:save-status', { ...saveState });
+    if (autosaveTimer) clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(() => {
+      autosaveTimer = null;
+      flushDraftToPersistence(affected);
+    }, 380);
+    emitChange(reason, { studyId });
+  }
+
+  async function hydrateAsync() {
+    try {
+      const offlineAssets = await storage?.loadOfflineAssets();
+      if (Array.isArray(offlineAssets)) {
+        registerAssetList(offlineAssets.map((a) => ({ ...a, path: `idb://${a.id}`, offlineOnly: true })));
+      }
+    } catch (_) {}
+
+    // 1. Probe local dev CMS API
+    try {
+      const healthRes = await fetch('/__api/cms/health', { cache: 'no-store' });
+      if (healthRes.ok) {
+        const health = await healthRes.json();
+        serverConnected = Boolean(health?.ok);
+      }
+    } catch (_) {
+      serverConnected = false;
+    }
+
+    if (serverConnected) {
+      try {
+        const stateRes = await fetch('/__api/cms/state', { cache: 'no-store' });
+        if (stateRes.ok) {
+          const data = await stateRes.json();
+          if (Array.isArray(data?.studies) && data.studies.length > 0) {
+            publishedStudies = data.studies.map((s) => normalizeStudy(s, 'published')).filter(Boolean);
+            studies = clone(publishedStudies);
+            saveState.lastPublishedAt = data.updatedAt || saveState.lastPublishedAt;
+          }
+          if (Array.isArray(data?.assets)) {
+            assetRecords.clear();
+            registerAssetList(data.assets);
+            const offlineAssets = await storage?.loadOfflineAssets();
+            if (Array.isArray(offlineAssets)) {
+              registerAssetList(offlineAssets.map((a) => ({ ...a, path: `idb://${a.id}`, offlineOnly: true })));
+            }
+          }
+          missingReferences = Array.isArray(data?.missingReferences) ? data.missingReferences : [];
+
+          // Detect disk drafts or newer IndexedDB drafts for recovery!
+          const diskDrafts = data?.drafts || {};
+          const idbDrafts = (await storage?.loadAllDrafts()) || {};
+          const mergedIds = new Set([...Object.keys(diskDrafts), ...Object.keys(idbDrafts)].filter((k) => k !== '_order'));
+
+          for (const id of mergedIds) {
+            const diskD = diskDrafts[id];
+            const idbD = idbDrafts[id];
+            const candidate = (idbD && (!diskD || String(idbD.savedAt) > String(diskD.savedAt))) ? idbD : diskD;
+            if (!candidate?.study) continue;
+            const pubMatch = publishedStudies.find((s) => s.id === id);
+            if (!pubMatch || computeHash(pubMatch) !== computeHash(candidate.study)) {
+              pendingRecoveries.push({
+                id,
+                title: candidate.study.title || id,
+                savedAt: candidate.savedAt,
+                source: idbD === candidate ? 'browser-autosave' : 'disk-draft',
+                study: normalizeStudy(candidate.study, candidate.study.status || 'published')
+              });
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[CaseStudiesStore] Could not hydrate from CMS API:', err);
+      }
+    } else {
+      // Offline / static deployment mode: check IndexedDB drafts & legacy localStorage
+      try {
+        const idbDrafts = (await storage?.loadAllDrafts()) || {};
+        const pubById = new Map(publishedStudies.map((s) => [s.id, s]));
+        let appliedCurrentSeedDrafts = false;
+
+        Object.entries(idbDrafts).forEach(([id, rec]) => {
+          if (id === '_order' || !rec?.study) return;
+          const norm = normalizeStudy(rec.study, rec.study.status || 'published');
+          const pub = pubById.get(id);
+          if (rec.seedHash === seedHash) {
+            // Matching deployment seed: auto-apply editor draft seamlessly & flag recovery info
+            const idx = studies.findIndex((s) => s.id === id);
+            if (idx !== -1) studies[idx] = norm;
+            else studies.push(norm);
+            appliedCurrentSeedDrafts = true;
+          } else if (!pub || computeHash(pub) !== computeHash(norm)) {
+            // Seed changed since last edit (new deployment!): preserve safely in recovery queue without breaking deployed content!
+            pendingRecoveries.push({
+              id,
+              title: norm.title || id,
+              savedAt: rec.savedAt,
+              source: 'previous-deploy-draft',
+              study: norm
+            });
+          }
+        });
+
+        if (idbDrafts._order && idbDrafts._order.seedHash === seedHash && Array.isArray(idbDrafts._order.order)) {
+          const byId = new Map(studies.map((s) => [s.id, s]));
+          const reordered = [];
+          idbDrafts._order.order.forEach((id) => { if (byId.has(id)) reordered.push(byId.get(id)); });
+          studies.forEach((s) => { if (!idbDrafts._order.order.includes(s.id)) reordered.push(s); });
+          if (reordered.length === studies.length) studies = reordered;
+        }
+
+        // Safely migrate any legacy v1 localStorage edits without silently shadowing new builds
+        const legacy = storage?.readLegacyLocalStorage();
+        if (legacy && Array.isArray(legacy.caseStudies)) {
+          legacy.caseStudies.forEach((oldStudy) => {
+            const norm = normalizeStudy(oldStudy, 'published');
+            if (!norm) return;
+            const pub = pubById.get(norm.id);
+            if (!pub || computeHash(pub) !== computeHash(norm)) {
+              if (!pendingRecoveries.some((r) => r.id === norm.id)) {
+                pendingRecoveries.push({
+                  id: norm.id,
+                  title: norm.title,
+                  savedAt: legacy.updatedAt || new Date().toISOString(),
+                  source: 'legacy-browser-storage',
+                  study: norm
+                });
+              }
+            }
+          });
+        }
+
+        if (appliedCurrentSeedDrafts) {
+          saveState.lastSavedAt = new Date().toISOString();
+        }
+      } catch (_) {}
+    }
+
+    refreshSaveFlags();
+    ctx?.events?.emit('cms:ready', {
+      serverConnected,
+      pendingRecoveries: getPendingRecoveries(),
+      missingReferences: scanMissingAssets(),
+      saveState: getSaveState()
+    });
+    emitChange('hydrate');
+  }
+
+  // Trigger hydration asynchronously after initial synchronous mount
+  if (typeof window !== 'undefined') {
+    setTimeout(() => { hydrateAsync(); }, 0);
+    window.addEventListener('beforeunload', (e) => {
+      if (autosaveTimer !== null || saveState.status === 'saving') {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // PUBLIC READERS
+  // -------------------------------------------------------------------------
+  function getAll() {
+    return clone(studies);
+  }
+
+  function getPublishedForGallery() {
+    const pub = studies.filter((s) => s.status !== 'draft');
+    return clone(pub.length > 0 ? pub : studies);
+  }
+
+  function getById(id) {
+    const found = studies.find((c) => c.id === id);
+    return found ? clone(found) : null;
+  }
+
+  function getNext(id) {
+    const list = getPublishedForGallery();
+    if (list.length === 0) return null;
+    const idx = list.findIndex((c) => c.id === id);
+    if (idx === -1) return clone(list[0]);
+    return clone(list[(idx + 1) % list.length]);
+  }
+
+  function getSaveState() {
+    return { ...saveState, dirtyStudyIds: [...saveState.dirtyStudyIds] };
+  }
+
+  function getStudyStatusInfo(id) {
+    const cur = studies.find((s) => s.id === id);
+    const pub = publishedStudies.find((s) => s.id === id);
+    const hasUnsavedDraft = Boolean(cur && (!pub || computeHash(pub) !== computeHash(cur)));
+    return {
+      status: cur?.status || 'published',
+      hasUnsavedDraft,
+      revision: Number(cur?.revision || 1),
+      updatedAt: cur?.updatedAt || null
+    };
+  }
+
+  function getPendingRecoveries() {
+    return clone(pendingRecoveries);
+  }
+
+  async function recoverDraft(id) {
+    const matchIdx = pendingRecoveries.findIndex((r) => r.id === id);
+    if (matchIdx === -1) return null;
+    const rec = pendingRecoveries[matchIdx];
+    pushUndoSnapshot(id, `Recover draft for ${rec.title}`);
+    const existingIdx = studies.findIndex((s) => s.id === id);
+    if (existingIdx !== -1) studies[existingIdx] = clone(rec.study);
+    else studies.unshift(clone(rec.study));
+    pendingRecoveries.splice(matchIdx, 1);
+    if (rec.source === 'legacy-browser-storage' && pendingRecoveries.every((r) => r.source !== 'legacy-browser-storage')) {
+      storage?.clearLegacyLocalStorage();
+    }
+    scheduleAutosave('recover-draft', id);
+    ctx?.events?.emit('cms:recovery-updated', { pendingRecoveries: getPendingRecoveries() });
+    return clone(rec.study);
+  }
+
+  async function dismissRecovery(id) {
+    const match = pendingRecoveries.find((r) => r.id === id);
+    pendingRecoveries = pendingRecoveries.filter((r) => r.id !== id);
+    await storage?.deleteDraft(id);
+    if (serverConnected) {
+      fetch(`/__api/cms/draft?id=${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+    }
+    if (match?.source === 'legacy-browser-storage' && pendingRecoveries.every((r) => r.source !== 'legacy-browser-storage')) {
+      storage?.clearLegacyLocalStorage();
+    }
+    ctx?.events?.emit('cms:recovery-updated', { pendingRecoveries: getPendingRecoveries() });
+  }
+
+  // -------------------------------------------------------------------------
+  // MUTATIONS & DRAG-AND-DROP REORDERING
+  // -------------------------------------------------------------------------
+  function createDefaultBlock(type = 'paragraph') {
+    return validator ? validator.createDefaultBlock(type) : { id: `blk-${Date.now()}`, type, text: '' };
+  }
+
+  function slugify(text) {
+    return validator ? validator.slugify(text) : String(text || 'case-study').toLowerCase();
+  }
+
+  function uniqueId(base, existingIds) {
+    return validator ? validator.uniqueId(base, existingIds) : base;
+  }
+
   function buildTemplateStudy(preset = 'editorial', overrides = {}) {
     const existingIds = new Set(studies.map((c) => c.id));
     const title = overrides.title?.trim() || 'Untitled Case Study';
@@ -619,6 +1587,9 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       country: overrides.country || 'Global',
       role,
       duration: overrides.duration || '8 Weeks',
+      status: overrides.status === 'draft' ? 'draft' : 'published',
+      revision: 1,
+      updatedAt: new Date().toISOString(),
       card: {
         summary: overrides.summary || 'End-to-end digital product experience combining user research, structured information architecture, and polished interactive prototyping.',
         image: defaultImg,
@@ -633,7 +1604,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       hero: {
         layout: preset === 'interaction' ? 'triple-mockup' : 'browser-frame',
         backdropImage: defaultImg,
-        accentColor: '#e5c378',
+        accentColor: '#A29C5D',
         urlBar: `${id}.app/overview`,
         ctaLabel: 'View Prototype',
         ctaUrl: '#solution',
@@ -645,6 +1616,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
             ]
           : [{ image: defaultImg, caption: `${title} Product Showcase`, deviceLabel: 'Showcase' }]
       },
+      attachments: [],
       sections: []
     };
 
@@ -760,7 +1732,6 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
         }
       ];
     } else {
-      // 'editorial' (Stitch benchmark)
       base.sections = [
         tldrSection,
         {
@@ -808,57 +1779,84 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       ];
     }
 
-    return base;
+    return normalizeStudy(base, base.status);
   }
 
   function createCaseStudy(preset = 'editorial', overrides = {}) {
+    pushUndoSnapshot(null, 'Create case study');
     const newStudy = buildTemplateStudy(preset, overrides);
     studies.unshift(newStudy);
-    persist('create-case-study');
+    scheduleAutosave('create-case-study', newStudy.id);
     return clone(newStudy);
   }
 
-  function updateCaseStudy(id, updater) {
+  function updateCaseStudy(id, updater, { coalesceUndo = true, reason = 'update-case-study' } = {}) {
     const idx = studies.findIndex((c) => c.id === id);
     if (idx === -1) return null;
+    pushUndoSnapshot(id, reason, coalesceUndo);
     const current = clone(studies[idx]);
-    const updated = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
-    if (!updated.id) updated.id = current.id;
-    studies[idx] = updated;
-    persist('update-case-study');
-    return clone(updated);
+    const updatedRaw = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
+    if (!updatedRaw.id) updatedRaw.id = current.id;
+    updatedRaw.updatedAt = new Date().toISOString();
+    studies[idx] = normalizeStudy(updatedRaw, current.status || 'published');
+    scheduleAutosave(reason, studies[idx].id);
+    return clone(studies[idx]);
   }
 
   function duplicateCaseStudy(id) {
     const src = studies.find((c) => c.id === id);
     if (!src) return null;
+    pushUndoSnapshot(id, `Duplicate ${src.title}`);
     const existingIds = new Set(studies.map((c) => c.id));
     const copy = clone(src);
     copy.id = uniqueId(`${src.id}-copy`, existingIds);
     copy.title = `${src.title} (Copy)`;
+    copy.revision = 1;
+    copy.updatedAt = new Date().toISOString();
     const idx = studies.findIndex((c) => c.id === id);
-    studies.splice(idx + 1, 0, copy);
-    persist('duplicate-case-study');
+    studies.splice(idx + 1, 0, normalizeStudy(copy, copy.status || 'published'));
+    scheduleAutosave('duplicate-case-study', copy.id);
     return clone(copy);
   }
 
-  function deleteCaseStudy(id) {
+  async function deleteCaseStudy(id) {
     if (studies.length <= 1) return false;
-    const next = studies.filter((c) => c.id !== id);
-    if (next.length === studies.length) return false;
-    studies = next;
-    persist('delete-case-study');
+    const target = studies.find((c) => c.id === id);
+    if (!target) return false;
+
+    pushUndoSnapshot(id, `Delete ${target.title}`);
+    // Save safety backup before delete!
+    await createSnapshot(id, `Pre-delete backup of "${target.title}"`, 'pre-delete');
+    await createSnapshot('_workspace', `Workspace backup before deleting "${target.title}"`, 'pre-delete');
+
+    studies = studies.filter((c) => c.id !== id);
+    publishedStudies = publishedStudies.filter((c) => c.id !== id);
+    await storage?.deleteDraft(id);
+
+    if (serverConnected) {
+      try {
+        await fetch(`/__api/cms/study?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch (_) {}
+    }
+
+    scheduleAutosave('delete-case-study', id);
+    return true;
+  }
+
+  function moveCaseStudyTo(fromIdx, toIdx) {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= studies.length || toIdx >= studies.length) {
+      return false;
+    }
+    pushUndoSnapshot(studies[fromIdx]?.id, 'Reorder case studies');
+    const [item] = studies.splice(fromIdx, 1);
+    studies.splice(toIdx, 0, item);
+    scheduleAutosave('reorder-case-studies', item?.id);
     return true;
   }
 
   function moveCaseStudy(id, delta) {
     const idx = studies.findIndex((c) => c.id === id);
-    const target = idx + delta;
-    if (idx === -1 || target < 0 || target >= studies.length) return false;
-    const [item] = studies.splice(idx, 1);
-    studies.splice(target, 0, item);
-    persist('reorder-case-studies');
-    return true;
+    return moveCaseStudyTo(idx, idx + delta);
   }
 
   function addSection(caseId, sectionDraft = {}) {
@@ -876,7 +1874,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       };
       cs.sections = [...(cs.sections || []), sec];
       return cs;
-    });
+    }, { coalesceUndo: false, reason: 'add-section' });
   }
 
   function updateSection(caseId, secIndex, patch) {
@@ -884,7 +1882,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       if (!cs.sections?.[secIndex]) return cs;
       cs.sections[secIndex] = { ...cs.sections[secIndex], ...patch };
       return cs;
-    });
+    }, { coalesceUndo: true, reason: 'update-section' });
   }
 
   function removeSection(caseId, secIndex) {
@@ -892,17 +1890,22 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       if (!cs.sections || cs.sections.length <= 1) return cs;
       cs.sections.splice(secIndex, 1);
       return cs;
-    });
+    }, { coalesceUndo: false, reason: 'remove-section' });
+  }
+
+  function moveSectionTo(caseId, fromIdx, toIdx) {
+    return updateCaseStudy(caseId, (cs) => {
+      if (!cs.sections || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= cs.sections.length || toIdx >= cs.sections.length) {
+        return cs;
+      }
+      const [sec] = cs.sections.splice(fromIdx, 1);
+      cs.sections.splice(toIdx, 0, sec);
+      return cs;
+    }, { coalesceUndo: false, reason: 'reorder-section' });
   }
 
   function moveSection(caseId, secIndex, delta) {
-    return updateCaseStudy(caseId, (cs) => {
-      const target = secIndex + delta;
-      if (!cs.sections || target < 0 || target >= cs.sections.length) return cs;
-      const [sec] = cs.sections.splice(secIndex, 1);
-      cs.sections.splice(target, 0, sec);
-      return cs;
-    });
+    return moveSectionTo(caseId, secIndex, secIndex + delta);
   }
 
   function addBlock(caseId, secIndex, blockType = 'paragraph', insertAt = null) {
@@ -917,7 +1920,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
         sec.blocks.push(newBlock);
       }
       return cs;
-    });
+    }, { coalesceUndo: false, reason: 'add-block' });
   }
 
   function updateBlock(caseId, secIndex, blockIndex, patch) {
@@ -926,7 +1929,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       if (!sec?.blocks?.[blockIndex]) return cs;
       sec.blocks[blockIndex] = { ...sec.blocks[blockIndex], ...patch };
       return cs;
-    });
+    }, { coalesceUndo: true, reason: 'update-block' });
   }
 
   function removeBlock(caseId, secIndex, blockIndex) {
@@ -935,7 +1938,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       if (!sec?.blocks) return cs;
       sec.blocks.splice(blockIndex, 1);
       return cs;
-    });
+    }, { coalesceUndo: false, reason: 'remove-block' });
   }
 
   function duplicateBlock(caseId, secIndex, blockIndex) {
@@ -946,127 +1949,744 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }) {
       copy.id = `blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       sec.blocks.splice(blockIndex + 1, 0, copy);
       return cs;
-    });
+    }, { coalesceUndo: false, reason: 'duplicate-block' });
+  }
+
+  function moveBlockTo(caseId, secIndex, fromIdx, toIdx) {
+    return updateCaseStudy(caseId, (cs) => {
+      const sec = cs.sections?.[secIndex];
+      if (!sec?.blocks || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= sec.blocks.length || toIdx >= sec.blocks.length) {
+        return cs;
+      }
+      const [blk] = sec.blocks.splice(fromIdx, 1);
+      sec.blocks.splice(toIdx, 0, blk);
+      return cs;
+    }, { coalesceUndo: false, reason: 'reorder-block' });
   }
 
   function moveBlock(caseId, secIndex, blockIndex, delta) {
+    return moveBlockTo(caseId, secIndex, blockIndex, blockIndex + delta);
+  }
+
+  function moveArrayItem(caseId, secIndex, blockIndex, arrName, fromIdx, toIdx) {
     return updateCaseStudy(caseId, (cs) => {
-      const sec = cs.sections?.[secIndex];
-      const target = blockIndex + delta;
-      if (!sec?.blocks || target < 0 || target >= sec.blocks.length) return cs;
-      const [blk] = sec.blocks.splice(blockIndex, 1);
-      sec.blocks.splice(target, 0, blk);
+      const arr = cs.sections?.[secIndex]?.blocks?.[blockIndex]?.[arrName];
+      if (!Array.isArray(arr) || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= arr.length || toIdx >= arr.length) {
+        return cs;
+      }
+      const [item] = arr.splice(fromIdx, 1);
+      arr.splice(toIdx, 0, item);
       return cs;
+    }, { coalesceUndo: false, reason: 'reorder-subitem' });
+  }
+
+  function moveHeroFrameTo(caseId, fromIdx, toIdx) {
+    return updateCaseStudy(caseId, (cs) => {
+      const arr = cs.hero?.frames;
+      if (!Array.isArray(arr) || fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= arr.length || toIdx >= arr.length) {
+        return cs;
+      }
+      const [item] = arr.splice(fromIdx, 1);
+      arr.splice(toIdx, 0, item);
+      return cs;
+    }, { coalesceUndo: false, reason: 'reorder-hero-frame' });
+  }
+
+  // -------------------------------------------------------------------------
+  // UNDO / REDO
+  // -------------------------------------------------------------------------
+  function undo() {
+    if (undoStack.length === 0) return null;
+    const snap = undoStack.pop();
+    redoStack.push({
+      studies: clone(studies),
+      studyId: snap.studyId,
+      label: snap.label,
+      timestamp: Date.now()
     });
+    studies = clone(snap.studies);
+    scheduleAutosave('undo', snap.studyId);
+    return snap;
   }
 
+  function redo() {
+    if (redoStack.length === 0) return null;
+    const snap = redoStack.pop();
+    undoStack.push({
+      studies: clone(studies),
+      studyId: snap.studyId,
+      label: snap.label,
+      timestamp: Date.now()
+    });
+    studies = clone(snap.studies);
+    scheduleAutosave('redo', snap.studyId);
+    return snap;
+  }
+
+  // -------------------------------------------------------------------------
+  // EXPLICIT SAVE / PUBLISH / DISCARD DRAFT
+  // -------------------------------------------------------------------------
+  function validateStudy(study) {
+    const ids = studies.map((s) => s.id);
+    return validator ? validator.validateStudy(study, ids) : { valid: true, errors: [], warnings: [] };
+  }
+
+  async function publishStudy(studyId) {
+    const idx = studies.findIndex((s) => s.id === studyId);
+    if (idx === -1) return { ok: false, error: 'Case study not found.' };
+    const candidate = clone(studies[idx]);
+    const validation = validateStudy(candidate);
+    if (!validation.valid) {
+      return { ok: false, error: validation.errors[0]?.message || 'Validation failed.', validation };
+    }
+
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+    }
+
+    const prevPub = publishedStudies.find((s) => s.id === studyId);
+    const summary = validator ? validator.summarizeChanges(prevPub, candidate) : 'Published update';
+
+    saveState.status = 'saving';
+    ctx?.events?.emit('cms:save-status', { ...saveState });
+
+    if (serverConnected) {
+      try {
+        const res = await fetch('/__api/cms/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            study: candidate,
+            order: studies.map((s) => s.id),
+            summary
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          throw new Error(data?.error || `Publish failed (${res.status})`);
+        }
+        if (data.state?.studies) {
+          publishedStudies = data.state.studies.map((s) => normalizeStudy(s, 'published')).filter(Boolean);
+          const refreshed = publishedStudies.find((s) => s.id === studyId);
+          if (refreshed) studies[idx] = clone(refreshed);
+        } else {
+          const pubIdx = publishedStudies.findIndex((s) => s.id === studyId);
+          if (pubIdx !== -1) publishedStudies[pubIdx] = clone(candidate);
+          else publishedStudies.push(clone(candidate));
+        }
+        if (Array.isArray(data.state?.assets)) {
+          registerAssetList(data.state.assets);
+        }
+        missingReferences = data.state?.missingReferences || missingReferences;
+        await storage?.deleteDraft(studyId);
+        await storage?.deleteDraft('_order');
+        saveState.lastPublishedAt = new Date().toISOString();
+        saveState.lastError = null;
+        saveState.status = 'published';
+        emitChange('publish', { studyId });
+        return { ok: true, savedToDisk: true, study: getById(studyId) };
+      } catch (err) {
+        saveState.status = 'error';
+        saveState.lastError = err.message;
+        ctx?.events?.emit('cms:save-status', { ...saveState });
+        return { ok: false, savedToDisk: false, error: err.message };
+      }
+    }
+
+    // Offline / static browser publish -> record local revision + keep saved in IndexedDB
+    await createSnapshot(studyId, summary, 'publish');
+    const pubIdx = publishedStudies.findIndex((s) => s.id === studyId);
+    candidate.revision = Number(candidate.revision || 1) + 1;
+    candidate.updatedAt = new Date().toISOString();
+    studies[idx] = clone(candidate);
+    if (pubIdx !== -1) publishedStudies[pubIdx] = clone(candidate);
+    else publishedStudies.push(clone(candidate));
+    await storage?.saveDraft(studyId, {
+      id: studyId,
+      seedHash,
+      savedAt: candidate.updatedAt,
+      baseRevision: candidate.revision,
+      contentHash: computeHash(candidate),
+      study: candidate
+    });
+    saveState.lastPublishedAt = candidate.updatedAt;
+    saveState.lastSavedAt = candidate.updatedAt;
+    saveState.status = 'published';
+    emitChange('publish-local', { studyId });
+    return { ok: true, savedToDisk: false, study: getById(studyId) };
+  }
+
+  async function publishAll(summary = 'Published all case studies') {
+    const validation = validator ? validator.validateWorkspace(studies) : { valid: true, errors: [] };
+    if (!validation.valid) {
+      return { ok: false, error: validation.errors[0]?.message || 'Validation failed.', validation };
+    }
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+    }
+
+    saveState.status = 'saving';
+    ctx?.events?.emit('cms:save-status', { ...saveState });
+
+    if (serverConnected) {
+      try {
+        const res = await fetch('/__api/cms/publish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ caseStudies: studies, summary })
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) throw new Error(data?.error || 'Publish failed');
+        if (data.state?.studies) {
+          publishedStudies = data.state.studies.map((s) => normalizeStudy(s, 'published')).filter(Boolean);
+          studies = clone(publishedStudies);
+        } else {
+          publishedStudies = clone(studies);
+        }
+        missingReferences = data.state?.missingReferences || [];
+        await storage?.clearAllDrafts();
+        saveState.lastPublishedAt = new Date().toISOString();
+        saveState.lastError = null;
+        saveState.status = 'published';
+        emitChange('publish-all');
+        return { ok: true, savedToDisk: true, count: studies.length };
+      } catch (err) {
+        saveState.status = 'error';
+        saveState.lastError = err.message;
+        ctx?.events?.emit('cms:save-status', { ...saveState });
+        return { ok: false, savedToDisk: false, error: err.message };
+      }
+    }
+
+    await createSnapshot('_workspace', summary, 'publish');
+    publishedStudies = clone(studies);
+    await flushDraftToPersistence(studies.map((s) => s.id));
+    saveState.lastPublishedAt = new Date().toISOString();
+    saveState.status = 'published';
+    emitChange('publish-all-local');
+    return { ok: true, savedToDisk: false, count: studies.length };
+  }
+
+  async function discardDraft(studyId) {
+    const pub = publishedStudies.find((s) => s.id === studyId);
+    if (!pub) return false;
+    const cur = studies.find((s) => s.id === studyId);
+    if (cur) {
+      await createSnapshot(studyId, 'Backup before discarding draft', 'pre-restore');
+    }
+    pushUndoSnapshot(studyId, `Discard draft for ${pub.title}`);
+    const idx = studies.findIndex((s) => s.id === studyId);
+    if (idx !== -1) studies[idx] = clone(pub);
+    await storage?.deleteDraft(studyId);
+    if (serverConnected) {
+      await fetch(`/__api/cms/draft?id=${encodeURIComponent(studyId)}`, { method: 'DELETE' }).catch(() => {});
+    }
+    emitChange('discard-draft', { studyId });
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // VERSION HISTORY & RECOVERY
+  // -------------------------------------------------------------------------
+  async function createSnapshot(studyId, summary = 'Manual checkpoint', source = 'manual-snapshot') {
+    const target = studyId === '_workspace'
+      ? clone(studies)
+      : clone(studies.find((s) => s.id === studyId));
+    if (!target) return null;
+
+    const revRecord = {
+      revId: `rev-${Date.now().toString(36)}-${computeHash(target).slice(0, 6)}`,
+      studyId,
+      timestamp: new Date().toISOString(),
+      source,
+      summary,
+      contentHash: computeHash(target),
+      sectionCount: Array.isArray(target?.sections) ? target.sections.length : (Array.isArray(target) ? target.length : 0),
+      snapshot: target
+    };
+
+    await storage?.saveRevision(revRecord);
+
+    if (serverConnected) {
+      try {
+        const res = await fetch('/__api/cms/revisions/snapshot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ studyId, snapshot: target, source, summary })
+        });
+        const data = await res.json();
+        if (res.ok && data?.revision) {
+          return data.revision;
+        }
+      } catch (_) {}
+    }
+
+    return revRecord;
+  }
+
+  async function getRevisions(studyId = null) {
+    const localRevs = (await storage?.loadRevisions(studyId)) || [];
+    let diskRevs = [];
+    if (serverConnected) {
+      try {
+        const q = studyId ? `?studyId=${encodeURIComponent(studyId)}` : '';
+        const res = await fetch(`/__api/cms/revisions${q}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (studyId && Array.isArray(data?.revisions)) {
+            diskRevs = data.revisions;
+            serverRevisionsCache.set(studyId, diskRevs);
+          } else if (!studyId && data?.revisions && typeof data.revisions === 'object') {
+            diskRevs = Object.values(data.revisions).flat();
+          }
+        }
+      } catch (_) {}
+    }
+
+    const byId = new Map();
+    [...diskRevs, ...localRevs].forEach((r) => {
+      if (r?.revId && !byId.has(r.revId)) byId.set(r.revId, r);
+    });
+    return Array.from(byId.values()).sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+  }
+
+  async function restoreRevision(studyId, revId) {
+    const revs = await getRevisions(studyId);
+    const match = revs.find((r) => r.revId === revId);
+    if (!match || !match.snapshot) throw new Error('Revision snapshot not found.');
+
+    pushUndoSnapshot(studyId, `Restore version ${revId}`);
+    await createSnapshot(studyId, `Safety backup before restoring ${revId}`, 'pre-restore');
+
+    if (studyId === '_workspace' && Array.isArray(match.snapshot)) {
+      studies = match.snapshot.map((s) => normalizeStudy(s, 'published')).filter(Boolean);
+      if (serverConnected && !String(revId).startsWith('rev-auto-')) {
+        try {
+          await fetch('/__api/cms/revisions/restore', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ studyId, revId })
+          });
+        } catch (_) {}
+      }
+      scheduleAutosave('restore-revision');
+      return { restoredType: 'workspace' };
+    }
+
+    const restoredStudy = normalizeStudy(match.snapshot, match.snapshot.status || 'published');
+    const idx = studies.findIndex((s) => s.id === restoredStudy.id);
+    if (idx !== -1) studies[idx] = restoredStudy;
+    else studies.unshift(restoredStudy);
+
+    scheduleAutosave('restore-revision', restoredStudy.id);
+    return { restoredType: 'study', study: clone(restoredStudy) };
+  }
+
+  // -------------------------------------------------------------------------
+  // CENTRALIZED ASSET MANAGEMENT & MISSING-FILE DETECTION
+  // -------------------------------------------------------------------------
+  function getAssets() {
+    const usageMap = new Map();
+    for (const s of studies) {
+      const refs = validator ? validator.extractAssetRefs(s) : [];
+      for (const ref of refs) {
+        const clean = ref.url.replace(/^\.\//, '');
+        if (!usageMap.has(clean)) usageMap.set(clean, new Set());
+        usageMap.get(clean).add(s.id);
+      }
+    }
+    return Array.from(assetRecords.values())
+      .filter((a) => !a.isResponsiveVariant)
+      .map((a) => {
+        const usedBy = Array.from(usageMap.get(a.path) || []);
+        return { ...a, usedBy, usageCount: usedBy.length };
+      });
+  }
+
+  async function refreshAssetsFromServer() {
+    if (!serverConnected) return getAssets();
+    try {
+      const res = await fetch('/__api/cms/assets', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.assets)) {
+          assetRecords.clear();
+          registerAssetList(data.assets);
+          const offlineAssets = await storage?.loadOfflineAssets();
+          if (Array.isArray(offlineAssets)) {
+            registerAssetList(offlineAssets.map((a) => ({ ...a, path: `idb://${a.id}`, offlineOnly: true })));
+          }
+          missingReferences = data.missingReferences || [];
+        }
+      }
+    } catch (_) {}
+    return getAssets();
+  }
+
+  async function uploadAsset(file, meta = {}) {
+    if (!file) throw new Error('No file provided.');
+    const filename = file.name || `upload-${Date.now()}`;
+    const ext = filename.includes('.') ? `.${filename.split('.').pop().toLowerCase()}` : '';
+    const isImage = (file.type || '').startsWith('image/') || /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(ext);
+
+    if (serverConnected) {
+      const res = await fetch('/__api/cms/assets/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(filename),
+          'X-Asset-Alt': encodeURIComponent(meta.alt || '')
+        },
+        body: file
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || `Upload failed (${res.status})`);
+      }
+      if (Array.isArray(data.assets)) {
+        assetRecords.clear();
+        registerAssetList(data.assets);
+      } else if (data.asset) {
+        registerAssetList([data.asset]);
+      }
+      missingReferences = data.missingReferences || [];
+      ctx?.events?.emit('cms:assets-change', { assets: getAssets() });
+      return data.asset;
+    }
+
+    // Offline / static browser persistence using IndexedDB Blob (no 5MB localStorage blowup!)
+    const id = `upl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    let width = null;
+    let height = null;
+    if (isImage && typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file);
+        width = bmp.width;
+        height = bmp.height;
+        bmp.close();
+      } catch (_) {}
+    }
+
+    const record = {
+      id,
+      path: `idb://${id}`,
+      filename,
+      folder: isImage ? 'images/uploads' : 'documents/uploads',
+      kind: isImage ? 'image' : 'document',
+      mimeType: file.type || 'application/octet-stream',
+      size: file.size || 0,
+      width,
+      height,
+      alt: meta.alt || filename.replace(/\.[^.]+$/, ''),
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      uploaded: true,
+      offlineOnly: true,
+      existsOnDisk: true,
+      blob: file,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    await storage?.saveOfflineAsset(record);
+    registerAssetList([record]);
+    ctx?.events?.emit('cms:assets-change', { assets: getAssets() });
+    return record;
+  }
+
+  async function updateAssetMeta(assetId, patch = {}) {
+    if (serverConnected && !String(assetId).startsWith('upl-')) {
+      const res = await fetch('/__api/cms/assets', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: assetId, ...patch })
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) throw new Error(data?.error || 'Failed to update asset metadata.');
+      registerAssetList([data.asset]);
+      ctx?.events?.emit('cms:assets-change', { assets: getAssets() });
+      return data.asset;
+    }
+
+    for (const [k, a] of assetRecords.entries()) {
+      if (a.id === assetId || a.path === assetId) {
+        const updated = { ...a, ...patch, updatedAt: new Date().toISOString() };
+        assetRecords.set(k, updated);
+        if (updated.offlineOnly) await storage?.saveOfflineAsset(updated);
+        ctx?.events?.emit('cms:assets-change', { assets: getAssets() });
+        return updated;
+      }
+    }
+    return null;
+  }
+
+  async function deleteAsset(assetId, force = false) {
+    const target = Array.from(assetRecords.values()).find((a) => a.id === assetId || a.path === assetId);
+    if (!target) throw new Error('Asset not found.');
+
+    if (target.offlineOnly) {
+      await storage?.deleteOfflineAsset(target.id);
+      assetRecords.delete(target.path);
+      ctx?.events?.emit('cms:assets-change', { assets: getAssets() });
+      return { deletedId: target.id };
+    }
+
+    if (serverConnected) {
+      const res = await fetch(`/__api/cms/assets?id=${encodeURIComponent(target.id)}&force=${force ? '1' : '0'}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) throw new Error(data?.error || 'Could not delete asset.');
+      assetRecords.delete(target.path);
+      ctx?.events?.emit('cms:assets-change', { assets: getAssets() });
+      return data;
+    }
+
+    throw new Error('Deleting built-in repository assets requires running the local CMS dev server.');
+  }
+
+  function reportBrokenUrl(url, isBroken = true) {
+    if (!url || typeof url !== 'string') return;
+    const prev = brokenProbeCache.get(url);
+    brokenProbeCache.set(url, !isBroken);
+    if (prev !== !isBroken) {
+      ctx?.events?.emit('cms:assets-health', { missingReferences: scanMissingAssets() });
+    }
+  }
+
+  function scanMissingAssets(targetStudyId = null) {
+    const issues = [];
+    const list = targetStudyId ? studies.filter((s) => s.id === targetStudyId) : studies;
+    for (const s of list) {
+      const refs = validator ? validator.extractAssetRefs(s) : [];
+      for (const ref of refs) {
+        const url = ref.url;
+        if (url.startsWith('data:') || url.startsWith('blob:')) continue;
+        if (url.startsWith('idb://')) {
+          const resolved = resolveAssetUrl(url);
+          if (!resolved) {
+            issues.push({
+              studyId: s.id,
+              studyTitle: s.title,
+              path: url,
+              location: ref.location,
+              kind: ref.kind,
+              reason: 'Offline browser asset not found in IndexedDB'
+            });
+          }
+          continue;
+        }
+        if (url.startsWith('http://') || url.startsWith('https://')) {
+          if (brokenProbeCache.get(url) === false) {
+            issues.push({
+              studyId: s.id,
+              studyTitle: s.title,
+              path: url,
+              location: ref.location,
+              kind: ref.kind,
+              reason: 'External URL failed to load'
+            });
+          }
+          continue;
+        }
+        const clean = url.replace(/^\.\//, '');
+        const rec = assetRecords.get(clean);
+        const resolved = resolveAssetUrl(clean);
+        const probeFailed = brokenProbeCache.get(clean) === false || brokenProbeCache.get(resolved) === false;
+        const missingOnDisk = rec ? rec.existsOnDisk === false : (assetRecords.size > 0 && !assetMap.has(clean));
+        if (missingOnDisk || probeFailed) {
+          issues.push({
+            studyId: s.id,
+            studyTitle: s.title,
+            path: clean,
+            location: ref.location,
+            kind: ref.kind,
+            reason: missingOnDisk ? 'File missing from project disk' : 'Image failed to load'
+          });
+        }
+      }
+    }
+    return issues;
+  }
+
+  function relinkAssetPath(oldPath, newPath, targetStudyId = null) {
+    const cleanOld = String(oldPath || '').replace(/^\.\//, '');
+    const list = targetStudyId ? studies.filter((s) => s.id === targetStudyId) : studies;
+    let updatedCount = 0;
+    for (const s of list) {
+      const refs = validator ? validator.extractAssetRefs(s) : [];
+      const matching = refs.filter((r) => r.url.replace(/^\.\//, '') === cleanOld);
+      if (matching.length > 0) {
+        updateCaseStudy(s.id, (cs) => {
+          matching.forEach((m) => m.setUrl(cs, newPath));
+          return cs;
+        }, { coalesceUndo: false, reason: 'relink-asset' });
+        updatedCount += matching.length;
+      }
+    }
+    return updatedCount;
+  }
+
+  // -------------------------------------------------------------------------
+  // IMPORT / EXPORT / LEGACY COMPAT
+  // -------------------------------------------------------------------------
   function exportJson() {
-    return JSON.stringify({ version: seedPayload?.version || '1.0.0', caseStudies: studies }, null, 2);
+    return JSON.stringify({ version: seedPayload?.version || '1.0.0', updatedAt: new Date().toISOString(), caseStudies: studies }, null, 2);
   }
 
-  function importJson(rawText) {
+  async function importJson(rawText) {
     const parsed = JSON.parse(rawText);
     const list = Array.isArray(parsed) ? parsed : parsed?.caseStudies;
     if (!Array.isArray(list) || list.length === 0) {
       throw new Error('JSON must contain a non-empty "caseStudies" array.');
     }
-    studies = list;
-    persist('import-json');
+    const normalized = list.map((s) => normalizeStudy(s, 'published')).filter(Boolean);
+    const check = validator ? validator.validateWorkspace(normalized) : { valid: true, errors: [] };
+    if (!check.valid) {
+      throw new Error(check.errors[0]?.message || 'Imported JSON failed schema validation.');
+    }
+
+    pushUndoSnapshot(null, 'Import JSON workspace');
+    await createSnapshot('_workspace', 'Backup before JSON import', 'pre-import');
+    studies = normalized;
+    scheduleAutosave('import-json');
     return getAll();
   }
 
   async function saveToProjectDisk() {
-    try {
-      const res = await fetch('/__api/case-studies', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: exportJson()
-      });
-      if (!res.ok) return { savedToDisk: false };
-      return await res.json();
-    } catch (_) {
-      return { savedToDisk: false };
-    }
+    return publishAll('Synced from Studio');
   }
 
-  function resetToDefaults() {
+  async function resetToDefaults() {
+    pushUndoSnapshot(null, 'Reset to defaults');
+    await createSnapshot('_workspace', 'Backup before resetting to built-in defaults', 'pre-reset');
     studies = clone(defaultStudies);
-    isCustomDirty = false;
-    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-    ctx?.events?.emit('case-studies:change', { reason: 'reset', caseStudies: getAll() });
+    await storage?.clearAllDrafts();
+    storage?.clearLegacyLocalStorage();
+    if (serverConnected) {
+      return publishAll('Reset to built-in defaults');
+    }
+    emitChange('reset');
     return getAll();
   }
 
+  function isCustomized() {
+    const { dirtyIds, orderDirty } = computeDirtyState();
+    return dirtyIds.length > 0 || orderDirty || computeHash(studies) !== seedHash;
+  }
+
   return {
+    // Core readers
     getAll,
+    getPublishedForGallery,
     getById,
     getNext,
     resolveAssetUrl,
+    isCustomized,
+
+    // Status & Recovery
+    getSaveState,
+    getStudyStatusInfo,
+    getPendingRecoveries,
+    recoverDraft,
+    dismissRecovery,
+    isServerConnected: () => serverConnected,
+
+    // CRUD & Drag-and-Drop Reordering
     createDefaultBlock,
     createCaseStudy,
     updateCaseStudy,
     duplicateCaseStudy,
     deleteCaseStudy,
     moveCaseStudy,
+    moveCaseStudyTo,
     addSection,
     updateSection,
     removeSection,
     moveSection,
+    moveSectionTo,
     addBlock,
     updateBlock,
     removeBlock,
     duplicateBlock,
     moveBlock,
+    moveBlockTo,
+    moveArrayItem,
+    moveHeroFrameTo,
+
+    // Undo / Redo & Validation
+    undo,
+    redo,
+    canUndo: () => undoStack.length > 0,
+    canRedo: () => redoStack.length > 0,
+    validateStudy,
+
+    // Explicit Save / Publish / Revisions
+    publishStudy,
+    publishAll,
+    discardDraft,
+    flushDraftNow: () => flushDraftToPersistence(),
+    createSnapshot,
+    getRevisions,
+    restoreRevision,
+
+    // Asset Library & Missing-File Detection
+    getAssets,
+    refreshAssetsFromServer,
+    uploadAsset,
+    updateAssetMeta,
+    deleteAsset,
+    reportBrokenUrl,
+    scanMissingAssets,
+    relinkAssetPath,
+
+    // Import / Export / Legacy Compat
     exportJson,
     importJson,
     saveToProjectDisk,
-    resetToDefaults,
-    isCustomized: () => isCustomDirty
+    resetToDefaults
   };
 }
 return { initCaseStudiesStore };
 })();
   const CaseStudyStudioModule = (() => {
-/* [LAYER 01] No-Code Case Study Customization Studio Controller */
+/* [LAYER 01] Redesigned Modular Case Study CMS Studio Controller */
 function initCaseStudyStudio(ctx, callbacks = {}) {
-  const ASSET_PRESETS = [
-    { label: 'SuperGIG Hero Overview', value: 'images/supergig/hero-overview.png' },
-    { label: 'SuperGIG IA Diagram', value: 'images/supergig/ia-diagram.png' },
-    { label: 'SuperGIG V2 Prototype', value: 'images/supergig/prototype-proration-backfill.png' },
-    { label: 'SuperGIG Before/After V2', value: 'images/supergig/decision-after-v2.png' },
-    { label: 'SuperGIG Seeker Dashboard', value: 'images/supergig/hero-seeker-dashboard.png' },
-    { label: 'SuperGIG Creator Dashboard', value: 'images/supergig/hero-creator-dashboard.png' },
-    { label: 'SuperGIG Admin Panel', value: 'images/supergig/hero-admin-dashboard.png' },
-    { label: 'Biometric Ring (Work 2)', value: 'images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg' },
-    { label: 'Eco LMS Portal (Work 3)', value: 'images/cdn/69c76fe56a27450e9081c899_Work_3.jpg' },
-    { label: 'Studio Showroom (Work 4)', value: 'images/cdn/69c0210857a69405e891472b_Work_4.jpg' },
-    { label: 'LED Configurator (Work 5)', value: 'images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg' },
-    { label: 'Design Systems (Services 1)', value: 'images/cdn/69c38392274fd9935823338b_Services_1.jpg' },
-    { label: 'Product Craft (Services 2)', value: 'images/cdn/69c38391264106c67f216d92_Services_2.jpg' },
-    { label: 'Motion & Web (Services 3)', value: 'images/cdn/69c383913b738fa3d035a294_Services_3.jpg' },
-    { label: 'Expertise Visual (Img 5)', value: 'images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg' }
+  const BLOCK_CATALOG = ctx.cmsValidator?.BLOCK_CATALOG || [
+    { type: 'paragraph', category: 'text', label: 'Paragraph', hint: 'Editorial prose block' },
+    { type: 'subheading', category: 'text', label: 'Subheading + Copy', hint: 'Step or feature narrative' },
+    { type: 'callout', category: 'text', label: 'Insight Callout', hint: 'Highlighted insight card' },
+    { type: 'quote', category: 'text', label: 'Pull Quote', hint: 'Research or user quote' },
+    { type: 'bullet-list', category: 'text', label: 'Editorial List', hint: 'Numbered or bulleted list' },
+    { type: 'split-two-col', category: 'text', label: '2-Column Split', hint: 'Takeaways or comparison' },
+    { type: 'image-showcase', category: 'media', label: 'Image Showcase', hint: 'Full-width framed visual' },
+    { type: 'media-grid', category: 'media', label: 'Media Gallery Grid', hint: '1-4 col image + caption cards' },
+    { type: 'carousel', category: 'media', label: 'Interactive Carousel', hint: 'Swipeable slides + dots' },
+    { type: 'attachments', category: 'media', label: 'Documents & Links', hint: 'PDFs, decks & specs' },
+    { type: 'metadata-grid', category: 'data', label: 'Metadata Grid', hint: 'Role, Timeline, Team, Skills' },
+    { type: 'step-cards-grid', category: 'data', label: 'Journey / Step Cards', hint: 'Numbered 2-3 col cards' },
+    { type: 'metrics-row', category: 'data', label: 'Impact Metrics', hint: 'KPI results grid' },
+    { type: 'table', category: 'data', label: 'Comparison Table', hint: 'Structured matrix with editable cells' }
   ];
 
-  const BLOCK_CATALOG = [
-    { type: 'paragraph', label: 'Paragraph', hint: 'Editorial prose block' },
-    { type: 'subheading', label: 'Subheading + Copy', hint: 'Step or feature narrative' },
-    { type: 'metadata-grid', label: 'Metadata Grid', hint: 'Role, Timeline, Team, Skills' },
-    { type: 'callout', label: 'Insight Callout', hint: 'Highlighted soft card' },
-    { type: 'step-cards-grid', label: 'Journey / Step Cards', hint: 'Numbered 2-3 col cards' },
-    { type: 'media-grid', label: 'Media Gallery Grid', hint: '1-4 col image + caption cards' },
-    { type: 'carousel', label: 'Interactive Carousel', hint: 'Swipeable slides + dots' },
-    { type: 'image-showcase', label: 'Image Showcase', hint: 'Full-width framed visual' },
-    { type: 'bullet-list', label: 'Editorial List', hint: 'Numbered or bulleted list' },
-    { type: 'metrics-row', label: 'Impact Metrics', hint: 'KPI results grid' },
-    { type: 'quote', label: 'Pull Quote', hint: 'Research or user quote' },
-    { type: 'split-two-col', label: '2-Column Split', hint: 'Takeaways or comparison' },
-    { type: 'table', label: 'Comparison Table', hint: 'Structured multi-column matrix' }
-  ];
-
-  let activeTab = 'sections'; // 'sections' | 'meta' | 'library'
+  let activeTab = 'sections'; // 'sections' | 'meta' | 'assets' | 'library' | 'history'
   let expandedSections = new Set([0]);
+  let wideMode = false;
   let statusNotice = '';
   let statusKind = 'info';
+  let assetPickerTarget = null; // { label, kind, apply(newUrl, asset) }
+  let assetFilter = 'all'; // 'all' | 'image' | 'document' | 'uploads' | 'used' | 'unused' | 'missing'
+  let assetSearch = '';
+  let studySearch = '';
+  let historyScope = 'study'; // 'study' | '_workspace'
+  let historyCache = [];
+  let historyLoadedFor = null;
+  let previewedRevId = null;
+  let pendingConfirm = null; // { title, message, confirmLabel, danger, onConfirm }
+  let openBlockMenuSection = null;
+  let lastRenderEl = null;
+  let lastRenderStudyId = null;
 
   function esc(str) {
     return String(str ?? '')
@@ -1077,66 +2697,147 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       .replace(/'/g, '&#39;');
   }
 
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return String(iso);
+    }
+  }
+
   function setStatus(msg, kind = 'info') {
     statusNotice = msg;
     statusKind = kind;
   }
 
-  function compressImageFile(file, maxDim = 1400, quality = 0.84) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Failed to read image file.'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => resolve(String(reader.result));
-        img.onload = () => {
-          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-          const w = Math.max(1, Math.round(img.width * scale));
-          const h = Math.max(1, Math.round(img.height * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const g = canvas.getContext('2d');
-          if (!g) {
-            resolve(String(reader.result));
-            return;
-          }
-          g.drawImage(img, 0, 0, w, h);
-          try {
-            const out = canvas.toDataURL('image/webp', quality);
-            resolve(out.startsWith('data:image/webp') ? out : canvas.toDataURL('image/jpeg', quality));
-          } catch (_) {
-            resolve(String(reader.result));
-          }
-        };
-        img.src = String(reader.result);
-      };
-      reader.readAsDataURL(file);
+  function isPathMissing(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    const clean = rawUrl.trim().replace(/^\.\//, '');
+    if (!clean || clean.startsWith('data:') || clean.startsWith('blob:')) return false;
+    if (clean.startsWith('idb://')) {
+      return !ctx.caseStudies.resolveAssetUrl(clean);
+    }
+    const assets = ctx.caseStudies.getAssets();
+    const rec = assets.find((a) => a.path === clean);
+    if (rec) return rec.existsOnDisk === false;
+    const issues = ctx.caseStudies.scanMissingAssets();
+    return issues.some((i) => i.path === clean);
+  }
+
+  function getSaveBadgeHtml(studyId) {
+    const st = ctx.caseStudies.getSaveState();
+    const studyDirty = st.dirtyStudyIds.includes(studyId) || st.orderDirty;
+    if (st.status === 'saving') {
+      return `<span class="studio-save-pill is-saving"><span class="studio-dot-pulse"></span>Autosaving&hellip;</span>`;
+    }
+    if (st.status === 'error') {
+      return `<span class="studio-save-pill is-error" title="${esc(st.lastError || 'Save failed')}">Save Error</span>`;
+    }
+    if (studyDirty || st.status === 'draft') {
+      const savedTime = st.lastSavedAt ? ` &bull; ${formatDateTime(st.lastSavedAt)}` : '';
+      return `<span class="studio-save-pill is-draft" title="Draft autosaved locally; publish to commit">Draft Saved${savedTime}</span>`;
+    }
+    const modeLabel = st.serverConnected ? 'Published to Disk' : 'Published (Local)';
+    return `<span class="studio-save-pill is-published">&#10003; ${modeLabel}</span>`;
+  }
+
+  function updateSaveStatusInDom(drawerEl, studyId) {
+    if (!drawerEl) return;
+    const slot = drawerEl.querySelector('[data-studio-save-slot]');
+    if (slot) slot.innerHTML = getSaveBadgeHtml(studyId);
+
+    const st = ctx.caseStudies.getSaveState();
+    const pubBtn = drawerEl.querySelector('[data-act="study-publish"]');
+    if (pubBtn) {
+      const dirty = st.dirtyStudyIds.includes(studyId) || st.orderDirty;
+      pubBtn.classList.toggle('is-dirty', dirty);
+      pubBtn.textContent = st.serverConnected
+        ? (dirty ? 'Save & Publish' : 'Published ✓')
+        : (dirty ? 'Save Snapshot' : 'Saved ✓');
+    }
+
+    const undoBtn = drawerEl.querySelector('[data-act="studio-undo"]');
+    const redoBtn = drawerEl.querySelector('[data-act="studio-redo"]');
+    if (undoBtn) undoBtn.disabled = !ctx.caseStudies.canUndo();
+    if (redoBtn) redoBtn.disabled = !ctx.caseStudies.canRedo();
+  }
+
+  // Subscribe to store save-status updates so pill always reflects live autosave
+  if (ctx?.events?.on) {
+    ctx.events.on('cms:save-status', () => {
+      if (lastRenderEl && lastRenderStudyId) {
+        updateSaveStatusInDom(lastRenderEl, lastRenderStudyId);
+      }
+    });
+    ctx.events.on('cms:recovery-updated', () => {
+      if (lastRenderEl && lastRenderStudyId && lastRenderEl.closest('.cs-shell.has-studio')) {
+        render(lastRenderEl, lastRenderStudyId);
+      }
     });
   }
 
-  function renderImagePickerField(label, value, dataAttrStr) {
-    const presetOptions = ASSET_PRESETS.map((p) => `<option value="${esc(p.value)}" ${p.value === value ? 'selected' : ''}>${esc(p.label)}</option>`).join('');
+  // -------------------------------------------------------------------------
+  // REUSABLE IMAGE / DOCUMENT PICKER WITH LIVE PREVIEW & MISSING DETECTION
+  // -------------------------------------------------------------------------
+  function renderMediaPickerField(label, value, targetDescriptor, { kind = 'image', placeholder = 'images/uploads/... or https://...' } = {}) {
+    const resolved = value ? ctx.caseStudies.resolveAssetUrl(value) : '';
+    const missing = value ? isPathMissing(value) : false;
+    const assets = ctx.caseStudies.getAssets().filter((a) => kind === 'any' ? true : a.kind === kind);
+    const thumbHtml = value
+      ? (kind === 'image' && resolved && !missing
+          ? `<img src="${esc(resolved)}" alt="" class="studio-picker-thumb" loading="lazy" />`
+          : `<span class="studio-picker-doc-badge">${missing ? '!' : (kind === 'document' ? 'DOC' : 'IMG')}</span>`)
+      : `<span class="studio-picker-empty-thumb">Empty</span>`;
+
+    const quickOptions = assets
+      .slice(0, 60)
+      .map((a) => `<option value="${esc(a.path)}" ${a.path === value ? 'selected' : ''}>${esc(a.filename)} (${esc(a.folder)})</option>`)
+      .join('');
+
     return `
-      <div class="studio-field">
-        <label class="studio-label">${esc(label)}</label>
-        <div class="studio-img-row">
-          <input type="text" class="studio-input" ${dataAttrStr} value="${esc(value)}" placeholder="images/cdn/... or https://..." />
-          <label class="studio-btn studio-btn-sm studio-upload-btn" title="Upload local image file">
-            Upload
-            <input type="file" accept="image/*" class="studio-file-input" ${dataAttrStr} hidden />
-          </label>
+      <div class="studio-field studio-media-picker ${missing ? 'is-missing-ref' : ''}">
+        <div class="studio-field-head">
+          <label class="studio-label">${esc(label)}</label>
+          ${missing ? `<span class="studio-missing-badge">Missing file</span>` : ''}
         </div>
-        <select class="studio-select studio-asset-preset" ${dataAttrStr}>
-          <option value="">Choose built-in portfolio image...</option>
-          ${presetOptions}
-        </select>
+        <div class="studio-picker-box">
+          <div class="studio-picker-preview">${thumbHtml}</div>
+          <div class="studio-picker-controls">
+            <div class="studio-img-row">
+              <input type="text" class="studio-input" ${targetDescriptor.attrStr} value="${esc(value || '')}" placeholder="${esc(placeholder)}" />
+              <button type="button" class="studio-btn studio-btn-xs" data-act="open-asset-picker" data-picker-kind="${esc(kind)}" data-picker-label="${esc(label)}" ${targetDescriptor.attrStr} title="Choose from Asset Library">Library</button>
+              <label class="studio-btn studio-btn-xs studio-upload-btn" title="Upload file directly">
+                Upload
+                <input type="file" accept="${kind === 'document' ? '.pdf,.doc,.docx,.md,.txt,.csv,.json,.zip,.pptx,.xlsx' : 'image/*'}" class="studio-file-input" ${targetDescriptor.attrStr} hidden />
+              </label>
+              ${value ? `<button type="button" class="studio-icon-btn danger" data-act="clear-media" ${targetDescriptor.attrStr} title="Clear asset">&times;</button>` : ''}
+            </div>
+            <select class="studio-select studio-asset-preset" ${targetDescriptor.attrStr}>
+              <option value="">Quick-pick from ${assets.length} registered ${kind === 'document' ? 'documents' : 'images'}...</option>
+              ${quickOptions}
+            </select>
+          </div>
+        </div>
       </div>
     `;
   }
 
+  // -------------------------------------------------------------------------
+  // MODULAR BLOCK EDITORS (ALL 14 TYPES INCLUDING VISUAL TABLE & ATTACHMENTS)
+  // -------------------------------------------------------------------------
   function renderBlockEditor(studyId, secIdx, blk, blkIdx, totalBlocks) {
-    const typeLabel = BLOCK_CATALOG.find((c) => c.type === blk.type)?.label || blk.type;
+    const typeInfo = BLOCK_CATALOG.find((c) => c.type === blk.type);
+    const typeLabel = typeInfo?.label || blk.type;
     const prefix = `data-s="${secIdx}" data-b="${blkIdx}"`;
     let fieldsHtml = '';
 
@@ -1144,7 +2845,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       fieldsHtml = `
         <div class="studio-field">
           <label class="studio-label">Body Copy</label>
-          <textarea class="studio-textarea" rows="3" data-blk-field="text" ${prefix}>${esc(blk.text)}</textarea>
+          <textarea class="studio-textarea" rows="4" data-blk-field="text" ${prefix}>${esc(blk.text)}</textarea>
         </div>
       `;
     } else if (blk.type === 'subheading') {
@@ -1154,7 +2855,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
           <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
         </div>
         <div class="studio-field">
-          <label class="studio-label">Supporting Text</label>
+          <label class="studio-label">Supporting Copy</label>
           <textarea class="studio-textarea" rows="3" data-blk-field="text" ${prefix}>${esc(blk.text)}</textarea>
         </div>
       `;
@@ -1188,20 +2889,31 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       `;
     } else if (blk.type === 'image-showcase') {
       fieldsHtml = `
-        ${renderImagePickerField('Showcase Image', blk.image, `data-blk-field="image" ${prefix}`)}
+        <div class="studio-field">
+          <label class="studio-label">Visual Heading (Optional)</label>
+          <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" placeholder="e.g. Information Architecture & Role Switcher" />
+        </div>
+        ${renderMediaPickerField('Showcase Image', blk.image, { attrStr: `data-blk-field="image" ${prefix}` }, { kind: 'image' })}
         <div class="studio-grid-2">
           <div class="studio-field">
             <label class="studio-label">Frame Style</label>
             <select class="studio-select" data-blk-field="frame" ${prefix}>
               <option value="browser" ${blk.frame === 'browser' ? 'selected' : ''}>Browser Frame</option>
               <option value="phone" ${blk.frame === 'phone' ? 'selected' : ''}>Phone Device Frame</option>
-              <option value="none" ${blk.frame === 'none' ? 'selected' : ''}>Clean Editorial Image</option>
+              <option value="none" ${blk.frame === 'none' || !blk.frame ? 'selected' : ''}>Clean Editorial Image</option>
             </select>
           </div>
           <div class="studio-field">
-            <label class="studio-label">Caption</label>
-            <input type="text" class="studio-input" data-blk-field="caption" ${prefix} value="${esc(blk.caption)}" />
+            <label class="studio-label">Image Fit</label>
+            <select class="studio-select" data-blk-field="fit" ${prefix}>
+              <option value="cover" ${blk.fit !== 'contain' ? 'selected' : ''}>Cover (Edge-to-Edge)</option>
+              <option value="contain" ${blk.fit === 'contain' ? 'selected' : ''}>Contain (Full Diagram / Uncropped)</option>
+            </select>
           </div>
+        </div>
+        <div class="studio-field">
+          <label class="studio-label">Caption</label>
+          <input type="text" class="studio-input" data-blk-field="caption" ${prefix} value="${esc(blk.caption)}" />
         </div>
       `;
     } else if (blk.type === 'bullet-list') {
@@ -1234,7 +2946,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
             </div>
             <div class="studio-field">
               <label class="studio-label">Left Column Text</label>
-              <textarea class="studio-textarea" rows="3" data-blk-nested="left.text" ${prefix}>${esc(blk.left?.text)}</textarea>
+              <textarea class="studio-textarea" rows="4" data-blk-nested="left.text" ${prefix}>${esc(blk.left?.text)}</textarea>
             </div>
           </div>
           <div>
@@ -1244,17 +2956,20 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
             </div>
             <div class="studio-field">
               <label class="studio-label">Right Column Text</label>
-              <textarea class="studio-textarea" rows="3" data-blk-nested="right.text" ${prefix}>${esc(blk.right?.text)}</textarea>
+              <textarea class="studio-textarea" rows="4" data-blk-nested="right.text" ${prefix}>${esc(blk.right?.text)}</textarea>
             </div>
           </div>
         </div>
       `;
     } else if (blk.type === 'metadata-grid') {
-      const itemsHtml = (blk.items || []).map((it, i) => `
-        <div class="studio-subitem">
+      const itemsHtml = (blk.items || []).map((it, i, arr) => `
+        <div class="studio-subitem" draggable="true" data-dnd-kind="arr" data-arr="items" data-idx="${i}" ${prefix}>
           <div class="studio-subitem-head">
+            <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
             <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="label" ${prefix} value="${esc(it.label)}" placeholder="Label (e.g. Role)" />
-            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} title="Remove item">&times;</button>
+            <button type="button" class="studio-icon-btn" data-act="arr-up" data-arr="items" data-idx="${i}" ${prefix} ${i === 0 ? 'disabled' : ''} title="Move Up">&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="arr-down" data-arr="items" data-idx="${i}" ${prefix} ${i === arr.length - 1 ? 'disabled' : ''} title="Move Down">&darr;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} ${arr.length <= 1 ? 'disabled' : ''} title="Remove">&times;</button>
           </div>
           <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="values" ${prefix} value="${esc((it.values || []).join(', '))}" placeholder="Comma-separated values" />
         </div>
@@ -1264,11 +2979,14 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Metadata Field</button>
       `;
     } else if (blk.type === 'step-cards-grid') {
-      const cardsHtml = (blk.cards || []).map((c, i) => `
-        <div class="studio-subitem">
+      const cardsHtml = (blk.cards || []).map((c, i, arr) => `
+        <div class="studio-subitem" draggable="true" data-dnd-kind="arr" data-arr="cards" data-idx="${i}" ${prefix}>
           <div class="studio-subitem-head">
+            <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
             <input type="text" class="studio-input" data-arr="cards" data-idx="${i}" data-k="label" ${prefix} value="${esc(c.label)}" placeholder="[01] LABEL" />
-            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="cards" data-idx="${i}" ${prefix} title="Remove card">&times;</button>
+            <button type="button" class="studio-icon-btn" data-act="arr-up" data-arr="cards" data-idx="${i}" ${prefix} ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="arr-down" data-arr="cards" data-idx="${i}" ${prefix} ${i === arr.length - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="cards" data-idx="${i}" ${prefix} ${arr.length <= 1 ? 'disabled' : ''} title="Remove">&times;</button>
           </div>
           <input type="text" class="studio-input" data-arr="cards" data-idx="${i}" data-k="title" ${prefix} value="${esc(c.title)}" placeholder="Card Title" />
           <textarea class="studio-textarea" rows="2" data-arr="cards" data-idx="${i}" data-k="body" ${prefix} placeholder="Card body copy">${esc(c.body)}</textarea>
@@ -1286,18 +3004,28 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="cards" ${prefix}>+ Add Journey Card</button>
       `;
     } else if (blk.type === 'media-grid') {
-      const mediaHtml = (blk.items || []).map((m, i) => `
-        <div class="studio-subitem">
+      const mediaHtml = (blk.items || []).map((m, i, arr) => `
+        <div class="studio-subitem" draggable="true" data-dnd-kind="arr" data-arr="items" data-idx="${i}" ${prefix}>
           <div class="studio-subitem-head">
+            <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
             <strong>Card ${i + 1}</strong>
-            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} title="Remove image card">&times;</button>
+            <div class="studio-actions-row">
+              <button type="button" class="studio-icon-btn" data-act="arr-up" data-arr="items" data-idx="${i}" ${prefix} ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+              <button type="button" class="studio-icon-btn" data-act="arr-down" data-arr="items" data-idx="${i}" ${prefix} ${i === arr.length - 1 ? 'disabled' : ''}>&darr;</button>
+              <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} ${arr.length <= 1 ? 'disabled' : ''} title="Remove">&times;</button>
+            </div>
           </div>
-          ${renderImagePickerField('Image', m.image, `data-arr="items" data-idx="${i}" data-k="image" ${prefix}`)}
+          ${renderMediaPickerField('Image', m.image, { attrStr: `data-arr="items" data-idx="${i}" data-k="image" ${prefix}` }, { kind: 'image' })}
           <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(m.title)}" placeholder="Card title" />
           <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(m.caption)}" placeholder="Caption" />
         </div>
       `).join('');
       fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Group Heading (Optional)</label>
+          <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" placeholder="e.g. Role home screens" />
+        </div>
+        <div class="studio-grid-2">
           <div class="studio-field">
             <label class="studio-label">Columns</label>
             <select class="studio-select" data-blk-num="columns" ${prefix}>
@@ -1307,17 +3035,31 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
               <option value="4" ${Number(blk.columns) === 4 ? 'selected' : ''}>4 Columns</option>
             </select>
           </div>
+          <div class="studio-field">
+            <label class="studio-label">Aspect Ratio</label>
+            <select class="studio-select" data-blk-field="aspect" ${prefix}>
+              <option value="default" ${!blk.aspect || blk.aspect === 'default' ? 'selected' : ''}>Editorial 4:3</option>
+              <option value="phone" ${blk.aspect === 'phone' ? 'selected' : ''}>Mobile Screen (9:18.8)</option>
+              <option value="wide" ${blk.aspect === 'wide' ? 'selected' : ''}>Wide Desktop (16:10)</option>
+            </select>
+          </div>
+        </div>
         <div class="studio-sublist">${mediaHtml}</div>
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Media Card</button>
       `;
     } else if (blk.type === 'carousel') {
-      const slidesHtml = (blk.slides || []).map((sl, i) => `
-        <div class="studio-subitem">
+      const slidesHtml = (blk.slides || []).map((sl, i, arr) => `
+        <div class="studio-subitem" draggable="true" data-dnd-kind="arr" data-arr="slides" data-idx="${i}" ${prefix}>
           <div class="studio-subitem-head">
+            <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
             <strong>Slide ${i + 1}</strong>
-            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="slides" data-idx="${i}" ${prefix} title="Remove slide">&times;</button>
+            <div class="studio-actions-row">
+              <button type="button" class="studio-icon-btn" data-act="arr-up" data-arr="slides" data-idx="${i}" ${prefix} ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+              <button type="button" class="studio-icon-btn" data-act="arr-down" data-arr="slides" data-idx="${i}" ${prefix} ${i === arr.length - 1 ? 'disabled' : ''}>&darr;</button>
+              <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="slides" data-idx="${i}" ${prefix} ${arr.length <= 1 ? 'disabled' : ''}>&times;</button>
+            </div>
           </div>
-          ${renderImagePickerField('Slide Visual', sl.image, `data-arr="slides" data-idx="${i}" data-k="image" ${prefix}`)}
+          ${renderMediaPickerField('Slide Visual', sl.image, { attrStr: `data-arr="slides" data-idx="${i}" data-k="image" ${prefix}` }, { kind: 'image' })}
           <div class="studio-grid-2">
             <input type="text" class="studio-input" data-arr="slides" data-idx="${i}" data-k="title" ${prefix} value="${esc(sl.title)}" placeholder="Slide Title" />
             <select class="studio-select" data-arr="slides" data-idx="${i}" data-k="frame" ${prefix}>
@@ -1334,12 +3076,15 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="slides" ${prefix}>+ Add Carousel Slide</button>
       `;
     } else if (blk.type === 'metrics-row') {
-      const metHtml = (blk.metrics || []).map((mt, i) => `
-        <div class="studio-subitem">
+      const metHtml = (blk.metrics || []).map((mt, i, arr) => `
+        <div class="studio-subitem" draggable="true" data-dnd-kind="arr" data-arr="metrics" data-idx="${i}" ${prefix}>
           <div class="studio-subitem-head">
+            <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
             <input type="text" class="studio-input" data-arr="metrics" data-idx="${i}" data-k="value" ${prefix} value="${esc(mt.value)}" placeholder="+42%" />
             <input type="text" class="studio-input" data-arr="metrics" data-idx="${i}" data-k="label" ${prefix} value="${esc(mt.label)}" placeholder="Metric Label" />
-            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="metrics" data-idx="${i}" ${prefix} title="Remove KPI">&times;</button>
+            <button type="button" class="studio-icon-btn" data-act="arr-up" data-arr="metrics" data-idx="${i}" ${prefix} ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="arr-down" data-arr="metrics" data-idx="${i}" ${prefix} ${i === arr.length - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="metrics" data-idx="${i}" ${prefix} ${arr.length <= 1 ? 'disabled' : ''}>&times;</button>
           </div>
           <input type="text" class="studio-input" data-arr="metrics" data-idx="${i}" data-k="context" ${prefix} value="${esc(mt.context)}" placeholder="Context description" />
         </div>
@@ -1349,20 +3094,91 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="metrics" ${prefix}>+ Add KPI Metric</button>
       `;
     } else if (blk.type === 'table') {
+      const cols = Array.isArray(blk.columns) && blk.columns.length ? blk.columns : ['Column 1', 'Column 2'];
+      const rows = Array.isArray(blk.rows) ? blk.rows : [];
+      const colHeadersHtml = cols.map((col, cIdx) => `
+        <th>
+          <div class="studio-table-col-head">
+            <input type="text" class="studio-input studio-table-input" data-tbl-col="${cIdx}" ${prefix} value="${esc(col)}" placeholder="Column ${cIdx + 1}" />
+            ${cols.length > 1 ? `<button type="button" class="studio-icon-btn danger" data-act="tbl-del-col" data-c="${cIdx}" ${prefix} title="Remove Column">&times;</button>` : ''}
+          </div>
+        </th>
+      `).join('');
+
+      const rowsHtml = rows.map((row, rIdx) => `
+        <tr>
+          <td class="studio-table-row-ops">
+            <button type="button" class="studio-icon-btn" data-act="tbl-row-up" data-r="${rIdx}" ${prefix} ${rIdx === 0 ? 'disabled' : ''} title="Move row up">&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="tbl-row-down" data-r="${rIdx}" ${prefix} ${rIdx === rows.length - 1 ? 'disabled' : ''} title="Move row down">&darr;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="tbl-del-row" data-r="${rIdx}" ${prefix} ${rows.length <= 1 ? 'disabled' : ''} title="Remove row">&times;</button>
+          </td>
+          ${cols.map((_, cIdx) => `
+            <td>
+              <textarea class="studio-textarea studio-table-cell" rows="2" data-tbl-cell="${rIdx}:${cIdx}" ${prefix}>${esc(row?.[cIdx] ?? '')}</textarea>
+            </td>
+          `).join('')}
+        </tr>
+      `).join('');
+
       fieldsHtml = `
         <div class="studio-field">
-          <label class="studio-label">Table Title</label>
+          <label class="studio-label">Table Title (Optional)</label>
+          <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" placeholder="e.g. Competitive Benchmark" />
+        </div>
+        <div class="studio-table-editor-wrap">
+          <table class="studio-table-editor">
+            <thead>
+              <tr>
+                <th class="studio-table-row-ops">Rows</th>
+                ${colHeadersHtml}
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+        <div class="studio-actions-row studio-table-actions">
+          <button type="button" class="studio-btn studio-btn-xs" data-act="tbl-add-row" ${prefix}>+ Add Row</button>
+          <button type="button" class="studio-btn studio-btn-xs" data-act="tbl-add-col" ${prefix}>+ Add Column</button>
+        </div>
+        <div class="studio-field">
+          <label class="studio-label">Table Caption (Optional)</label>
+          <input type="text" class="studio-input" data-blk-field="caption" ${prefix} value="${esc(blk.caption)}" />
+        </div>
+      `;
+    } else if (blk.type === 'attachments') {
+      const itemsHtml = (blk.items || []).map((att, i, arr) => `
+        <div class="studio-subitem" draggable="true" data-dnd-kind="arr" data-arr="items" data-idx="${i}" ${prefix}>
+          <div class="studio-subitem-head">
+            <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
+            <strong>Document ${i + 1}</strong>
+            <button type="button" class="studio-icon-btn danger" data-act="arr-del" data-arr="items" data-idx="${i}" ${prefix} ${arr.length <= 1 ? 'disabled' : ''}>&times;</button>
+          </div>
+          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(att.title)}" placeholder="Document title (e.g. Research Synthesis PDF)" />
+          ${renderMediaPickerField('Document / URL', att.url, { attrStr: `data-arr="items" data-idx="${i}" data-k="url" ${prefix}` }, { kind: 'document', placeholder: 'documents/uploads/... or https://...' })}
+          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(att.caption)}" placeholder="Short description" />
+        </div>
+      `).join('');
+      fieldsHtml = `
+        <div class="studio-field">
+          <label class="studio-label">Attachments Heading</label>
           <input type="text" class="studio-input" data-blk-field="title" ${prefix} value="${esc(blk.title)}" />
         </div>
-        <p class="studio-help-text">Structured matrix (${(blk.columns || []).length} columns, ${(blk.rows || []).length} rows). Edit rows directly via Export/Import JSON or <code>data/case-studies.json</code>.</p>
+        <div class="studio-sublist">${itemsHtml}</div>
+        <button type="button" class="studio-btn studio-btn-sm" data-act="arr-add" data-arr="items" ${prefix}>+ Add Document</button>
       `;
     }
 
     return `
-      <div class="studio-block-card" data-block-id="${esc(blk.id)}">
+      <div class="studio-block-card" draggable="true" data-dnd-kind="block" data-block-id="${esc(blk.id)}" ${prefix}>
         <div class="studio-block-head">
-          <span class="studio-block-badge">${esc(typeLabel)}</span>
+          <div class="studio-block-head-left">
+            <span class="studio-drag-handle" title="Drag block to reorder">&#8942;&#8942;</span>
+            <span class="studio-block-badge">${esc(typeLabel)}</span>
+          </div>
           <div class="studio-actions-row">
+            <button type="button" class="studio-icon-btn" data-act="blk-jump" ${prefix} title="Scroll to block in preview">&#8618;</button>
             <button type="button" class="studio-icon-btn" data-act="blk-up" ${prefix} ${blkIdx === 0 ? 'disabled' : ''} title="Move Block Up">&uarr;</button>
             <button type="button" class="studio-icon-btn" data-act="blk-down" ${prefix} ${blkIdx === totalBlocks - 1 ? 'disabled' : ''} title="Move Block Down">&darr;</button>
             <button type="button" class="studio-icon-btn" data-act="blk-dup" ${prefix} title="Duplicate Block">&#x2398;</button>
@@ -1374,22 +3190,52 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
     `;
   }
 
+  // -------------------------------------------------------------------------
+  // TAB 1: SECTIONS & MODULAR BLOCKS
+  // -------------------------------------------------------------------------
   function renderSectionsTab(study) {
     const sections = study.sections || [];
+    const outlineChips = sections.map((sec, sIdx) => `
+      <button type="button" class="studio-outline-chip ${expandedSections.has(sIdx) ? 'is-active' : ''}" draggable="true" data-dnd-kind="section-chip" data-s="${sIdx}" data-act="sec-focus" title="Click to open chapter, drag to reorder">
+        <span class="studio-drag-handle">&#8942;&#8942;</span>
+        <span>${esc(sec.navLabel || `Ch ${sIdx + 1}`)}</span>
+        <span class="studio-chip-count">${(sec.blocks || []).length}</span>
+      </button>
+    `).join('');
+
+    const renderCatalogGroups = (sIdx) => {
+      const groups = [
+        { key: 'text', title: 'Narrative & Structure' },
+        { key: 'media', title: 'Visuals & Documents' },
+        { key: 'data', title: 'Research & Metrics' }
+      ];
+      return groups.map((g) => {
+        const items = BLOCK_CATALOG.filter((b) => b.category === g.key);
+        return `
+          <div class="studio-blk-group">
+            <div class="studio-blk-group-title">${esc(g.title)}</div>
+            <div class="studio-add-blk-grid">
+              ${items.map((c) => `
+                <button type="button" class="studio-add-blk-chip" data-act="blk-add" data-s="${sIdx}" data-blk-type="${esc(c.type)}" title="${esc(c.hint)}">
+                  + ${esc(c.label)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
     const sectionsHtml = sections.map((sec, sIdx) => {
       const isOpen = expandedSections.has(sIdx);
       const blocksHtml = (sec.blocks || []).map((b, bIdx) => renderBlockEditor(study.id, sIdx, b, bIdx, sec.blocks.length)).join('');
-      const catalogBtns = BLOCK_CATALOG.map((c) => `
-        <button type="button" class="studio-add-blk-chip" data-act="blk-add" data-s="${sIdx}" data-blk-type="${esc(c.type)}" title="${esc(c.hint)}">
-          + ${esc(c.label)}
-        </button>
-      `).join('');
 
       return `
-        <div class="studio-section-card ${isOpen ? 'is-open' : ''}">
+        <div class="studio-section-card ${isOpen ? 'is-open' : ''}" draggable="true" data-dnd-kind="section" data-s="${sIdx}">
           <div class="studio-section-head">
+            <span class="studio-drag-handle" title="Drag chapter to reorder">&#8942;&#8942;</span>
             <button type="button" class="studio-section-toggle" data-act="sec-toggle" data-s="${sIdx}">
-              <span class="studio-caret">${isOpen ? '▾' : '▸'}</span>
+              <span class="studio-caret">${isOpen ? '&#9662;' : '&#9656;'}</span>
               <span class="studio-sec-title">${esc(sec.navLabel || sec.eyebrow || `Section ${sIdx + 1}`)}</span>
               <span class="studio-sec-count">${(sec.blocks || []).length} blocks</span>
             </button>
@@ -1415,19 +3261,27 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
                 <label class="studio-label">Section Statement Heading</label>
                 <textarea class="studio-textarea" rows="2" data-sec-field="heading" data-s="${sIdx}">${esc(sec.heading)}</textarea>
               </div>
-              <div class="studio-field">
-                <label class="studio-label">Section Surface Style</label>
-                <select class="studio-select" data-sec-field="variant" data-s="${sIdx}">
-                  <option value="default" ${sec.variant !== 'callout-band' ? 'selected' : ''}>Open Editorial Canvas</option>
-                  <option value="callout-band" ${sec.variant === 'callout-band' ? 'selected' : ''}>Shaded Callout Band (Untitled Style)</option>
-                </select>
+              <div class="studio-grid-2">
+                <div class="studio-field">
+                  <label class="studio-label">Section Surface Style</label>
+                  <select class="studio-select" data-sec-field="variant" data-s="${sIdx}">
+                    <option value="default" ${sec.variant !== 'callout-band' ? 'selected' : ''}>Open Editorial Canvas</option>
+                    <option value="callout-band" ${sec.variant === 'callout-band' ? 'selected' : ''}>Shaded Callout Band</option>
+                  </select>
+                </div>
+                <div class="studio-field">
+                  <label class="studio-label">Anchor Slug ID</label>
+                  <input type="text" class="studio-input" data-sec-field="id" data-s="${sIdx}" value="${esc(sec.id)}" />
+                </div>
               </div>
 
-              <div class="studio-blocks-wrap">${blocksHtml || '<p class="studio-empty">No content blocks yet. Add one below.</p>'}</div>
+              <div class="studio-blocks-wrap">${blocksHtml || '<p class="studio-empty">No content blocks yet. Add a modular block below.</p>'}</div>
 
               <div class="studio-add-blk-box">
-                <div class="studio-label">Add Content Block</div>
-                <div class="studio-add-blk-grid">${catalogBtns}</div>
+                <button type="button" class="studio-btn studio-btn-sm studio-btn-full" data-act="toggle-blk-picker" data-s="${sIdx}">
+                  ${openBlockMenuSection === sIdx ? '&#9662; Hide Block Picker' : '+ Add Modular Content Block'}
+                </button>
+                ${openBlockMenuSection === sIdx ? `<div class="studio-blk-catalog-panel">${renderCatalogGroups(sIdx)}</div>` : ''}
               </div>
             </div>
           ` : ''}
@@ -1437,23 +3291,37 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
 
     return `
       <div class="studio-panel-stack">
+        <div class="studio-outline-card">
+          <div class="studio-outline-head">
+            <span class="studio-label">Chapters Outline (${sections.length}) &bull; Drag to reorder</span>
+          </div>
+          <div class="studio-outline-chips">${outlineChips}</div>
+        </div>
         ${sectionsHtml}
         <div class="studio-new-sec-bar">
-          <input type="text" class="studio-input" id="studio-new-sec-name" placeholder="New chapter title (e.g. Testing, Prototype)..." />
-          <button type="button" class="studio-btn studio-btn-primary" data-act="sec-add">+ Add Section</button>
+          <input type="text" class="studio-input" id="studio-new-sec-name" placeholder="New chapter title (e.g. Validation, Prototype)..." />
+          <button type="button" class="studio-btn studio-btn-primary" data-act="sec-add">+ Add Chapter</button>
         </div>
       </div>
     `;
   }
 
+  // -------------------------------------------------------------------------
+  // TAB 2: METADATA, HERO, CARD & ATTACHMENTS
+  // -------------------------------------------------------------------------
   function renderMetaTab(study) {
-    const heroFramesHtml = (study.hero?.frames || []).map((f, i) => `
-      <div class="studio-subitem">
+    const heroFramesHtml = (study.hero?.frames || []).map((f, i, arr) => `
+      <div class="studio-subitem" draggable="true" data-dnd-kind="hero-frame" data-idx="${i}">
         <div class="studio-subitem-head">
+          <span class="studio-drag-handle" title="Drag to reorder">&#8942;&#8942;</span>
           <strong>Hero Frame ${i + 1}</strong>
-          <button type="button" class="studio-icon-btn danger" data-act="hero-frame-del" data-idx="${i}" ${(study.hero?.frames || []).length <= 1 ? 'disabled' : ''}>&times;</button>
+          <div class="studio-actions-row">
+            <button type="button" class="studio-icon-btn" data-act="hero-frame-up" data-idx="${i}" ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="hero-frame-down" data-idx="${i}" ${i === arr.length - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="hero-frame-del" data-idx="${i}" ${arr.length <= 1 ? 'disabled' : ''}>&times;</button>
+          </div>
         </div>
-        ${renderImagePickerField('Frame Image', f.image, `data-hero-frame="${i}" data-k="image"`)}
+        ${renderMediaPickerField('Frame Image', f.image, { attrStr: `data-hero-frame="${i}" data-k="image"` }, { kind: 'image' })}
         <div class="studio-grid-2">
           <input type="text" class="studio-input" data-hero-frame="${i}" data-k="deviceLabel" value="${esc(f.deviceLabel)}" placeholder="Device tag (e.g. Mobile)" />
           <input type="text" class="studio-input" data-hero-frame="${i}" data-k="caption" value="${esc(f.caption)}" placeholder="Caption" />
@@ -1461,10 +3329,41 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       </div>
     `).join('');
 
+    const attachmentsHtml = (study.attachments || []).map((att, i) => `
+      <div class="studio-subitem">
+        <div class="studio-subitem-head">
+          <strong>Attachment ${i + 1}</strong>
+          <button type="button" class="studio-icon-btn danger" data-act="study-att-del" data-idx="${i}" title="Remove attachment">&times;</button>
+        </div>
+        <input type="text" class="studio-input" data-study-att="${i}" data-k="title" value="${esc(att.title)}" placeholder="Document title (e.g. Case Study PDF / Figma Spec)" />
+        ${renderMediaPickerField('File / URL', att.url, { attrStr: `data-study-att="${i}" data-k="url"` }, { kind: 'document', placeholder: 'documents/uploads/... or https://...' })}
+        <input type="text" class="studio-input" data-study-att="${i}" data-k="caption" value="${esc(att.caption)}" placeholder="Short note" />
+      </div>
+    `).join('');
+
+    const validation = ctx.caseStudies.validateStudy(study);
+    const validationBanner = !validation.valid
+      ? `<div class="studio-status studio-status-error">${esc(validation.errors.map((e) => e.message).join(' • '))}</div>`
+      : '';
+
     return `
       <div class="studio-panel-stack">
+        ${validationBanner}
         <div class="studio-card-box">
-          <h4 class="studio-box-title">Core Identity</h4>
+          <h4 class="studio-box-title">Core Identity &amp; Publishing Status</h4>
+          <div class="studio-grid-2">
+            <div class="studio-field">
+              <label class="studio-label">Visibility Status</label>
+              <select class="studio-select" data-cs-field="status">
+                <option value="published" ${study.status !== 'draft' ? 'selected' : ''}>Published (Visible in Portfolio)</option>
+                <option value="draft" ${study.status === 'draft' ? 'selected' : ''}>Draft (Hidden from Public Gallery)</option>
+              </select>
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">URL Slug ID</label>
+              <input type="text" class="studio-input" value="${esc(study.id)}" disabled title="Unique canonical ID" />
+            </div>
+          </div>
           <div class="studio-field">
             <label class="studio-label">Project Title</label>
             <input type="text" class="studio-input" data-cs-field="title" value="${esc(study.title)}" />
@@ -1490,6 +3389,14 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
               <label class="studio-label">Country / Region</label>
               <input type="text" class="studio-input" data-cs-field="country" value="${esc(study.country)}" />
             </div>
+            <div class="studio-field">
+              <label class="studio-label">Role</label>
+              <input type="text" class="studio-input" data-cs-field="role" value="${esc(study.role)}" />
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Timeline / Scope</label>
+              <input type="text" class="studio-input" data-cs-field="duration" value="${esc(study.duration)}" />
+            </div>
           </div>
         </div>
 
@@ -1500,12 +3407,28 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
             <select class="studio-select" data-hero-field="layout">
               <option value="mockup-placeholder" ${study.hero?.layout === 'mockup-placeholder' ? 'selected' : ''}>Mockup Placeholder (Reserved Slot)</option>
               <option value="browser-frame" ${study.hero?.layout === 'browser-frame' ? 'selected' : ''}>Browser Frame (Desktop App / Web)</option>
-              <option value="triple-mockup" ${study.hero?.layout === 'triple-mockup' ? 'selected' : ''}>Triple Mobile Frames (Stitch / Untitled Style)</option>
+              <option value="triple-mockup" ${study.hero?.layout === 'triple-mockup' ? 'selected' : ''}>Triple Mobile Frames</option>
               <option value="single-frame" ${study.hero?.layout === 'single-frame' ? 'selected' : ''}>Single Floating Showcase Frame</option>
               <option value="editorial-banner" ${study.hero?.layout === 'editorial-banner' ? 'selected' : ''}>Full-Bleed Editorial Banner</option>
             </select>
           </div>
-          ${renderImagePickerField('Backdrop Image', study.hero?.backdropImage, 'data-hero-field="backdropImage"')}
+          ${study.hero?.layout === 'mockup-placeholder' ? `
+            <div class="studio-grid-2">
+              <div class="studio-field">
+                <label class="studio-label">Slot Title</label>
+                <input type="text" class="studio-input" data-hero-field="placeholderTitle" value="${esc(study.hero?.placeholderTitle || '')}" />
+              </div>
+              <div class="studio-field">
+                <label class="studio-label">Slot Dimensions Tag</label>
+                <input type="text" class="studio-input" data-hero-field="slotDimensions" value="${esc(study.hero?.slotDimensions || '')}" />
+              </div>
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Slot Description</label>
+              <textarea class="studio-textarea" rows="2" data-hero-field="placeholderNote">${esc(study.hero?.placeholderNote || '')}</textarea>
+            </div>
+          ` : ''}
+          ${renderMediaPickerField('Backdrop Image', study.hero?.backdropImage, { attrStr: 'data-hero-field="backdropImage"' }, { kind: 'image' })}
           <div class="studio-grid-2">
             <div class="studio-field">
               <label class="studio-label">Sidebar CTA Label</label>
@@ -1522,7 +3445,23 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
 
         <div class="studio-card-box">
           <h4 class="studio-box-title">Portfolio Card (#work Listing)</h4>
-          ${renderImagePickerField('Card Thumbnail Image', study.card?.image, 'data-card-field="image"')}
+          ${renderMediaPickerField('Card Thumbnail Image', study.card?.image, { attrStr: 'data-card-field="image"' }, { kind: 'image' })}
+          <div class="studio-grid-2">
+            <div class="studio-field">
+              <label class="studio-label">Card Visual Mode</label>
+              <select class="studio-select" data-card-bool="mockupPlaceholder">
+                <option value="false" ${!study.card?.mockupPlaceholder ? 'selected' : ''}>Show Card Image</option>
+                <option value="true" ${study.card?.mockupPlaceholder ? 'selected' : ''}>Reserved Mockup Slot</option>
+              </select>
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Interactive HUD Overlay</label>
+              <select class="studio-select" data-card-field="hudType">
+                <option value="none" ${study.card?.hudType !== 'ring-biometrics' ? 'selected' : ''}>None (Clean Visual)</option>
+                <option value="ring-biometrics" ${study.card?.hudType === 'ring-biometrics' ? 'selected' : ''}>Biometric Readiness Switcher</option>
+              </select>
+            </div>
+          </div>
           <div class="studio-field">
             <label class="studio-label">Card Summary</label>
             <textarea class="studio-textarea" rows="3" data-card-field="summary">${esc(study.card?.summary)}</textarea>
@@ -1533,45 +3472,212 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
               <input type="text" class="studio-input" data-card-field="roleLabel" value="${esc(study.card?.roleLabel)}" />
             </div>
             <div class="studio-field">
+              <label class="studio-label">Impact Metric Label</label>
+              <input type="text" class="studio-input" data-card-field="impactLabel" value="${esc(study.card?.impactLabel)}" />
+            </div>
+            <div class="studio-field">
               <label class="studio-label">Impact Value</label>
               <input type="text" class="studio-input" data-card-field="impactValue" value="${esc(study.card?.impactValue)}" />
             </div>
-          </div>
-          <div class="studio-field">
-            <label class="studio-label">URL Bar Label</label>
-            <input type="text" class="studio-input" data-card-field="urlBar" value="${esc(study.card?.urlBar)}" />
+            <div class="studio-field">
+              <label class="studio-label">URL Bar Label</label>
+              <input type="text" class="studio-input" data-card-field="urlBar" value="${esc(study.card?.urlBar)}" />
+            </div>
           </div>
           <div class="studio-field">
             <label class="studio-label">Stack Tags (comma-separated)</label>
             <input type="text" class="studio-input" data-card-tags="stack" value="${esc((study.card?.stack || []).join(', '))}" />
           </div>
         </div>
+
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Attached Documents &amp; Deliverables (${(study.attachments || []).length})</h4>
+          <p class="studio-help-text">Attach persistent PDFs, research decks, Figma links, or spec sheets shown in the case study reader.</p>
+          <div class="studio-sublist">${attachmentsHtml}</div>
+          <button type="button" class="studio-btn studio-btn-sm" data-act="study-att-add">+ Add Document Attachment</button>
+        </div>
       </div>
     `;
   }
 
-  function renderLibraryTab(activeStudyId) {
-    const list = ctx.caseStudies.getAll();
-    const itemsHtml = list.map((cs, idx) => `
-      <div class="studio-lib-row ${cs.id === activeStudyId ? 'is-current' : ''}">
-        <div class="studio-lib-info">
-          <div class="studio-lib-title">${esc(cs.title)}</div>
-          <div class="studio-lib-sub">${esc(cs.category)} &bull; ${cs.sections?.length || 0} sections</div>
+  // -------------------------------------------------------------------------
+  // TAB 3: CENTRALIZED ASSET LIBRARY & MISSING-FILE DETECTOR
+  // -------------------------------------------------------------------------
+  function renderAssetsTab(activeStudyId) {
+    const allAssets = ctx.caseStudies.getAssets();
+    const missingRefs = ctx.caseStudies.scanMissingAssets();
+    const q = assetSearch.trim().toLowerCase();
+
+    const filteredAssets = allAssets.filter((a) => {
+      if (assetFilter === 'image' && a.kind !== 'image') return false;
+      if (assetFilter === 'document' && a.kind !== 'document') return false;
+      if (assetFilter === 'uploads' && !a.uploaded) return false;
+      if (assetFilter === 'used' && !(a.usedBy || []).includes(activeStudyId)) return false;
+      if (assetFilter === 'unused' && (a.usageCount || 0) > 0) return false;
+      if (assetFilter === 'missing' && a.existsOnDisk !== false) return false;
+      if (q) {
+        const hay = `${a.filename} ${a.path} ${a.alt || ''} ${(a.tags || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const pickerBanner = assetPickerTarget ? `
+      <div class="studio-picker-mode-banner">
+        <div>
+          <div class="studio-kicker">SELECTING ASSET FOR</div>
+          <div class="studio-picker-target-name">${esc(assetPickerTarget.label)}</div>
         </div>
-        <div class="studio-actions-row">
-          <button type="button" class="studio-btn studio-btn-xs" data-act="cs-open" data-cs-id="${esc(cs.id)}">${cs.id === activeStudyId ? 'Editing' : 'Open'}</button>
-          <button type="button" class="studio-icon-btn" data-act="cs-up" data-cs-id="${esc(cs.id)}" ${idx === 0 ? 'disabled' : ''} title="Move Up">&uarr;</button>
-          <button type="button" class="studio-icon-btn" data-act="cs-down" data-cs-id="${esc(cs.id)}" ${idx === list.length - 1 ? 'disabled' : ''} title="Move Down">&darr;</button>
-          <button type="button" class="studio-icon-btn" data-act="cs-dup" data-cs-id="${esc(cs.id)}" title="Duplicate">&#x2398;</button>
-          <button type="button" class="studio-icon-btn danger" data-act="cs-del" data-cs-id="${esc(cs.id)}" ${list.length <= 1 ? 'disabled' : ''} title="Delete">&times;</button>
+        <button type="button" class="studio-btn studio-btn-xs" data-act="cancel-asset-picker">Cancel</button>
+      </div>
+    ` : '';
+
+    const missingPanel = missingRefs.length > 0 ? `
+      <div class="studio-card-box studio-missing-panel">
+        <div class="studio-box-head">
+          <h4 class="studio-box-title">Missing / Broken References (${missingRefs.length})</h4>
+        </div>
+        <div class="studio-missing-list">
+          ${missingRefs.map((m, idx) => `
+            <div class="studio-missing-row">
+              <div class="studio-missing-info">
+                <div class="studio-missing-loc">${esc(m.studyTitle)} &bull; ${esc(m.location)}</div>
+                <div class="studio-missing-path">${esc(m.path)}</div>
+                <div class="studio-missing-reason">${esc(m.reason)}</div>
+              </div>
+              <div class="studio-actions-row">
+                <label class="studio-btn studio-btn-xs studio-upload-btn">
+                  Replace File
+                  <input type="file" accept="${m.kind === 'document' ? '.pdf,.doc,.docx,.md,.txt,.csv,.json,.zip' : 'image/*'}" class="studio-relink-upload" data-relink-old="${esc(m.path)}" data-relink-study="${esc(m.studyId)}" hidden />
+                </label>
+              </div>
+            </div>
+          `).join('')}
         </div>
       </div>
-    `).join('');
+    ` : '';
+
+    const assetCardsHtml = filteredAssets.map((a) => {
+      const url = ctx.caseStudies.resolveAssetUrl(a.path);
+      const isMissing = a.existsOnDisk === false;
+      const dims = a.width && a.height ? `${a.width}×${a.height}` : '';
+      const sizeStr = formatBytes(a.size);
+      const metaLine = [a.kind.toUpperCase(), dims, sizeStr].filter(Boolean).join(' • ');
+
+      return `
+        <div class="studio-asset-card ${isMissing ? 'is-missing' : ''}">
+          <div class="studio-asset-thumb">
+            ${a.kind === 'image' && url && !isMissing
+              ? `<img src="${esc(url)}" alt="${esc(a.alt || a.filename)}" loading="lazy" />`
+              : `<div class="studio-asset-doc-icon">${isMissing ? 'MISSING' : (a.filename.split('.').pop()?.toUpperCase() || 'FILE')}</div>`
+            }
+            ${a.uploaded ? `<span class="studio-asset-tag">Uploaded</span>` : ''}
+          </div>
+          <div class="studio-asset-body">
+            <div class="studio-asset-name" title="${esc(a.path)}">${esc(a.filename)}</div>
+            <div class="studio-asset-meta">${esc(metaLine)}</div>
+            <div class="studio-asset-usage ${a.usageCount > 0 ? 'is-used' : ''}">
+              ${isMissing ? '⚠ Missing on disk' : (a.usageCount > 0 ? `Used in ${a.usageCount} stud${a.usageCount === 1 ? 'y' : 'ies'}` : 'Unused asset')}
+            </div>
+            <div class="studio-asset-actions">
+              ${assetPickerTarget ? `
+                <button type="button" class="studio-btn studio-btn-xs studio-btn-primary" data-act="pick-asset" data-asset-path="${esc(a.path)}">Select</button>
+              ` : `
+                <button type="button" class="studio-btn studio-btn-xs" data-act="copy-asset-path" data-asset-path="${esc(a.path)}">Copy Path</button>
+              `}
+              ${a.uploaded ? `<button type="button" class="studio-icon-btn danger" data-act="delete-asset" data-asset-id="${esc(a.id)}" title="Delete uploaded asset">&times;</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="studio-panel-stack">
+        ${pickerBanner}
+        <div class="studio-dropzone" id="studio-asset-dropzone">
+          <div class="studio-dropzone-title">Drag &amp; drop images or documents here</div>
+          <div class="studio-dropzone-sub">Persists directly as project files (${ctx.caseStudies.isServerConnected() ? 'images/uploads & documents/uploads' : 'IndexedDB offline blob store'}) &bull; PNG, JPG, WEBP, SVG, PDF, DOCX, MD</div>
+          <label class="studio-btn studio-btn-primary studio-btn-sm studio-upload-btn">
+            + Upload Files
+            <input type="file" multiple accept="image/*,.pdf,.doc,.docx,.md,.txt,.csv,.json,.zip,.pptx,.xlsx" id="studio-library-upload-input" hidden />
+          </label>
+        </div>
+
+        ${missingPanel}
+
+        <div class="studio-card-box">
+          <div class="studio-assets-toolbar">
+            <input type="search" class="studio-input" id="studio-asset-search" value="${esc(assetSearch)}" placeholder="Search assets by filename or folder..." />
+            <div class="studio-filter-pills">
+              ${[
+                ['all', `All (${allAssets.length})`],
+                ['image', 'Images'],
+                ['document', 'Docs'],
+                ['uploads', 'Uploads'],
+                ['used', 'In Study'],
+                ['unused', 'Unused'],
+                ['missing', `Missing (${allAssets.filter((x) => x.existsOnDisk === false).length})`]
+              ].map(([k, lbl]) => `
+                <button type="button" class="studio-filter-chip ${assetFilter === k ? 'is-active' : ''}" data-act="asset-filter" data-filter="${k}">${esc(lbl)}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="studio-asset-grid">
+            ${assetCardsHtml || '<p class="studio-empty">No matching assets found.</p>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // -------------------------------------------------------------------------
+  // TAB 4: STUDIES LIBRARY & PORTABILITY
+  // -------------------------------------------------------------------------
+  function renderLibraryTab(activeStudyId) {
+    const list = ctx.caseStudies.getAll();
+    const missing = ctx.caseStudies.scanMissingAssets();
+    const q = studySearch.trim().toLowerCase();
+    const filtered = q
+      ? list.filter((cs) => `${cs.title} ${cs.category} ${cs.client || ''}`.toLowerCase().includes(q))
+      : list;
+
+    const itemsHtml = filtered.map((cs, idx) => {
+      const realIdx = list.findIndex((x) => x.id === cs.id);
+      const info = ctx.caseStudies.getStudyStatusInfo(cs.id);
+      const thumbUrl = ctx.caseStudies.resolveAssetUrl(cs.card?.image || cs.hero?.frames?.[0]?.image || '');
+      const studyMissing = missing.filter((m) => m.studyId === cs.id).length;
+
+      return `
+        <div class="studio-lib-row ${cs.id === activeStudyId ? 'is-current' : ''}" draggable="true" data-dnd-kind="study" data-idx="${realIdx}" data-cs-id="${esc(cs.id)}">
+          <span class="studio-drag-handle" title="Drag to reorder in portfolio">&#8942;&#8942;</span>
+          <div class="studio-lib-thumb">
+            ${thumbUrl ? `<img src="${esc(thumbUrl)}" alt="" />` : `<span>${esc(cs.title.slice(0, 2).toUpperCase())}</span>`}
+          </div>
+          <div class="studio-lib-info">
+            <div class="studio-lib-title-row">
+              <span class="studio-lib-title">${esc(cs.title)}</span>
+              <span class="studio-badge ${cs.status === 'draft' ? 'is-draft' : 'is-pub'}">${cs.status === 'draft' ? 'Draft' : 'Published'}</span>
+              ${info.hasUnsavedDraft ? `<span class="studio-badge is-dirty">Edited</span>` : ''}
+              ${studyMissing > 0 ? `<span class="studio-badge is-err">${studyMissing} missing</span>` : ''}
+            </div>
+            <div class="studio-lib-sub">${esc(cs.category)} &bull; ${cs.sections?.length || 0} chapters &bull; rev ${info.revision}</div>
+          </div>
+          <div class="studio-actions-row">
+            <button type="button" class="studio-btn studio-btn-xs" data-act="cs-open" data-cs-id="${esc(cs.id)}">${cs.id === activeStudyId ? 'Editing' : 'Edit'}</button>
+            <button type="button" class="studio-icon-btn" data-act="cs-up" data-cs-id="${esc(cs.id)}" ${realIdx === 0 ? 'disabled' : ''} title="Move Up">&uarr;</button>
+            <button type="button" class="studio-icon-btn" data-act="cs-down" data-cs-id="${esc(cs.id)}" ${realIdx === list.length - 1 ? 'disabled' : ''} title="Move Down">&darr;</button>
+            <button type="button" class="studio-icon-btn" data-act="cs-dup" data-cs-id="${esc(cs.id)}" title="Duplicate">&#x2398;</button>
+            <button type="button" class="studio-icon-btn danger" data-act="cs-del" data-cs-id="${esc(cs.id)}" ${list.length <= 1 ? 'disabled' : ''} title="Delete">&times;</button>
+          </div>
+        </div>
+      `;
+    }).join('');
 
     return `
       <div class="studio-panel-stack">
         <div class="studio-card-box">
-          <h4 class="studio-box-title">Create New Case Study (No Code)</h4>
+          <h4 class="studio-box-title">Create New Case Study</h4>
           <div class="studio-field">
             <label class="studio-label">Project Title</label>
             <input type="text" class="studio-input" id="studio-create-title" placeholder="e.g. Pulse AI Health" />
@@ -1582,10 +3688,10 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
               <input type="text" class="studio-input" id="studio-create-category" placeholder="AI • Mobile App" />
             </div>
             <div class="studio-field">
-              <label class="studio-label">Starting Layout Preset</label>
+              <label class="studio-label">Starting Preset</label>
               <select class="studio-select" id="studio-create-preset">
-                <option value="editorial">Editorial Deep-Dive (Stitch Layout)</option>
-                <option value="interaction">Interaction Showcase (Untitled Layout)</option>
+                <option value="editorial">Editorial Deep-Dive (6 Chapters)</option>
+                <option value="interaction">Interaction Showcase (Triple Mobile)</option>
                 <option value="systems">B2B Systems &amp; Architecture</option>
                 <option value="blank">Minimal Blank Starter</option>
               </select>
@@ -1599,20 +3705,23 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         </div>
 
         <div class="studio-card-box">
-          <h4 class="studio-box-title">All Case Studies (${list.length})</h4>
+          <div class="studio-box-head">
+            <h4 class="studio-box-title">All Case Studies (${list.length}) &bull; Drag to reorder</h4>
+          </div>
+          <input type="search" class="studio-input" id="studio-study-search" value="${esc(studySearch)}" placeholder="Filter case studies..." />
           <div class="studio-lib-list">${itemsHtml}</div>
         </div>
 
         <div class="studio-card-box">
-          <h4 class="studio-box-title">Backup &amp; Portability</h4>
-          <p class="studio-help-text">Edits save automatically in your browser. Export JSON to update <code>data/case-studies.json</code> or sync directly when running local dev.</p>
+          <h4 class="studio-box-title">Backup, Export &amp; Sync</h4>
+          <p class="studio-help-text">Edits autosave continuously to IndexedDB${ctx.caseStudies.isServerConnected() ? ' &amp; local disk drafts' : ''}. Publish commits changes and creates a restore point.</p>
           <div class="studio-export-row">
             <button type="button" class="studio-btn studio-btn-sm" data-act="json-export">Export JSON</button>
             <label class="studio-btn studio-btn-sm studio-upload-btn">
               Import JSON
               <input type="file" accept="application/json,.json" id="studio-import-json-file" hidden />
             </label>
-            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">Sync to Disk</button>
+            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">Publish Workspace</button>
             <button type="button" class="studio-btn studio-btn-sm danger" data-act="json-reset">Reset Defaults</button>
           </div>
         </div>
@@ -1620,39 +3729,211 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
     `;
   }
 
+  // -------------------------------------------------------------------------
+  // TAB 5: VERSION HISTORY & RECOVERY
+  // -------------------------------------------------------------------------
+  function renderHistoryTab(study) {
+    const scopeTarget = historyScope === '_workspace' ? '_workspace' : study.id;
+    const revs = historyCache.filter((r) => r.studyId === scopeTarget);
+
+    const revListHtml = revs.map((rev) => {
+      const isExpanded = previewedRevId === rev.revId;
+      const snap = rev.snapshot;
+      const previewDetails = isExpanded
+        ? (Array.isArray(snap)
+            ? `<div class="studio-rev-preview">Contains ${snap.length} case studies: ${esc(snap.map((s) => s.title).join(', '))}</div>`
+            : `<div class="studio-rev-preview">
+                <div><strong>${esc(snap?.title)}</strong> &bull; ${esc(snap?.category)}</div>
+                <div class="studio-rev-chapters">${(snap?.sections || []).map((s) => `<span class="studio-rev-chap-pill">${esc(s.navLabel)} (${(s.blocks || []).length})</span>`).join('')}</div>
+              </div>`)
+        : '';
+
+      return `
+        <div class="studio-rev-card">
+          <div class="studio-rev-head">
+            <div>
+              <span class="studio-badge is-${esc(rev.source)}">${esc(rev.source)}</span>
+              <span class="studio-rev-time">${esc(formatDateTime(rev.timestamp))}</span>
+            </div>
+            <span class="studio-rev-hash">${esc(rev.contentHash?.slice(0, 7) || '')}</span>
+          </div>
+          <div class="studio-rev-summary">${esc(rev.summary || 'Saved version')}</div>
+          <div class="studio-rev-meta">${rev.sectionCount || 0} ${scopeTarget === '_workspace' ? 'studies' : 'chapters'}</div>
+          ${previewDetails}
+          <div class="studio-actions-row studio-rev-actions">
+            <button type="button" class="studio-btn studio-btn-xs" data-act="rev-preview" data-rev-id="${esc(rev.revId)}">${isExpanded ? 'Hide Details' : 'Inspect'}</button>
+            <button type="button" class="studio-btn studio-btn-xs studio-btn-primary" data-act="rev-restore" data-rev-id="${esc(rev.revId)}" data-rev-scope="${esc(scopeTarget)}">Restore Version</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const info = ctx.caseStudies.getStudyStatusInfo(study.id);
+
+    return `
+      <div class="studio-panel-stack">
+        <div class="studio-card-box">
+          <h4 class="studio-box-title">Create Recovery Checkpoint</h4>
+          <div class="studio-img-row">
+            <input type="text" class="studio-input" id="studio-snapshot-note" placeholder="Optional checkpoint note (e.g. Before rewriting hero)" />
+            <button type="button" class="studio-btn studio-btn-primary studio-btn-sm" data-act="rev-snapshot">Save Snapshot</button>
+          </div>
+          ${info.hasUnsavedDraft ? `
+            <div class="studio-draft-notice">
+              <span>Unpublished edits exist on this case study.</span>
+              <button type="button" class="studio-btn studio-btn-xs danger" data-act="study-discard-draft">Discard Draft &amp; Revert</button>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="studio-card-box">
+          <div class="studio-box-head">
+            <h4 class="studio-box-title">Revision Timeline (${revs.length})</h4>
+            <div class="studio-filter-pills">
+              <button type="button" class="studio-filter-chip ${historyScope === 'study' ? 'is-active' : ''}" data-act="rev-scope" data-scope="study">This Study</button>
+              <button type="button" class="studio-filter-chip ${historyScope === '_workspace' ? 'is-active' : ''}" data-act="rev-scope" data-scope="_workspace">Workspace</button>
+            </div>
+          </div>
+          <div class="studio-rev-list">
+            ${revListHtml || '<p class="studio-empty">No revision snapshots recorded yet. Publishing or creating a checkpoint saves a recoverable version.</p>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // -------------------------------------------------------------------------
+  // RENDER SHELL & TARGETED SCROLL PRESERVATION
+  // -------------------------------------------------------------------------
+  async function loadHistoryIfNeeded(studyId, drawerEl) {
+    const scopeKey = historyScope === '_workspace' ? '_workspace' : studyId;
+    if (historyLoadedFor === `${scopeKey}:${activeTab}`) return;
+    historyLoadedFor = `${scopeKey}:${activeTab}`;
+    historyCache = await ctx.caseStudies.getRevisions(scopeKey);
+    if (activeTab === 'history' && drawerEl) {
+      render(drawerEl, studyId);
+    }
+  }
+
   function render(drawerEl, activeStudyId, initialTab = null) {
     if (!drawerEl) return;
+    lastRenderEl = drawerEl;
     if (initialTab) activeTab = initialTab;
-    const study = ctx.caseStudies.getById(activeStudyId) || ctx.caseStudies.getAll()[0];
+    const allStudies = ctx.caseStudies.getAll();
+    const study = ctx.caseStudies.getById(activeStudyId) || allStudies[0];
     if (!study) return;
+    lastRenderStudyId = study.id;
+
+    const prevScrollEl = drawerEl.querySelector('.studio-scroll');
+    const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
+
+    const shell = drawerEl.closest('#cs-shell');
+    if (shell) shell.classList.toggle('has-studio-wide', wideMode);
+
+    const recoveries = ctx.caseStudies.getPendingRecoveries();
+    const recoveryBanner = recoveries.length > 0 ? `
+      <div class="studio-recovery-banner">
+        <div class="studio-recovery-text">
+          <strong>Recover unsaved changes?</strong>
+          <span>Found ${recoveries.length} unsaved draft${recoveries.length > 1 ? 's' : ''}: &ldquo;${esc(recoveries[0].title)}&rdquo; (${esc(formatDateTime(recoveries[0].savedAt))}).</span>
+        </div>
+        <div class="studio-actions-row">
+          <button type="button" class="studio-btn studio-btn-xs studio-btn-primary" data-act="recover-draft" data-rec-id="${esc(recoveries[0].id)}">Restore</button>
+          <button type="button" class="studio-btn studio-btn-xs" data-act="dismiss-recovery" data-rec-id="${esc(recoveries[0].id)}">Dismiss</button>
+        </div>
+      </div>
+    ` : '';
+
+    const missingInStudy = ctx.caseStudies.scanMissingAssets(study.id);
+    const missingBanner = missingInStudy.length > 0 && activeTab !== 'assets' ? `
+      <div class="studio-missing-banner">
+        <span>&#9888; ${missingInStudy.length} missing file reference${missingInStudy.length > 1 ? 's' : ''} in this study.</span>
+        <button type="button" class="studio-btn studio-btn-xs" data-act="tab" data-tab="assets">Inspect &amp; Relink</button>
+      </div>
+    ` : '';
 
     const statusBanner = statusNotice
       ? `<div class="studio-status studio-status-${esc(statusKind)}">${esc(statusNotice)}</div>`
       : '';
 
+    const confirmDialog = pendingConfirm ? `
+      <div class="studio-confirm-backdrop" role="dialog" aria-modal="true" aria-label="${esc(pendingConfirm.title)}">
+        <div class="studio-confirm-box">
+          <h4>${esc(pendingConfirm.title)}</h4>
+          <p>${esc(pendingConfirm.message)}</p>
+          <div class="studio-actions-row">
+            <button type="button" class="studio-btn studio-btn-sm" data-act="confirm-cancel">Cancel</button>
+            <button type="button" class="studio-btn studio-btn-sm ${pendingConfirm.danger ? 'danger' : 'studio-btn-primary'}" data-act="confirm-ok">${esc(pendingConfirm.confirmLabel || 'Confirm')}</button>
+          </div>
+        </div>
+      </div>
+    ` : '';
+
+    const st = ctx.caseStudies.getSaveState();
+    const isDirty = st.dirtyStudyIds.includes(study.id) || st.orderDirty;
+    const inlineActive = callbacks.isInlineEditing?.() || false;
+
+    const studyOptionsHtml = allStudies.map((s) => `
+      <option value="${esc(s.id)}" ${s.id === study.id ? 'selected' : ''}>${esc(s.title)}${s.status === 'draft' ? ' (Draft)' : ''}</option>
+    `).join('');
+
     let tabContent = '';
     if (activeTab === 'sections') tabContent = renderSectionsTab(study);
     else if (activeTab === 'meta') tabContent = renderMetaTab(study);
+    else if (activeTab === 'assets') tabContent = renderAssetsTab(study.id);
+    else if (activeTab === 'history') tabContent = renderHistoryTab(study);
     else tabContent = renderLibraryTab(study.id);
 
     drawerEl.innerHTML = `
       <div class="studio-head">
-        <div>
-          <div class="studio-kicker">CASE STUDY STUDIO</div>
-          <h3 class="studio-title">${esc(study.title)}</h3>
+        <div class="studio-head-main">
+          <div class="studio-head-top">
+            <div class="studio-kicker">CASE STUDY CMS</div>
+            <div data-studio-save-slot>${getSaveBadgeHtml(study.id)}</div>
+          </div>
+          <div class="studio-study-switch-row">
+            <select class="studio-study-switcher" data-act="switch-study-select" aria-label="Switch active case study">
+              ${studyOptionsHtml}
+            </select>
+          </div>
         </div>
-        <button type="button" class="studio-icon-btn studio-close-btn" data-act="studio-close" aria-label="Close Studio">&times;</button>
+        <div class="studio-head-actions">
+          <button type="button" class="studio-icon-btn" data-act="studio-undo" ${ctx.caseStudies.canUndo() ? '' : 'disabled'} title="Undo (Ctrl+Z)">&#8630;</button>
+          <button type="button" class="studio-icon-btn" data-act="studio-redo" ${ctx.caseStudies.canRedo() ? '' : 'disabled'} title="Redo (Ctrl+Shift+Z)">&#8631;</button>
+          <button type="button" class="studio-btn studio-btn-xs ${inlineActive ? 'is-inline-on' : ''}" data-act="toggle-inline-edit" title="Edit text & blocks directly inside the case study reader">Inline</button>
+          <button type="button" class="studio-icon-btn" data-act="toggle-wide" title="${wideMode ? 'Dock Studio Sidebar' : 'Expand Workspace'}">${wideMode ? '&#8690;' : '&#8689;'}</button>
+          <button type="button" class="studio-btn studio-btn-xs studio-btn-primary ${isDirty ? 'is-dirty' : ''}" data-act="study-publish" title="Publish & save to disk (Ctrl+S)">
+            ${st.serverConnected ? (isDirty ? 'Save &amp; Publish' : 'Published ✓') : (isDirty ? 'Save Snapshot' : 'Saved ✓')}
+          </button>
+          <button type="button" class="studio-icon-btn studio-close-btn" data-act="studio-close" aria-label="Close Studio">&times;</button>
+        </div>
       </div>
+
       <div class="studio-tabs" role="tablist">
-        <button type="button" class="studio-tab ${activeTab === 'sections' ? 'is-active' : ''}" data-act="tab" data-tab="sections">Sections &amp; Blocks</button>
-        <button type="button" class="studio-tab ${activeTab === 'meta' ? 'is-active' : ''}" data-act="tab" data-tab="meta">Hero &amp; Card</button>
-        <button type="button" class="studio-tab ${activeTab === 'library' ? 'is-active' : ''}" data-act="tab" data-tab="library">New / All Studies</button>
+        <button type="button" class="studio-tab ${activeTab === 'sections' ? 'is-active' : ''}" data-act="tab" data-tab="sections">Content</button>
+        <button type="button" class="studio-tab ${activeTab === 'meta' ? 'is-active' : ''}" data-act="tab" data-tab="meta">Meta &amp; Hero</button>
+        <button type="button" class="studio-tab ${activeTab === 'assets' ? 'is-active' : ''}" data-act="tab" data-tab="assets">Assets${missingInStudy.length ? ` (${missingInStudy.length}!)` : ''}</button>
+        <button type="button" class="studio-tab ${activeTab === 'library' ? 'is-active' : ''}" data-act="tab" data-tab="library">Studies</button>
+        <button type="button" class="studio-tab ${activeTab === 'history' ? 'is-active' : ''}" data-act="tab" data-tab="history">History</button>
       </div>
+
+      ${recoveryBanner}
+      ${missingBanner}
       ${statusBanner}
       <div class="studio-scroll">${tabContent}</div>
+      ${confirmDialog}
     `;
 
+    const nextScrollEl = drawerEl.querySelector('.studio-scroll');
+    if (nextScrollEl && prevScrollTop > 0) {
+      nextScrollEl.scrollTop = prevScrollTop;
+    }
+
     bindEvents(drawerEl, study.id);
+
+    if (activeTab === 'history') {
+      loadHistoryIfNeeded(study.id, drawerEl);
+    }
   }
 
   function setNested(obj, dottedPath, value) {
@@ -1665,299 +3946,170 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
     ref[parts[parts.length - 1]] = value;
   }
 
+  // -------------------------------------------------------------------------
+  // DRAG-AND-DROP REORDERING ENGINE
+  // -------------------------------------------------------------------------
+  function bindDragAndDrop(drawerEl, studyId, refreshLive) {
+    let dragPayload = null;
+
+    const clearDropIndicators = () => {
+      drawerEl.querySelectorAll('.is-dragging, .is-drag-over-before, .is-drag-over-after').forEach((el) => {
+        el.classList.remove('is-dragging', 'is-drag-over-before', 'is-drag-over-after');
+      });
+    };
+
+    drawerEl.querySelectorAll('[draggable="true"][data-dnd-kind]').forEach((el) => {
+      let allowDrag = false;
+      el.addEventListener('pointerdown', (e) => {
+        // Allow dragging if grabbing handle OR if element is a section chip itself
+        allowDrag = Boolean(e.target.closest('.studio-drag-handle')) || el.getAttribute('data-dnd-kind') === 'section-chip';
+      });
+
+      el.addEventListener('dragstart', (e) => {
+        if (!allowDrag && el.getAttribute('data-dnd-kind') !== 'section-chip') {
+          e.preventDefault();
+          return;
+        }
+        e.stopPropagation();
+        dragPayload = {
+          kind: el.getAttribute('data-dnd-kind'),
+          s: Number(el.getAttribute('data-s')),
+          b: Number(el.getAttribute('data-b')),
+          arr: el.getAttribute('data-arr'),
+          idx: Number(el.getAttribute('data-idx'))
+        };
+        el.classList.add('is-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', JSON.stringify(dragPayload));
+        }
+      });
+
+      el.addEventListener('dragover', (e) => {
+        if (!dragPayload) return;
+        const targetKind = el.getAttribute('data-dnd-kind');
+        const sameGroup =
+          dragPayload.kind === targetKind &&
+          (targetKind !== 'block' || dragPayload.s === Number(el.getAttribute('data-s'))) &&
+          (targetKind !== 'arr' || (
+            dragPayload.s === Number(el.getAttribute('data-s')) &&
+            dragPayload.b === Number(el.getAttribute('data-b')) &&
+            dragPayload.arr === el.getAttribute('data-arr')
+          ));
+        if (!sameGroup) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = el.getBoundingClientRect();
+        const isHorizontal = targetKind === 'section-chip';
+        const after = isHorizontal
+          ? (e.clientX - rect.left) > rect.width / 2
+          : (e.clientY - rect.top) > rect.height / 2;
+        el.classList.toggle('is-drag-over-before', !after);
+        el.classList.toggle('is-drag-over-after', after);
+      });
+
+      el.addEventListener('dragleave', () => {
+        el.classList.remove('is-drag-over-before', 'is-drag-over-after');
+      });
+
+      el.addEventListener('dragend', () => {
+        dragPayload = null;
+        clearDropIndicators();
+      });
+
+      el.addEventListener('drop', (e) => {
+        if (!dragPayload) return;
+        const targetKind = el.getAttribute('data-dnd-kind');
+        if (dragPayload.kind !== targetKind) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = el.getBoundingClientRect();
+        const isHorizontal = targetKind === 'section-chip';
+        const after = isHorizontal
+          ? (e.clientX - rect.left) > rect.width / 2
+          : (e.clientY - rect.top) > rect.height / 2;
+
+        const computeTargetIndex = (fromIdx, targetIdx) => {
+          let dest = after ? targetIdx + 1 : targetIdx;
+          if (fromIdx < dest) dest -= 1;
+          return dest;
+        };
+
+        if (targetKind === 'section' || targetKind === 'section-chip') {
+          const fromIdx = dragPayload.s;
+          const rawTarget = Number(el.getAttribute('data-s'));
+          const toIdx = computeTargetIndex(fromIdx, rawTarget);
+          if (fromIdx !== toIdx) {
+            ctx.caseStudies.moveSectionTo(studyId, fromIdx, toIdx);
+            expandedSections = new Set([toIdx]);
+            setStatus('Reordered sections.');
+            refreshLive();
+          }
+        } else if (targetKind === 'block' && dragPayload.s === Number(el.getAttribute('data-s'))) {
+          const fromIdx = dragPayload.b;
+          const rawTarget = Number(el.getAttribute('data-b'));
+          const toIdx = computeTargetIndex(fromIdx, rawTarget);
+          if (fromIdx !== toIdx) {
+            ctx.caseStudies.moveBlockTo(studyId, dragPayload.s, fromIdx, toIdx);
+            setStatus('Reordered content blocks.');
+            refreshLive();
+          }
+        } else if (
+          targetKind === 'arr' &&
+          dragPayload.s === Number(el.getAttribute('data-s')) &&
+          dragPayload.b === Number(el.getAttribute('data-b')) &&
+          dragPayload.arr === el.getAttribute('data-arr')
+        ) {
+          const fromIdx = dragPayload.idx;
+          const rawTarget = Number(el.getAttribute('data-idx'));
+          const toIdx = computeTargetIndex(fromIdx, rawTarget);
+          if (fromIdx !== toIdx) {
+            ctx.caseStudies.moveArrayItem(studyId, dragPayload.s, dragPayload.b, dragPayload.arr, fromIdx, toIdx);
+            setStatus('Reordered items.');
+            refreshLive();
+          }
+        } else if (targetKind === 'hero-frame') {
+          const fromIdx = dragPayload.idx;
+          const rawTarget = Number(el.getAttribute('data-idx'));
+          const toIdx = computeTargetIndex(fromIdx, rawTarget);
+          if (fromIdx !== toIdx) {
+            ctx.caseStudies.moveHeroFrameTo(studyId, fromIdx, toIdx);
+            refreshLive();
+          }
+        } else if (targetKind === 'study') {
+          const fromIdx = dragPayload.idx;
+          const rawTarget = Number(el.getAttribute('data-idx'));
+          const toIdx = computeTargetIndex(fromIdx, rawTarget);
+          if (fromIdx !== toIdx) {
+            ctx.caseStudies.moveCaseStudyTo(fromIdx, toIdx);
+            setStatus('Reordered case studies.');
+            refreshLive();
+          }
+        }
+
+        dragPayload = null;
+        clearDropIndicators();
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // EVENT BINDING
+  // -------------------------------------------------------------------------
   function bindEvents(drawerEl, studyId) {
     const refreshLive = (nextId = studyId) => {
       callbacks.onMutate?.(nextId);
       render(drawerEl, nextId);
     };
 
-    drawerEl.querySelectorAll('[data-act]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const act = btn.getAttribute('data-act');
-        const sIdx = Number(btn.getAttribute('data-s'));
-        const bIdx = Number(btn.getAttribute('data-b'));
-        const arrName = btn.getAttribute('data-arr');
-        const idx = Number(btn.getAttribute('data-idx'));
-
-        if (act === 'studio-close') {
-          callbacks.onClose?.();
-          return;
-        }
-        if (act === 'tab') {
-          activeTab = btn.getAttribute('data-tab') || 'sections';
-          setStatus('');
-          render(drawerEl, studyId);
-          return;
-        }
-        if (act === 'sec-toggle') {
-          if (expandedSections.has(sIdx)) expandedSections.delete(sIdx);
-          else expandedSections.add(sIdx);
-          render(drawerEl, studyId);
-          return;
-        }
-        if (act === 'sec-up') { ctx.caseStudies.moveSection(studyId, sIdx, -1); refreshLive(); return; }
-        if (act === 'sec-down') { ctx.caseStudies.moveSection(studyId, sIdx, 1); refreshLive(); return; }
-        if (act === 'sec-del') { ctx.caseStudies.removeSection(studyId, sIdx); expandedSections.clear(); expandedSections.add(0); refreshLive(); return; }
-        if (act === 'sec-add') {
-          const inp = drawerEl.querySelector('#studio-new-sec-name');
-          const name = inp?.value?.trim() || 'Custom Section';
-          const updated = ctx.caseStudies.addSection(studyId, { navLabel: name, eyebrow: name.toUpperCase(), heading: `${name} overview and takeaways` });
-          if (updated) {
-            expandedSections.add((updated.sections?.length || 1) - 1);
-            setStatus(`Added section "${name}".`);
-            refreshLive();
-          }
-          return;
-        }
-        if (act === 'blk-add') {
-          const blkType = btn.getAttribute('data-blk-type') || 'paragraph';
-          ctx.caseStudies.addBlock(studyId, sIdx, blkType);
-          setStatus(`Added ${blkType} block.`);
-          refreshLive();
-          return;
-        }
-        if (act === 'blk-up') { ctx.caseStudies.moveBlock(studyId, sIdx, bIdx, -1); refreshLive(); return; }
-        if (act === 'blk-down') { ctx.caseStudies.moveBlock(studyId, sIdx, bIdx, 1); refreshLive(); return; }
-        if (act === 'blk-dup') { ctx.caseStudies.duplicateBlock(studyId, sIdx, bIdx); refreshLive(); return; }
-        if (act === 'blk-del') { ctx.caseStudies.removeBlock(studyId, sIdx, bIdx); refreshLive(); return; }
-
-        if (act === 'arr-add') {
-          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
-            if (!blk) return cs;
-            blk[arrName] = Array.isArray(blk[arrName]) ? blk[arrName] : [];
-            if (arrName === 'items' && blk.type === 'metadata-grid') blk.items.push({ label: 'Field', values: ['Value'] });
-            else if (arrName === 'cards') blk.cards.push({ label: `[0${blk.cards.length + 1}] INSIGHT`, title: 'New Card', body: 'Describe key finding.' });
-            else if (arrName === 'items' && blk.type === 'media-grid') blk.items.push({ image: ASSET_PRESETS[0].value, title: 'Artifact', caption: 'Short caption.' });
-            else if (arrName === 'slides') blk.slides.push({ image: ASSET_PRESETS[0].value, title: `Slide ${blk.slides.length + 1}`, caption: 'Slide description.', frame: 'browser' });
-            else if (arrName === 'metrics') blk.metrics.push({ value: '+25%', label: 'New KPI', context: 'Measured impact.' });
-            return cs;
-          });
-          refreshLive();
-          return;
-        }
-        if (act === 'arr-del') {
-          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
-            if (blk && Array.isArray(blk[arrName]) && blk[arrName].length > 1) {
-              blk[arrName].splice(idx, 1);
-            }
-            return cs;
-          });
-          refreshLive();
-          return;
-        }
-        if (act === 'hero-frame-add') {
-          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-            cs.hero = cs.hero || {};
-            cs.hero.frames = Array.isArray(cs.hero.frames) ? cs.hero.frames : [];
-            cs.hero.frames.push({ image: ASSET_PRESETS[0].value, caption: 'New Showcase Screen', deviceLabel: `Screen ${cs.hero.frames.length + 1}` });
-            return cs;
-          });
-          refreshLive();
-          return;
-        }
-        if (act === 'hero-frame-del') {
-          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-            if (cs.hero?.frames && cs.hero.frames.length > 1) cs.hero.frames.splice(idx, 1);
-            return cs;
-          });
-          refreshLive();
-          return;
-        }
-        if (act === 'cs-open') {
-          const targetId = btn.getAttribute('data-cs-id');
-          expandedSections = new Set([0]);
-          activeTab = 'sections';
-          callbacks.onSwitchStudy?.(targetId);
-          return;
-        }
-        if (act === 'cs-up') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), -1); refreshLive(); return; }
-        if (act === 'cs-down') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), 1); refreshLive(); return; }
-        if (act === 'cs-dup') {
-          const copy = ctx.caseStudies.duplicateCaseStudy(btn.getAttribute('data-cs-id'));
-          if (copy) {
-            setStatus(`Duplicated "${copy.title}".`);
-            callbacks.onSwitchStudy?.(copy.id);
-          }
-          return;
-        }
-        if (act === 'cs-del') {
-          const targetId = btn.getAttribute('data-cs-id');
-          const all = ctx.caseStudies.getAll();
-          if (all.length <= 1) return;
-          ctx.caseStudies.deleteCaseStudy(targetId);
-          const next = ctx.caseStudies.getAll()[0];
-          setStatus('Case study removed.');
-          callbacks.onSwitchStudy?.(targetId === studyId ? next.id : studyId);
-          return;
-        }
-        if (act === 'cs-create') {
-          const titleVal = drawerEl.querySelector('#studio-create-title')?.value?.trim();
-          const catVal = drawerEl.querySelector('#studio-create-category')?.value?.trim();
-          const presetVal = drawerEl.querySelector('#studio-create-preset')?.value || 'editorial';
-          const sumVal = drawerEl.querySelector('#studio-create-summary')?.value?.trim();
-          const created = ctx.caseStudies.createCaseStudy(presetVal, {
-            title: titleVal || 'New Product Case Study',
-            category: catVal || 'Product Design • UX',
-            summary: sumVal || undefined
-          });
-          expandedSections = new Set([0, 1]);
-          activeTab = 'sections';
-          setStatus(`Created "${created.title}"! Customize sections & blocks below.`);
-          callbacks.onSwitchStudy?.(created.id);
-          return;
-        }
-        if (act === 'json-export') {
-          const blob = new Blob([ctx.caseStudies.exportJson()], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'case-studies.json';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-          setStatus('Exported case-studies.json.');
-          render(drawerEl, studyId);
-          return;
-        }
-        if (act === 'json-disk') {
-          const res = await ctx.caseStudies.saveToProjectDisk();
-          if (res?.savedToDisk) {
-            setStatus('Synced directly to data/case-studies.json on disk!', 'success');
-          } else {
-            setStatus('Disk sync requires local Vite dev server (use Export JSON for static builds).');
-          }
-          render(drawerEl, studyId);
-          return;
-        }
-        if (act === 'json-reset') {
-          ctx.caseStudies.resetToDefaults();
-          const first = ctx.caseStudies.getAll()[0];
-          expandedSections = new Set([0]);
-          setStatus('Restored built-in default case studies.');
-          callbacks.onSwitchStudy?.(first.id);
-        }
-      });
-    });
-
-    // Debounced live text updates (update underlying DOM preview without destroying active input focus!)
-    const emitLivePreview = () => {
+    const emitLivePreviewOnly = () => {
       callbacks.onMutate?.(studyId);
+      updateSaveStatusInDom(drawerEl, studyId);
     };
 
-    drawerEl.querySelectorAll('[data-sec-field]').forEach((el) => {
-      const handler = () => {
-        const sIdx = Number(el.getAttribute('data-s'));
-        const field = el.getAttribute('data-sec-field');
-        ctx.caseStudies.updateSection(studyId, sIdx, { [field]: el.value });
-        emitLivePreview();
-      };
-      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
-    });
-
-    drawerEl.querySelectorAll('[data-blk-field], [data-blk-num], [data-blk-lines], [data-blk-nested]').forEach((el) => {
-      const handler = () => {
-        const sIdx = Number(el.getAttribute('data-s'));
-        const bIdx = Number(el.getAttribute('data-b'));
-        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-          const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
-          if (!blk) return cs;
-          if (el.hasAttribute('data-blk-field')) blk[el.getAttribute('data-blk-field')] = el.value;
-          else if (el.hasAttribute('data-blk-num')) blk[el.getAttribute('data-blk-num')] = Number(el.value) || 3;
-          else if (el.hasAttribute('data-blk-lines')) {
-            blk[el.getAttribute('data-blk-lines')] = el.value.split('\n').map((l) => l.trim()).filter(Boolean);
-          } else if (el.hasAttribute('data-blk-nested')) {
-            setNested(blk, el.getAttribute('data-blk-nested'), el.value);
-          }
-          return cs;
-        });
-        emitLivePreview();
-      };
-      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
-    });
-
-    drawerEl.querySelectorAll('input[data-arr], textarea[data-arr], select[data-arr]').forEach((el) => {
-      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
-      const handler = () => {
-        const sIdx = Number(el.getAttribute('data-s'));
-        const bIdx = Number(el.getAttribute('data-b'));
-        const arrName = el.getAttribute('data-arr');
-        const idx = Number(el.getAttribute('data-idx'));
-        const key = el.getAttribute('data-k');
-        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-          const item = cs.sections?.[sIdx]?.blocks?.[bIdx]?.[arrName]?.[idx];
-          if (!item) return cs;
-          if (key === 'values') {
-            item[key] = el.value.split(',').map((v) => v.trim()).filter(Boolean);
-          } else {
-            item[key] = el.value;
-          }
-          return cs;
-        });
-        emitLivePreview();
-      };
-      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
-    });
-
-    drawerEl.querySelectorAll('[data-cs-field]').forEach((el) => {
-      el.addEventListener('input', () => {
-        const f = el.getAttribute('data-cs-field');
-        ctx.caseStudies.updateCaseStudy(studyId, { [f]: el.value });
-        if (f === 'title') {
-          const h3 = drawerEl.querySelector('.studio-title');
-          if (h3) h3.textContent = el.value || 'Untitled';
-        }
-        emitLivePreview();
-      });
-    });
-
-    drawerEl.querySelectorAll('[data-hero-field]').forEach((el) => {
-      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
-      const handler = () => {
-        const f = el.getAttribute('data-hero-field');
-        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-          cs.hero = cs.hero || {};
-          cs.hero[f] = el.value;
-          return cs;
-        });
-        emitLivePreview();
-      };
-      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
-    });
-
-    drawerEl.querySelectorAll('[data-hero-frame]').forEach((el) => {
-      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
-      el.addEventListener('input', () => {
-        const idx = Number(el.getAttribute('data-hero-frame'));
-        const key = el.getAttribute('data-k');
-        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-          if (cs.hero?.frames?.[idx]) cs.hero.frames[idx][key] = el.value;
-          return cs;
-        });
-        emitLivePreview();
-      });
-    });
-
-    drawerEl.querySelectorAll('[data-card-field], [data-card-tags]').forEach((el) => {
-      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
-      el.addEventListener('input', () => {
-        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
-          cs.card = cs.card || {};
-          if (el.hasAttribute('data-card-tags')) {
-            cs.card.stack = el.value.split(',').map((t) => t.trim()).filter(Boolean);
-          } else {
-            cs.card[el.getAttribute('data-card-field')] = el.value;
-          }
-          return cs;
-        });
-        emitLivePreview();
-      });
-    });
-
-    // Built-in asset preset dropdowns & local image uploads
-    const applyImageChange = (sourceEl, newValue) => {
+    const applyFieldAssetChange = (sourceEl, newValue) => {
       ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
         if (sourceEl.hasAttribute('data-blk-field')) {
           const sIdx = Number(sourceEl.getAttribute('data-s'));
@@ -1981,17 +4133,716 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         } else if (sourceEl.hasAttribute('data-card-field')) {
           cs.card = cs.card || {};
           cs.card[sourceEl.getAttribute('data-card-field')] = newValue;
+        } else if (sourceEl.hasAttribute('data-study-att')) {
+          const idx = Number(sourceEl.getAttribute('data-study-att'));
+          if (cs.attachments?.[idx]) cs.attachments[idx][sourceEl.getAttribute('data-k')] = newValue;
         }
         return cs;
-      });
-      setStatus('Updated image.', 'success');
-      refreshLive();
+      }, { coalesceUndo: false, reason: 'update-asset-ref' });
     };
 
+    // Keyboard shortcuts inside Studio (Ctrl+S publish, Ctrl+Z undo, Ctrl+Shift+Z redo)
+    drawerEl.onkeydown = async (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const res = await ctx.caseStudies.publishStudy(studyId);
+        setStatus(res.ok ? (res.savedToDisk ? 'Saved & published to disk!' : 'Saved snapshot!') : res.error, res.ok ? 'success' : 'error');
+        refreshLive();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input, textarea')) {
+        e.preventDefault();
+        if (e.shiftKey) ctx.caseStudies.redo();
+        else ctx.caseStudies.undo();
+        refreshLive();
+      }
+    };
+
+    // Switch active study dropdown
+    drawerEl.querySelector('[data-act="switch-study-select"]')?.addEventListener('change', (e) => {
+      const targetId = e.target.value;
+      if (targetId && targetId !== studyId) {
+        expandedSections = new Set([0]);
+        historyLoadedFor = null;
+        callbacks.onSwitchStudy?.(targetId);
+      }
+    });
+
+    drawerEl.querySelectorAll('[data-act]').forEach((btn) => {
+      if (btn.tagName === 'SELECT') return;
+      btn.addEventListener('click', async () => {
+        const act = btn.getAttribute('data-act');
+        const sIdx = Number(btn.getAttribute('data-s'));
+        const bIdx = Number(btn.getAttribute('data-b'));
+        const arrName = btn.getAttribute('data-arr');
+        const idx = Number(btn.getAttribute('data-idx'));
+
+        if (act === 'studio-close') { callbacks.onClose?.(); return; }
+        if (act === 'toggle-wide') { wideMode = !wideMode; render(drawerEl, studyId); return; }
+        if (act === 'toggle-inline-edit') {
+          const nextVal = !(callbacks.isInlineEditing?.());
+          callbacks.onToggleInline?.(nextVal);
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'studio-undo') {
+          if (ctx.caseStudies.undo()) {
+            setStatus('Undid last change.');
+            refreshLive();
+          }
+          return;
+        }
+        if (act === 'studio-redo') {
+          if (ctx.caseStudies.redo()) {
+            setStatus('Redid change.');
+            refreshLive();
+          }
+          return;
+        }
+        if (act === 'study-publish') {
+          const res = await ctx.caseStudies.publishStudy(studyId);
+          if (res?.ok) {
+            historyLoadedFor = null;
+            setStatus(res.savedToDisk ? 'Published & rebuilt portfolio files on disk!' : 'Saved published snapshot in browser.', 'success');
+          } else {
+            setStatus(res?.error || 'Publish failed.', 'error');
+          }
+          refreshLive();
+          return;
+        }
+        if (act === 'tab') {
+          activeTab = btn.getAttribute('data-tab') || 'sections';
+          if (activeTab !== 'assets') assetPickerTarget = null;
+          setStatus('');
+          if (activeTab === 'assets') {
+            await ctx.caseStudies.refreshAssetsFromServer();
+          }
+          if (activeTab === 'history') {
+            historyLoadedFor = null;
+          }
+          render(drawerEl, studyId);
+          return;
+        }
+
+        // Recovery & Confirmations
+        if (act === 'recover-draft') {
+          const recId = btn.getAttribute('data-rec-id');
+          const restored = await ctx.caseStudies.recoverDraft(recId);
+          if (restored) {
+            setStatus(`Restored unsaved draft for "${restored.title}".`, 'success');
+            callbacks.onSwitchStudy?.(restored.id);
+          }
+          return;
+        }
+        if (act === 'dismiss-recovery') {
+          await ctx.caseStudies.dismissRecovery(btn.getAttribute('data-rec-id'));
+          setStatus('Dismissed old draft.');
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'confirm-cancel') { pendingConfirm = null; render(drawerEl, studyId); return; }
+        if (act === 'confirm-ok') {
+          const fn = pendingConfirm?.onConfirm;
+          pendingConfirm = null;
+          if (typeof fn === 'function') await fn();
+          return;
+        }
+
+        // Sections
+        if (act === 'sec-focus') {
+          expandedSections = new Set([sIdx]);
+          render(drawerEl, studyId);
+          const card = drawerEl.querySelector(`.studio-section-card[data-s="${sIdx}"]`);
+          card?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        if (act === 'sec-toggle') {
+          if (expandedSections.has(sIdx)) expandedSections.delete(sIdx);
+          else expandedSections.add(sIdx);
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'sec-up') { ctx.caseStudies.moveSection(studyId, sIdx, -1); expandedSections = new Set([Math.max(0, sIdx - 1)]); refreshLive(); return; }
+        if (act === 'sec-down') { ctx.caseStudies.moveSection(studyId, sIdx, 1); expandedSections = new Set([sIdx + 1]); refreshLive(); return; }
+        if (act === 'sec-del') {
+          pendingConfirm = {
+            title: 'Delete Chapter?',
+            message: 'This removes the chapter and its blocks from the current draft (Undo or Version History can restore it).',
+            confirmLabel: 'Delete Chapter',
+            danger: true,
+            onConfirm: () => {
+              ctx.caseStudies.removeSection(studyId, sIdx);
+              expandedSections = new Set([0]);
+              setStatus('Removed chapter.');
+              refreshLive();
+            }
+          };
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'sec-add') {
+          const inp = drawerEl.querySelector('#studio-new-sec-name');
+          const name = inp?.value?.trim() || 'New Chapter';
+          const updated = ctx.caseStudies.addSection(studyId, { navLabel: name, eyebrow: name.toUpperCase(), heading: `${name} overview and takeaways` });
+          if (updated) {
+            expandedSections = new Set([(updated.sections?.length || 1) - 1]);
+            setStatus(`Added chapter "${name}".`, 'success');
+            refreshLive();
+          }
+          return;
+        }
+        if (act === 'toggle-blk-picker') {
+          openBlockMenuSection = openBlockMenuSection === sIdx ? null : sIdx;
+          render(drawerEl, studyId);
+          return;
+        }
+
+        // Blocks
+        if (act === 'blk-add') {
+          const blkType = btn.getAttribute('data-blk-type') || 'paragraph';
+          ctx.caseStudies.addBlock(studyId, sIdx, blkType);
+          openBlockMenuSection = null;
+          setStatus(`Added ${blkType} block.`, 'success');
+          refreshLive();
+          return;
+        }
+        if (act === 'blk-jump') {
+          const cs = ctx.caseStudies.getById(studyId);
+          const blkId = cs?.sections?.[sIdx]?.blocks?.[bIdx]?.id;
+          const secId = cs?.sections?.[sIdx]?.id;
+          callbacks.onJumpToBlock?.(secId, blkId);
+          return;
+        }
+        if (act === 'blk-up') { ctx.caseStudies.moveBlock(studyId, sIdx, bIdx, -1); refreshLive(); return; }
+        if (act === 'blk-down') { ctx.caseStudies.moveBlock(studyId, sIdx, bIdx, 1); refreshLive(); return; }
+        if (act === 'blk-dup') { ctx.caseStudies.duplicateBlock(studyId, sIdx, bIdx); setStatus('Duplicated block.'); refreshLive(); return; }
+        if (act === 'blk-del') { ctx.caseStudies.removeBlock(studyId, sIdx, bIdx); setStatus('Removed block.'); refreshLive(); return; }
+
+        // Nested arrays inside blocks
+        if (act === 'arr-add') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (!blk) return cs;
+            blk[arrName] = Array.isArray(blk[arrName]) ? blk[arrName] : [];
+            if (arrName === 'items' && blk.type === 'metadata-grid') blk.items.push({ label: 'Field', values: ['Value'] });
+            else if (arrName === 'cards') blk.cards.push({ label: `[0${blk.cards.length + 1}] INSIGHT`, title: 'New Card', body: 'Describe key finding.' });
+            else if (arrName === 'items' && blk.type === 'media-grid') blk.items.push({ image: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg', title: 'Artifact', caption: 'Short caption.' });
+            else if (arrName === 'slides') blk.slides.push({ image: 'images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg', title: `Slide ${blk.slides.length + 1}`, caption: 'Slide description.', frame: 'browser' });
+            else if (arrName === 'metrics') blk.metrics.push({ value: '+25%', label: 'New KPI', context: 'Measured impact.' });
+            else if (arrName === 'items' && blk.type === 'attachments') blk.items.push({ title: 'New Document', url: '', kind: 'document', caption: '' });
+            return cs;
+          }, { coalesceUndo: false, reason: 'add-subitem' });
+          refreshLive();
+          return;
+        }
+        if (act === 'arr-up') { ctx.caseStudies.moveArrayItem(studyId, sIdx, bIdx, arrName, idx, idx - 1); refreshLive(); return; }
+        if (act === 'arr-down') { ctx.caseStudies.moveArrayItem(studyId, sIdx, bIdx, arrName, idx, idx + 1); refreshLive(); return; }
+        if (act === 'arr-del') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (blk && Array.isArray(blk[arrName]) && blk[arrName].length > 1) blk[arrName].splice(idx, 1);
+            return cs;
+          }, { coalesceUndo: false, reason: 'remove-subitem' });
+          refreshLive();
+          return;
+        }
+
+        // Visual Table Editor Actions
+        if (act === 'tbl-add-row') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (!blk) return cs;
+            const colCount = Math.max(1, (blk.columns || []).length);
+            blk.rows = Array.isArray(blk.rows) ? blk.rows : [];
+            blk.rows.push(new Array(colCount).fill(''));
+            return cs;
+          }, { coalesceUndo: false, reason: 'table-add-row' });
+          refreshLive();
+          return;
+        }
+        if (act === 'tbl-del-row') {
+          const r = Number(btn.getAttribute('data-r'));
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (blk?.rows && blk.rows.length > 1) blk.rows.splice(r, 1);
+            return cs;
+          }, { coalesceUndo: false, reason: 'table-del-row' });
+          refreshLive();
+          return;
+        }
+        if (act === 'tbl-row-up' || act === 'tbl-row-down') {
+          const r = Number(btn.getAttribute('data-r'));
+          const delta = act === 'tbl-row-up' ? -1 : 1;
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const rows = cs.sections?.[sIdx]?.blocks?.[bIdx]?.rows;
+            if (!rows || r + delta < 0 || r + delta >= rows.length) return cs;
+            const [item] = rows.splice(r, 1);
+            rows.splice(r + delta, 0, item);
+            return cs;
+          }, { coalesceUndo: false, reason: 'table-move-row' });
+          refreshLive();
+          return;
+        }
+        if (act === 'tbl-add-col') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (!blk) return cs;
+            blk.columns = Array.isArray(blk.columns) ? blk.columns : [];
+            blk.columns.push(`Column ${blk.columns.length + 1}`);
+            blk.rows = (blk.rows || []).map((row) => [...row, '']);
+            return cs;
+          }, { coalesceUndo: false, reason: 'table-add-col' });
+          refreshLive();
+          return;
+        }
+        if (act === 'tbl-del-col') {
+          const c = Number(btn.getAttribute('data-c'));
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+            if (!blk?.columns || blk.columns.length <= 1) return cs;
+            blk.columns.splice(c, 1);
+            blk.rows = (blk.rows || []).map((row) => row.filter((_, i) => i !== c));
+            return cs;
+          }, { coalesceUndo: false, reason: 'table-del-col' });
+          refreshLive();
+          return;
+        }
+
+        // Hero Frames & Study Attachments
+        if (act === 'hero-frame-add') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            cs.hero = cs.hero || {};
+            cs.hero.frames = Array.isArray(cs.hero.frames) ? cs.hero.frames : [];
+            cs.hero.frames.push({ image: 'images/cdn/69c38392274fd9935823338b_Services_1.jpg', caption: 'New Showcase Screen', deviceLabel: `Screen ${cs.hero.frames.length + 1}` });
+            return cs;
+          }, { coalesceUndo: false, reason: 'add-hero-frame' });
+          refreshLive();
+          return;
+        }
+        if (act === 'hero-frame-up') { ctx.caseStudies.moveHeroFrameTo(studyId, idx, idx - 1); refreshLive(); return; }
+        if (act === 'hero-frame-down') { ctx.caseStudies.moveHeroFrameTo(studyId, idx, idx + 1); refreshLive(); return; }
+        if (act === 'hero-frame-del') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            if (cs.hero?.frames && cs.hero.frames.length > 1) cs.hero.frames.splice(idx, 1);
+            return cs;
+          }, { coalesceUndo: false, reason: 'remove-hero-frame' });
+          refreshLive();
+          return;
+        }
+        if (act === 'study-att-add') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            cs.attachments = Array.isArray(cs.attachments) ? cs.attachments : [];
+            cs.attachments.push({ id: `att-${Date.now().toString(36)}`, title: 'Project Document / PDF', url: '', kind: 'document', caption: '' });
+            return cs;
+          }, { coalesceUndo: false, reason: 'add-attachment' });
+          refreshLive();
+          return;
+        }
+        if (act === 'study-att-del') {
+          ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+            if (Array.isArray(cs.attachments)) cs.attachments.splice(idx, 1);
+            return cs;
+          }, { coalesceUndo: false, reason: 'remove-attachment' });
+          refreshLive();
+          return;
+        }
+
+        // Asset Picker & Library
+        if (act === 'open-asset-picker') {
+          const returnTab = activeTab;
+          const kind = btn.getAttribute('data-picker-kind') || 'image';
+          const label = btn.getAttribute('data-picker-label') || 'Asset';
+          const snapshotAttrs = {};
+          ['data-blk-field', 'data-s', 'data-b', 'data-arr', 'data-idx', 'data-k', 'data-hero-field', 'data-hero-frame', 'data-card-field', 'data-study-att'].forEach((attr) => {
+            if (btn.hasAttribute(attr)) snapshotAttrs[attr] = btn.getAttribute(attr);
+          });
+          assetFilter = kind === 'document' ? 'document' : 'image';
+          assetPickerTarget = {
+            label,
+            kind,
+            apply(newUrl) {
+              const dummyEl = document.createElement('input');
+              Object.entries(snapshotAttrs).forEach(([k, v]) => dummyEl.setAttribute(k, v));
+              applyFieldAssetChange(dummyEl, newUrl);
+              assetPickerTarget = null;
+              activeTab = returnTab;
+              setStatus(`Assigned "${newUrl.split('/').pop()}" to ${label}.`, 'success');
+              refreshLive();
+            }
+          };
+          activeTab = 'assets';
+          await ctx.caseStudies.refreshAssetsFromServer();
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'cancel-asset-picker') {
+          assetPickerTarget = null;
+          activeTab = 'sections';
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'pick-asset' && assetPickerTarget) {
+          assetPickerTarget.apply(btn.getAttribute('data-asset-path'));
+          return;
+        }
+        if (act === 'clear-media') {
+          applyFieldAssetChange(btn, '');
+          setStatus('Cleared media reference.');
+          refreshLive();
+          return;
+        }
+        if (act === 'copy-asset-path') {
+          const pathVal = btn.getAttribute('data-asset-path') || '';
+          try { await navigator.clipboard?.writeText(pathVal); } catch (_) {}
+          setStatus(`Copied path: ${pathVal}`, 'success');
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'asset-filter') {
+          assetFilter = btn.getAttribute('data-filter') || 'all';
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'delete-asset') {
+          const assetId = btn.getAttribute('data-asset-id');
+          pendingConfirm = {
+            title: 'Delete Uploaded Asset?',
+            message: 'Removes this uploaded file from the asset library and disk.',
+            confirmLabel: 'Delete Asset',
+            danger: true,
+            onConfirm: async () => {
+              try {
+                await ctx.caseStudies.deleteAsset(assetId, false);
+                setStatus('Deleted asset from library.', 'success');
+              } catch (err) {
+                setStatus(err.message || 'Could not delete asset (still in use).', 'error');
+              }
+              render(drawerEl, studyId);
+            }
+          };
+          render(drawerEl, studyId);
+          return;
+        }
+
+        // Case Study Library Actions
+        if (act === 'cs-open') {
+          const targetId = btn.getAttribute('data-cs-id');
+          expandedSections = new Set([0]);
+          historyLoadedFor = null;
+          activeTab = 'sections';
+          callbacks.onSwitchStudy?.(targetId);
+          return;
+        }
+        if (act === 'cs-up') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), -1); refreshLive(); return; }
+        if (act === 'cs-down') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), 1); refreshLive(); return; }
+        if (act === 'cs-dup') {
+          const copy = ctx.caseStudies.duplicateCaseStudy(btn.getAttribute('data-cs-id'));
+          if (copy) {
+            setStatus(`Duplicated "${copy.title}".`, 'success');
+            callbacks.onSwitchStudy?.(copy.id);
+          }
+          return;
+        }
+        if (act === 'cs-del') {
+          const targetId = btn.getAttribute('data-cs-id');
+          const all = ctx.caseStudies.getAll();
+          if (all.length <= 1) return;
+          const targetStudy = all.find((x) => x.id === targetId);
+          pendingConfirm = {
+            title: `Delete "${targetStudy?.title || targetId}"?`,
+            message: 'A Workspace Backup snapshot will be saved automatically in Version History before deletion.',
+            confirmLabel: 'Delete Case Study',
+            danger: true,
+            onConfirm: async () => {
+              await ctx.caseStudies.deleteCaseStudy(targetId);
+              const next = ctx.caseStudies.getAll()[0];
+              historyLoadedFor = null;
+              setStatus('Case study removed (backup saved in History).');
+              callbacks.onSwitchStudy?.(targetId === studyId ? next.id : studyId);
+            }
+          };
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'cs-create') {
+          const titleVal = drawerEl.querySelector('#studio-create-title')?.value?.trim();
+          const catVal = drawerEl.querySelector('#studio-create-category')?.value?.trim();
+          const presetVal = drawerEl.querySelector('#studio-create-preset')?.value || 'editorial';
+          const sumVal = drawerEl.querySelector('#studio-create-summary')?.value?.trim();
+          const created = ctx.caseStudies.createCaseStudy(presetVal, {
+            title: titleVal || 'New Product Case Study',
+            category: catVal || 'Product Design • UX',
+            summary: sumVal || undefined
+          });
+          expandedSections = new Set([0, 1]);
+          activeTab = 'sections';
+          historyLoadedFor = null;
+          setStatus(`Created "${created.title}"! Edit chapters below or click Save & Publish.`, 'success');
+          callbacks.onSwitchStudy?.(created.id);
+          return;
+        }
+        if (act === 'json-export') {
+          const blob = new Blob([ctx.caseStudies.exportJson()], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'case-studies.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          setStatus('Exported case-studies.json.', 'success');
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'json-disk') {
+          const res = await ctx.caseStudies.publishAll('Published workspace from Studio');
+          setStatus(res?.savedToDisk ? 'Published all case studies to disk & rebuilt portfolio!' : (res?.error || 'Saved snapshot locally.'), res?.ok ? 'success' : 'error');
+          refreshLive();
+          return;
+        }
+        if (act === 'json-reset') {
+          pendingConfirm = {
+            title: 'Reset All Case Studies to Built-In Defaults?',
+            message: 'A workspace backup will be saved in Version History before restoring built-in defaults.',
+            confirmLabel: 'Reset Workspace',
+            danger: true,
+            onConfirm: async () => {
+              await ctx.caseStudies.resetToDefaults();
+              const first = ctx.caseStudies.getAll()[0];
+              expandedSections = new Set([0]);
+              historyLoadedFor = null;
+              setStatus('Restored built-in defaults (backup saved in History).');
+              callbacks.onSwitchStudy?.(first.id);
+            }
+          };
+          render(drawerEl, studyId);
+          return;
+        }
+
+        // Version History Actions
+        if (act === 'rev-scope') {
+          historyScope = btn.getAttribute('data-scope') || 'study';
+          historyLoadedFor = null;
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'rev-snapshot') {
+          const note = drawerEl.querySelector('#studio-snapshot-note')?.value?.trim() || 'Manual checkpoint';
+          await ctx.caseStudies.createSnapshot(studyId, note, 'manual-snapshot');
+          historyLoadedFor = null;
+          setStatus('Saved recovery checkpoint.', 'success');
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'rev-preview') {
+          const revId = btn.getAttribute('data-rev-id');
+          previewedRevId = previewedRevId === revId ? null : revId;
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'rev-restore') {
+          const revId = btn.getAttribute('data-rev-id');
+          const scope = btn.getAttribute('data-rev-scope') || studyId;
+          pendingConfirm = {
+            title: 'Restore Previous Version?',
+            message: 'Your current version will automatically be backed up as a Pre-Restore snapshot first so nothing is lost.',
+            confirmLabel: 'Restore Version',
+            danger: false,
+            onConfirm: async () => {
+              try {
+                const res = await ctx.caseStudies.restoreRevision(scope, revId);
+                historyLoadedFor = null;
+                setStatus('Restored selected version!', 'success');
+                if (res?.study?.id) callbacks.onSwitchStudy?.(res.study.id);
+                else refreshLive();
+              } catch (err) {
+                setStatus(err.message || 'Restore failed.', 'error');
+                render(drawerEl, studyId);
+              }
+            }
+          };
+          render(drawerEl, studyId);
+          return;
+        }
+        if (act === 'study-discard-draft') {
+          pendingConfirm = {
+            title: 'Discard Unsaved Draft?',
+            message: 'Reverts this case study to its last published version. A backup snapshot will be created in History first.',
+            confirmLabel: 'Discard Draft',
+            danger: true,
+            onConfirm: async () => {
+              await ctx.caseStudies.discardDraft(studyId);
+              historyLoadedFor = null;
+              setStatus('Reverted to published version.');
+              refreshLive();
+            }
+          };
+          render(drawerEl, studyId);
+          return;
+        }
+      });
+    });
+
+    // Live non-destructive text bindings (preserve caret & scroll)
+    drawerEl.querySelectorAll('[data-sec-field]').forEach((el) => {
+      const handler = () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const field = el.getAttribute('data-sec-field');
+        ctx.caseStudies.updateSection(studyId, sIdx, { [field]: el.value });
+        emitLivePreviewOnly();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-blk-field], [data-blk-num], [data-blk-lines], [data-blk-nested]').forEach((el) => {
+      if (el.type === 'file' || el.tagName === 'BUTTON' || el.classList.contains('studio-asset-preset')) return;
+      const handler = () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const bIdx = Number(el.getAttribute('data-b'));
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+          if (!blk) return cs;
+          if (el.hasAttribute('data-blk-field')) blk[el.getAttribute('data-blk-field')] = el.value;
+          else if (el.hasAttribute('data-blk-num')) blk[el.getAttribute('data-blk-num')] = Number(el.value) || 3;
+          else if (el.hasAttribute('data-blk-lines')) {
+            blk[el.getAttribute('data-blk-lines')] = el.value.split('\n').map((l) => l.trim()).filter(Boolean);
+          } else if (el.hasAttribute('data-blk-nested')) {
+            setNested(blk, el.getAttribute('data-blk-nested'), el.value);
+          }
+          return cs;
+        });
+        emitLivePreviewOnly();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    // Visual Table Editor cell/header inputs
+    drawerEl.querySelectorAll('[data-tbl-col]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const bIdx = Number(el.getAttribute('data-b'));
+        const cIdx = Number(el.getAttribute('data-tbl-col'));
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+          if (blk?.columns) blk.columns[cIdx] = el.value;
+          return cs;
+        });
+        emitLivePreviewOnly();
+      });
+    });
+    drawerEl.querySelectorAll('[data-tbl-cell]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const bIdx = Number(el.getAttribute('data-b'));
+        const [rIdx, cIdx] = el.getAttribute('data-tbl-cell').split(':').map(Number);
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          const blk = cs.sections?.[sIdx]?.blocks?.[bIdx];
+          if (blk?.rows?.[rIdx]) blk.rows[rIdx][cIdx] = el.value;
+          return cs;
+        });
+        emitLivePreviewOnly();
+      });
+    });
+
+    drawerEl.querySelectorAll('input[data-arr], textarea[data-arr], select[data-arr]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      const handler = () => {
+        const sIdx = Number(el.getAttribute('data-s'));
+        const bIdx = Number(el.getAttribute('data-b'));
+        const arrName = el.getAttribute('data-arr');
+        const idx = Number(el.getAttribute('data-idx'));
+        const key = el.getAttribute('data-k');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          const item = cs.sections?.[sIdx]?.blocks?.[bIdx]?.[arrName]?.[idx];
+          if (!item) return cs;
+          if (key === 'values') item[key] = el.value.split(',').map((v) => v.trim()).filter(Boolean);
+          else item[key] = el.value;
+          return cs;
+        });
+        emitLivePreviewOnly();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-cs-field]').forEach((el) => {
+      const handler = () => {
+        const f = el.getAttribute('data-cs-field');
+        ctx.caseStudies.updateCaseStudy(studyId, { [f]: el.value });
+        if (f === 'title') {
+          const opt = drawerEl.querySelector(`[data-act="switch-study-select"] option[value="${CSS.escape(studyId)}"]`);
+          if (opt) opt.textContent = el.value || 'Untitled';
+        }
+        emitLivePreviewOnly();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-hero-field]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      const handler = () => {
+        const f = el.getAttribute('data-hero-field');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          cs.hero = cs.hero || {};
+          cs.hero[f] = el.value;
+          return cs;
+        });
+        if (f === 'layout') refreshLive();
+        else emitLivePreviewOnly();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    drawerEl.querySelectorAll('[data-hero-frame]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      el.addEventListener('input', () => {
+        const idx = Number(el.getAttribute('data-hero-frame'));
+        const key = el.getAttribute('data-k');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          if (cs.hero?.frames?.[idx]) cs.hero.frames[idx][key] = el.value;
+          return cs;
+        });
+        emitLivePreviewOnly();
+      });
+    });
+
+    drawerEl.querySelectorAll('[data-study-att]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      el.addEventListener('input', () => {
+        const idx = Number(el.getAttribute('data-study-att'));
+        const key = el.getAttribute('data-k');
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          if (cs.attachments?.[idx]) cs.attachments[idx][key] = el.value;
+          return cs;
+        });
+        emitLivePreviewOnly();
+      });
+    });
+
+    drawerEl.querySelectorAll('[data-card-field], [data-card-bool], [data-card-tags]').forEach((el) => {
+      if (el.type === 'file' || el.classList.contains('studio-asset-preset')) return;
+      const handler = () => {
+        ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+          cs.card = cs.card || {};
+          if (el.hasAttribute('data-card-tags')) {
+            cs.card.stack = el.value.split(',').map((t) => t.trim()).filter(Boolean);
+          } else if (el.hasAttribute('data-card-bool')) {
+            cs.card[el.getAttribute('data-card-bool')] = el.value === 'true';
+          } else {
+            cs.card[el.getAttribute('data-card-field')] = el.value;
+          }
+          return cs;
+        });
+        emitLivePreviewOnly();
+      };
+      el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', handler);
+    });
+
+    // Quick-pick asset dropdowns & direct persistent file uploads
     drawerEl.querySelectorAll('.studio-asset-preset').forEach((sel) => {
       sel.addEventListener('change', () => {
         if (!sel.value) return;
-        applyImageChange(sel, sel.value);
+        applyFieldAssetChange(sel, sel.value);
+        setStatus('Updated asset reference.', 'success');
+        refreshLive();
       });
     });
 
@@ -2000,13 +4851,104 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         const file = fileInp.files?.[0];
         if (!file) return;
         try {
-          const dataUrl = await compressImageFile(file);
-          applyImageChange(fileInp, dataUrl);
+          setStatus(`Uploading "${file.name}"...`, 'info');
+          const asset = await ctx.caseStudies.uploadAsset(file);
+          applyFieldAssetChange(fileInp, asset.path);
+          setStatus(`Uploaded & linked "${asset.filename}"!`, 'success');
+          refreshLive();
         } catch (err) {
-          setStatus(err.message || 'Image upload failed.', 'error');
+          setStatus(err.message || 'File upload failed.', 'error');
           render(drawerEl, studyId);
         }
       });
+    });
+
+    // Asset Library Upload Dropzone & Multi-file Upload
+    const handleMultiUpload = async (fileList) => {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      let okCount = 0;
+      let lastAsset = null;
+      let lastErr = null;
+      for (const f of files) {
+        try {
+          lastAsset = await ctx.caseStudies.uploadAsset(f);
+          okCount++;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (okCount > 0 && assetPickerTarget && files.length === 1 && lastAsset) {
+        assetPickerTarget.apply(lastAsset.path);
+        return;
+      }
+      if (lastErr) {
+        setStatus(`Uploaded ${okCount}/${files.length}. Error: ${lastErr.message}`, 'error');
+      } else {
+        setStatus(`Uploaded ${okCount} file${okCount > 1 ? 's' : ''} to Asset Library!`, 'success');
+      }
+      render(drawerEl, studyId);
+    };
+
+    const libUploadInp = drawerEl.querySelector('#studio-library-upload-input');
+    libUploadInp?.addEventListener('change', () => handleMultiUpload(libUploadInp.files));
+
+    const dropzone = drawerEl.querySelector('#studio-asset-dropzone');
+    if (dropzone) {
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('is-drag-active');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-drag-active'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('is-drag-active');
+        if (e.dataTransfer?.files?.length) handleMultiUpload(e.dataTransfer.files);
+      });
+    }
+
+    // Relink broken reference by uploading replacement
+    drawerEl.querySelectorAll('.studio-relink-upload').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const file = inp.files?.[0];
+        const oldPath = inp.getAttribute('data-relink-old');
+        const targetSid = inp.getAttribute('data-relink-study');
+        if (!file || !oldPath) return;
+        try {
+          const asset = await ctx.caseStudies.uploadAsset(file);
+          const count = ctx.caseStudies.relinkAssetPath(oldPath, asset.path, targetSid);
+          setStatus(`Replaced missing file across ${count} reference${count === 1 ? '' : 's'}!`, 'success');
+          refreshLive();
+        } catch (err) {
+          setStatus(err.message || 'Replacement upload failed.', 'error');
+          render(drawerEl, studyId);
+        }
+      });
+    });
+
+    // Search filters (keep focus when typing!)
+    const assetSearchInp = drawerEl.querySelector('#studio-asset-search');
+    assetSearchInp?.addEventListener('input', () => {
+      assetSearch = assetSearchInp.value;
+      const pos = assetSearchInp.selectionStart;
+      render(drawerEl, studyId);
+      const nextInp = drawerEl.querySelector('#studio-asset-search');
+      if (nextInp) {
+        nextInp.focus();
+        if (typeof pos === 'number') nextInp.setSelectionRange(pos, pos);
+      }
+    });
+
+    const studySearchInp = drawerEl.querySelector('#studio-study-search');
+    studySearchInp?.addEventListener('input', () => {
+      studySearch = studySearchInp.value;
+      const pos = studySearchInp.selectionStart;
+      render(drawerEl, studyId);
+      const nextInp = drawerEl.querySelector('#studio-study-search');
+      if (nextInp) {
+        nextInp.focus();
+        if (typeof pos === 'number') nextInp.setSelectionRange(pos, pos);
+      }
     });
 
     const jsonFileInp = drawerEl.querySelector('#studio-import-json-file');
@@ -2016,8 +4958,9 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         if (!file) return;
         try {
           const text = await file.text();
-          const imported = ctx.caseStudies.importJson(text);
-          setStatus(`Imported ${imported.length} case studies.`, 'success');
+          const imported = await ctx.caseStudies.importJson(text);
+          historyLoadedFor = null;
+          setStatus(`Imported ${imported.length} case studies (previous version backed up in History).`, 'success');
           callbacks.onSwitchStudy?.(imported[0].id);
         } catch (err) {
           setStatus(err.message || 'Invalid JSON file.', 'error');
@@ -2025,12 +4968,19 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         }
       });
     }
+
+    bindDragAndDrop(drawerEl, studyId, refreshLive);
   }
 
   return {
     render,
     setTab(tab) {
       activeTab = tab;
+    },
+    focusBlock(secIdx, drawerEl, studyId) {
+      activeTab = 'sections';
+      expandedSections = new Set([secIdx]);
+      render(drawerEl, studyId);
     }
   };
 }
@@ -2038,6 +4988,7 @@ return { initCaseStudyStudio };
 })();
   const CASE_STUDIES_SEED = {
   "version": "1.0.0",
+  "updatedAt": "2026-12-03T11:09:31.686Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -2054,9 +5005,6 @@ return { initCaseStudyStudio };
         "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
         "image": "",
         "imageAlt": "SuperGIG presentation mockup slot",
-        "mockupPlaceholder": true,
-        "placeholderLabel": "SuperGIG presentation mockup",
-        "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study.",
         "urlBar": "supergig.in/case-study",
         "roleLabel": "UI/UX Product Designer",
         "impactLabel": "Ecosystem",
@@ -2067,19 +5015,22 @@ return { initCaseStudyStudio };
           "Interaction Design",
           "Usability Audit"
         ],
-        "hudType": "none"
+        "hudType": "none",
+        "mockupPlaceholder": true,
+        "placeholderLabel": "SuperGIG presentation mockup",
+        "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."
       },
       "hero": {
         "layout": "mockup-placeholder",
         "backdropImage": "",
-        "placeholderTitle": "SuperGIG presentation mockup",
-        "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
-        "slotDimensions": "1740 × 960 px (16:9)",
-        "captureSummary": "10 chapters • 40 visuals below",
         "accentColor": "#7D39EB",
         "urlBar": "supergig.in/case-study",
         "ctaLabel": "Explore Core Screens",
         "ctaUrl": "#ui-designs",
+        "placeholderTitle": "SuperGIG presentation mockup",
+        "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
+        "slotDimensions": "1740 × 960 px (16:9)",
+        "captureSummary": "10 chapters • 40 visuals below",
         "frames": [
           {
             "image": "",
@@ -2833,7 +5784,11 @@ return { initCaseStudyStudio };
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T11:09:31.683Z",
+      "revision": 2,
+      "attachments": []
     },
     {
       "id": "wowra-ring",
@@ -3075,7 +6030,11 @@ return { initCaseStudyStudio };
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.640Z",
+      "revision": 1,
+      "attachments": []
     },
     {
       "id": "realistic-green",
@@ -3284,7 +6243,11 @@ return { initCaseStudyStudio };
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.642Z",
+      "revision": 1,
+      "attachments": []
     },
     {
       "id": "ese-agency",
@@ -3481,7 +6444,11 @@ return { initCaseStudyStudio };
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.644Z",
+      "revision": 1,
+      "attachments": []
     },
     {
       "id": "dark-redone",
@@ -3687,10 +6654,15 @@ return { initCaseStudyStudio };
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.645Z",
+      "revision": 1,
+      "attachments": []
     }
   ]
 };
+  const CMS_BOOTSTRAP_SEED = {"version":"1.0.0","seedHash":"74ceddaa2cb4","updatedAt":"2026-12-03T11:09:31.686Z","index":{"version":"1.0.0","updatedAt":"2026-12-03T11:09:31.686Z","order":["supergig","wowra-ring","realistic-green","ese-agency","dark-redone"],"studies":{"supergig":{"id":"supergig","title":"SuperGIG","category":"Gig Marketplace • 3-Role Staffing","year":"2026","status":"published","updatedAt":"2026-12-03T11:09:31.683Z","revision":2},"wowra-ring":{"id":"wowra-ring","title":"Wowra Ring","category":"HealthTech • Wearable IoT","year":"2026","status":"published","updatedAt":"2026-12-03T10:59:31.640Z","revision":1},"realistic-green":{"id":"realistic-green","title":"Realistic Green","category":"EdTech • Enterprise LMS","year":"2026","status":"published","updatedAt":"2026-12-03T10:59:31.642Z","revision":1},"ese-agency":{"id":"ese-agency","title":"Ese Agency","category":"Creative Studio • Web","year":"2026","status":"published","updatedAt":"2026-12-03T10:59:31.644Z","revision":1},"dark-redone":{"id":"dark-redone","title":"Dark RedOne","category":"Enterprise B2B • Hardware Portal","year":"2026","status":"published","updatedAt":"2026-12-03T10:59:31.645Z","revision":1}}},"assets":[{"id":"ast-04a236e1f7f0","path":"images/cdn/69bd734798c067ce7bccf662_Pl.svg","filename":"69bd734798c067ce7bccf662_Pl.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":355,"width":20,"height":20,"alt":"69bd734798c067ce7bccf662 Pl","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:20.920Z","updatedAt":"2026-11-24T15:29:20.920Z","usedBy":[],"usageCount":0},{"id":"ast-ddb61889ec3d","path":"images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg","filename":"69bd734798c067ce7bccf667_Expertise_Img_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":78138,"width":375,"height":255,"alt":"69bd734798c067ce7bccf667 Expertise Img 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.517Z","updatedAt":"2026-11-24T15:29:21.517Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-f8322c541550","path":"images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg","filename":"69bd734798c067ce7bccf66b_Group_1597884573.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22989,"width":120,"height":120,"alt":"69bd734798c067ce7bccf66b Group 1597884573","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.720Z","updatedAt":"2026-11-24T15:29:21.720Z","usedBy":[],"usageCount":0},{"id":"ast-81d37f66fbd6","path":"images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg","filename":"69bd734798c067ce7bccf67d_Aro_d.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":2915,"width":24,"height":24,"alt":"69bd734798c067ce7bccf67d Aro d","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:22.338Z","updatedAt":"2026-11-24T15:29:22.338Z","usedBy":[],"usageCount":0},{"id":"ast-8070dc99e947","path":"images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg","filename":"69bd734798c067ce7bccf67e_x_Bg.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":3018828,"width":2880,"height":1350,"alt":"69bd734798c067ce7bccf67e x Bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.252Z","updatedAt":"2026-11-24T15:29:23.254Z","usedBy":[],"usageCount":0},{"id":"ast-46c3a6b23f8d","path":"images/cdn/69bd734798c067ce7bccf67f_Border.png","filename":"69bd734798c067ce7bccf67f_Border.png","folder":"images/cdn","kind":"image","mimeType":"image/png","size":304,"width":420,"height":10,"alt":"69bd734798c067ce7bccf67f Border","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.358Z","updatedAt":"2026-11-24T15:29:23.358Z","usedBy":[],"usageCount":0},{"id":"ast-f194c5988327","path":"images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg","filename":"69bf8d1f273121e5d57e8a84_Menue_Author.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":4053,"width":54,"height":54,"alt":"69bf8d1f273121e5d57e8a84 Menue Author","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.462Z","updatedAt":"2026-11-24T15:29:23.463Z","usedBy":[],"usageCount":0},{"id":"ast-31693c1f31c7","path":"images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg","filename":"69c00c7f28e003e2f87c7d0b_Ico_1.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":903,"width":80,"height":80,"alt":"69c00c7f28e003e2f87c7d0b Ico 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.618Z","updatedAt":"2026-11-24T15:29:23.619Z","usedBy":[],"usageCount":0},{"id":"ast-0742a7afbc5e","path":"images/cdn/69c00c7f99dbab006142a497_Ico_3.svg","filename":"69c00c7f99dbab006142a497_Ico_3.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":5347,"width":80,"height":80,"alt":"69c00c7f99dbab006142a497 Ico 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.713Z","updatedAt":"2026-11-24T15:29:23.713Z","usedBy":[],"usageCount":0},{"id":"ast-3a52799fdab5","path":"images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg","filename":"69c00c85f6eb1083e1ef57ea_Ico_2.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":824,"width":80,"height":80,"alt":"69c00c85f6eb1083e1ef57ea Ico 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.867Z","updatedAt":"2026-11-24T15:29:23.867Z","usedBy":[],"usageCount":0},{"id":"ast-0f365d53d1af","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":99809,"width":1080,"height":712,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.201Z","updatedAt":"2026-11-24T15:29:31.202Z","usedBy":[],"usageCount":0},{"id":"ast-c05f29dc6a57","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":181896,"width":1600,"height":1055,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.412Z","updatedAt":"2026-11-24T15:29:31.412Z","usedBy":[],"usageCount":0},{"id":"ast-d74a09738238","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24383,"width":500,"height":330,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.053Z","updatedAt":"2026-11-24T15:29:32.054Z","usedBy":[],"usageCount":0},{"id":"ast-daa55c2849b6","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":59342,"width":800,"height":527,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.207Z","updatedAt":"2026-11-24T15:29:32.207Z","usedBy":[],"usageCount":0},{"id":"ast-d9d74e67f201","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":1086473,"width":1760,"height":1160,"alt":"69c01cb2ee5bc0f674a7adbb Work 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.670Z","updatedAt":"2026-11-24T15:29:32.671Z","usedBy":["dark-redone"],"usageCount":1},{"id":"ast-817ff2a47654","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1080.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":48757,"width":1080,"height":712,"alt":"69c0210857a69405e891472b Work 4 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.157Z","updatedAt":"2026-11-24T15:29:33.158Z","usedBy":[],"usageCount":0},{"id":"ast-61ca4e6ac1b4","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1600.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":90524,"width":1600,"height":1055,"alt":"69c0210857a69405e891472b Work 4 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.282Z","updatedAt":"2026-11-24T15:29:33.283Z","usedBy":[],"usageCount":0},{"id":"ast-108df43b219a","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-500.jpg","filename":"69c0210857a69405e891472b_Work_4-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":13203,"width":500,"height":330,"alt":"69c0210857a69405e891472b Work 4 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.794Z","updatedAt":"2026-11-24T15:29:33.794Z","usedBy":[],"usageCount":0},{"id":"ast-335e237cdb7f","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-800.jpg","filename":"69c0210857a69405e891472b_Work_4-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":29433,"width":800,"height":527,"alt":"69c0210857a69405e891472b Work 4 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.128Z","updatedAt":"2026-11-24T15:29:34.129Z","usedBy":[],"usageCount":0},{"id":"ast-84a65db13eff","path":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","filename":"69c0210857a69405e891472b_Work_4.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":723403,"width":1760,"height":1160,"alt":"69c0210857a69405e891472b Work 4","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.386Z","updatedAt":"2026-11-24T15:29:34.387Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-49be82a108cd","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-500.jpg","filename":"69c38391264106c67f216d92_Services_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":26307,"width":500,"height":340,"alt":"69c38391264106c67f216d92 Services 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:24.357Z","updatedAt":"2026-11-24T15:29:24.358Z","usedBy":[],"usageCount":0},{"id":"ast-10234d3110eb","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-800.jpg","filename":"69c38391264106c67f216d92_Services_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":53804,"width":800,"height":544,"alt":"69c38391264106c67f216d92 Services 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.080Z","updatedAt":"2026-11-24T15:29:25.080Z","usedBy":[],"usageCount":0},{"id":"ast-3c0b9ded6f02","path":"images/cdn/69c38391264106c67f216d92_Services_2.jpg","filename":"69c38391264106c67f216d92_Services_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":300429,"width":1000,"height":680,"alt":"69c38391264106c67f216d92 Services 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.733Z","updatedAt":"2026-11-24T15:29:25.733Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-cab82b9927cd","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-500.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":22726,"width":500,"height":340,"alt":"69c383913b738fa3d035a294 Services 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.268Z","updatedAt":"2026-11-24T15:29:26.268Z","usedBy":[],"usageCount":0},{"id":"ast-a5f730774888","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-800.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":47262,"width":800,"height":544,"alt":"69c383913b738fa3d035a294 Services 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.787Z","updatedAt":"2026-11-24T15:29:26.788Z","usedBy":[],"usageCount":0},{"id":"ast-1c39ff198748","path":"images/cdn/69c383913b738fa3d035a294_Services_3.jpg","filename":"69c383913b738fa3d035a294_Services_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":339133,"width":1000,"height":680,"alt":"69c383913b738fa3d035a294 Services 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:27.579Z","updatedAt":"2026-11-24T15:29:27.580Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-87ed724550dd","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-500.jpg","filename":"69c38392274fd9935823338b_Services_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24416,"width":500,"height":340,"alt":"69c38392274fd9935823338b Services 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.092Z","updatedAt":"2026-11-24T15:29:28.092Z","usedBy":[],"usageCount":0},{"id":"ast-8aa64e5934d6","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-800.jpg","filename":"69c38392274fd9935823338b_Services_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":51172,"width":800,"height":544,"alt":"69c38392274fd9935823338b Services 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.677Z","updatedAt":"2026-11-24T15:29:28.677Z","usedBy":[],"usageCount":0},{"id":"ast-c728732c20b4","path":"images/cdn/69c38392274fd9935823338b_Services_1.jpg","filename":"69c38392274fd9935823338b_Services_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":435502,"width":1000,"height":680,"alt":"69c38392274fd9935823338b Services 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.476Z","updatedAt":"2026-11-24T15:29:29.476Z","usedBy":[],"usageCount":0},{"id":"ast-5c9269909e8e","path":"images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg","filename":"69c76dc529e24dc02fb53b4b_Icon_6.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22644,"width":60,"height":60,"alt":"69c76dc529e24dc02fb53b4b Icon 6","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.629Z","updatedAt":"2026-11-24T15:29:29.629Z","usedBy":[],"usageCount":0},{"id":"ast-9c73b794360b","path":"images/cdn/69c76dc59997305a139881f4_Icon_5.svg","filename":"69c76dc59997305a139881f4_Icon_5.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":8112,"width":59,"height":60,"alt":"69c76dc59997305a139881f4 Icon 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.805Z","updatedAt":"2026-11-24T15:29:29.805Z","usedBy":[],"usageCount":0},{"id":"ast-64829cff4a6f","path":"images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg","filename":"69c76dc5b1861e43352ae353_Icon_7.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":19072,"width":60,"height":60,"alt":"69c76dc5b1861e43352ae353 Icon 7","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.579Z","updatedAt":"2026-11-24T15:29:30.580Z","usedBy":[],"usageCount":0},{"id":"ast-4cc4c91d892a","path":"images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg","filename":"69c76eb56ccd84651b1805a3_Icon_8.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":13517,"width":60,"height":60,"alt":"69c76eb56ccd84651b1805a3 Icon 8","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.755Z","updatedAt":"2026-11-24T15:29:30.755Z","usedBy":[],"usageCount":0},{"id":"ast-29190cbc2604","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-500.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":23974,"width":500,"height":500,"alt":"69c76fe56a27450e9081c899 Work 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.358Z","updatedAt":"2026-11-24T15:29:35.358Z","usedBy":[],"usageCount":0},{"id":"ast-92ad7137ddb8","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-800.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":55328,"width":800,"height":800,"alt":"69c76fe56a27450e9081c899 Work 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.464Z","updatedAt":"2026-11-24T15:29:35.466Z","usedBy":[],"usageCount":0},{"id":"ast-24fe0409b5b6","path":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","filename":"69c76fe56a27450e9081c899_Work_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":309647,"width":870,"height":870,"alt":"69c76fe56a27450e9081c899 Work 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.651Z","updatedAt":"2026-11-24T15:29:35.651Z","usedBy":["realistic-green"],"usageCount":1},{"id":"ast-dd10bef5f910","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":33042,"width":500,"height":500,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.268Z","updatedAt":"2026-11-24T15:29:36.269Z","usedBy":[],"usageCount":0},{"id":"ast-3ae69ddb34cb","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":69177,"width":800,"height":800,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.409Z","updatedAt":"2026-11-24T15:29:36.409Z","usedBy":[],"usageCount":0},{"id":"ast-212b33652bb3","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":330093,"width":870,"height":870,"alt":"69c770d5c2abd7bc03bd4690 Work 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.538Z","updatedAt":"2026-11-24T15:29:36.538Z","usedBy":[],"usageCount":0},{"id":"ast-28df5b135dd6","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-500.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":37983,"width":500,"height":500,"alt":"69c77127995ee9fc116ac7df Work 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.026Z","updatedAt":"2026-11-24T15:29:37.026Z","usedBy":[],"usageCount":0},{"id":"ast-dc3281ed1dd4","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-800.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":80478,"width":800,"height":800,"alt":"69c77127995ee9fc116ac7df Work 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.205Z","updatedAt":"2026-11-24T15:29:37.205Z","usedBy":[],"usageCount":0},{"id":"ast-2c3c82447c85","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","filename":"69c77127995ee9fc116ac7df_Work_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":505461,"width":870,"height":870,"alt":"69c77127995ee9fc116ac7df Work 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.349Z","updatedAt":"2026-11-24T15:29:37.350Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-2d91ad6e94a8","path":"images/hero-bg.jpg","filename":"hero-bg.jpg","folder":"images","kind":"image","mimeType":"image/jpeg","size":61033,"width":1024,"height":571,"alt":"hero bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-18T06:45:32.656Z","updatedAt":"2026-08-02T18:33:32.000Z","usedBy":[],"usageCount":0},{"id":"ast-18e3a18ead95","path":"images/life/beyond-screens.jpg","filename":"beyond-screens.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":258602,"width":1024,"height":670,"alt":"beyond screens","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-28T14:32:48.938Z","updatedAt":"2026-11-28T14:29:58.735Z","usedBy":[],"usageCount":0},{"id":"ast-5e792352283a","path":"images/life/camera.jpg","filename":"camera.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":758313,"width":1024,"height":1024,"alt":"camera","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.915Z","updatedAt":"2026-11-27T20:20:16.616Z","usedBy":[],"usageCount":0},{"id":"ast-080405081bba","path":"images/life/crochet.jpg","filename":"crochet.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1161657,"width":1024,"height":1024,"alt":"crochet","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.954Z","updatedAt":"2026-11-27T20:20:19.585Z","usedBy":[],"usageCount":0},{"id":"ast-b4a0bbc1bc5b","path":"images/life/friends-cozy.jpg","filename":"friends-cozy.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":804863,"width":896,"height":1200,"alt":"friends cozy","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.961Z","updatedAt":"2026-11-27T20:20:30.029Z","usedBy":[],"usageCount":0},{"id":"ast-55d7c6456432","path":"images/life/mountains-1.jpg","filename":"mountains-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":726097,"width":1200,"height":896,"alt":"mountains 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.948Z","updatedAt":"2026-11-27T20:20:24.822Z","usedBy":[],"usageCount":0},{"id":"ast-039bce24334f","path":"images/life/mountains-2.jpg","filename":"mountains-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1128107,"width":1200,"height":896,"alt":"mountains 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.941Z","updatedAt":"2026-11-27T20:21:00.372Z","usedBy":[],"usageCount":0},{"id":"ast-b56119555a02","path":"images/life/sketchbook.jpg","filename":"sketchbook.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":918321,"width":1200,"height":896,"alt":"sketchbook","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.928Z","updatedAt":"2026-11-27T20:20:18.438Z","usedBy":[],"usageCount":0},{"id":"ast-0c49881b27b6","path":"images/life/travel-1.jpg","filename":"travel-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1119557,"width":1024,"height":1024,"alt":"travel 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.935Z","updatedAt":"2026-11-27T20:20:21.384Z","usedBy":[],"usageCount":0},{"id":"ast-6354c4496693","path":"images/life/travel-2.jpg","filename":"travel-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":923727,"width":1024,"height":1024,"alt":"travel 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.923Z","updatedAt":"2026-11-27T20:20:35.990Z","usedBy":[],"usageCount":0},{"id":"ast-c09383f3c405","path":"images/logos/biarmor.svg","filename":"biarmor.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2945,"width":123,"height":24,"alt":"biarmor","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.360Z","updatedAt":"2026-11-27T19:46:09.360Z","usedBy":[],"usageCount":0},{"id":"ast-95b418064db3","path":"images/logos/cryptorock.svg","filename":"cryptorock.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4685,"width":136,"height":24,"alt":"cryptorock","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.377Z","updatedAt":"2026-11-27T19:46:09.377Z","usedBy":[],"usageCount":0},{"id":"ast-8ec5bcd35261","path":"images/logos/eminent.svg","filename":"eminent.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2600,"width":108,"height":24,"alt":"eminent","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.373Z","updatedAt":"2026-11-27T19:46:09.373Z","usedBy":[],"usageCount":0},{"id":"ast-440a06baee45","path":"images/logos/epicminds.svg","filename":"epicminds.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4065,"width":130,"height":24,"alt":"epicminds","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.371Z","updatedAt":"2026-11-27T19:46:09.371Z","usedBy":[],"usageCount":0},{"id":"ast-59515a928255","path":"images/logos/hyperfin.svg","filename":"hyperfin.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3070,"width":109,"height":24,"alt":"hyperfin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.367Z","updatedAt":"2026-11-27T19:46:09.367Z","usedBy":[],"usageCount":0},{"id":"ast-28405a973355","path":"images/logos/iit-roorkee.svg","filename":"iit-roorkee.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3548,"width":130,"height":24,"alt":"iit roorkee","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.374Z","updatedAt":"2026-11-27T19:46:09.374Z","usedBy":[],"usageCount":0},{"id":"ast-1a6fb8dbec94","path":"images/logos/internify.svg","filename":"internify.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3109,"width":105,"height":24,"alt":"internify","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.369Z","updatedAt":"2026-11-27T19:46:09.370Z","usedBy":[],"usageCount":0},{"id":"ast-d7f198d3e5f9","path":"images/logos/supergig.svg","filename":"supergig.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":622,"width":118,"height":24,"alt":"supergig","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:30:39.143Z","updatedAt":"2026-12-02T16:30:39.144Z","usedBy":[],"usageCount":0},{"id":"ast-3a0eedef84c7","path":"images/supergig/decision-after-v2.png","filename":"decision-after-v2.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52593,"width":1160,"height":400,"alt":"decision after v2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.620Z","updatedAt":"2026-12-02T16:22:47.633Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-d492cdefee6c","path":"images/supergig/decision-before-live.png","filename":"decision-before-live.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52324,"width":1160,"height":400,"alt":"decision before live","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.594Z","updatedAt":"2026-12-02T16:22:47.606Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-7afddb8c9d5f","path":"images/supergig/design-system-colors.png","filename":"design-system-colors.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":42450,"width":1168,"height":470,"alt":"design system colors","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.539Z","updatedAt":"2026-12-02T16:22:47.554Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a6c9b03b8ab9","path":"images/supergig/design-system-typography.png","filename":"design-system-typography.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":53259,"width":1160,"height":370,"alt":"design system typography","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.568Z","updatedAt":"2026-12-02T16:22:47.579Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-38f6d26b28e3","path":"images/supergig/edge-04-copy-bug.png","filename":"edge-04-copy-bug.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49770,"width":370,"height":444,"alt":"edge 04 copy bug","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.648Z","updatedAt":"2026-12-02T16:23:55.569Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-d38066abc310","path":"images/supergig/edge-05-404.png","filename":"edge-05-404.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":102357,"width":716,"height":1506,"alt":"edge 05 404","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.197Z","updatedAt":"2026-12-02T13:46:42.323Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-b963e0f54d75","path":"images/supergig/edge-13-empty-submissions.png","filename":"edge-13-empty-submissions.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":166498,"width":718,"height":1506,"alt":"edge 13 empty submissions","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.276Z","updatedAt":"2026-12-02T13:47:25.775Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-d6759ef1f893","path":"images/supergig/edge-15-profile-43.png","filename":"edge-15-profile-43.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":211518,"width":718,"height":1506,"alt":"edge 15 profile 43","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.220Z","updatedAt":"2026-12-02T13:49:19.993Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-dd193360a9c2","path":"images/supergig/edge-16-kyc-boundary.png","filename":"edge-16-kyc-boundary.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":188258,"width":716,"height":1506,"alt":"edge 16 kyc boundary","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.200Z","updatedAt":"2026-12-02T13:49:56.685Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-611433e41559","path":"images/supergig/edge-22-empty-ledger.png","filename":"edge-22-empty-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":133284,"width":718,"height":1506,"alt":"edge 22 empty ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.285Z","updatedAt":"2026-12-02T13:50:30.908Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-2cf6590e9293","path":"images/supergig/hero-admin-dashboard.png","filename":"hero-admin-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":74145,"width":352,"height":716,"alt":"hero admin dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.209Z","updatedAt":"2026-12-02T13:08:22.095Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c05e529bab12","path":"images/supergig/hero-creator-dashboard.png","filename":"hero-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":85233,"width":352,"height":716,"alt":"hero creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.194Z","updatedAt":"2026-12-02T13:13:41.634Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0c7df9e5abb9","path":"images/supergig/hero-overview.png","filename":"hero-overview.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":371144,"width":1440,"height":832,"alt":"hero overview","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.377Z","updatedAt":"2026-12-02T16:22:47.427Z","usedBy":[],"usageCount":0},{"id":"ast-2a52c6237d9a","path":"images/supergig/hero-seeker-dashboard.png","filename":"hero-seeker-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":88750,"width":352,"height":716,"alt":"hero seeker dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.279Z","updatedAt":"2026-12-02T13:13:12.950Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3982a885d93b","path":"images/supergig/ia-diagram.png","filename":"ia-diagram.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":80601,"width":1070,"height":372,"alt":"ia diagram","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.235Z","updatedAt":"2026-12-02T12:39:04.727Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-606f95ac7c2b","path":"images/supergig/prototype-proration-backfill.png","filename":"prototype-proration-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":122956,"width":2300,"height":830,"alt":"prototype proration backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.473Z","updatedAt":"2026-12-02T16:22:47.522Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a61eb78c90f1","path":"images/supergig/responsive-desktop-admin.png","filename":"responsive-desktop-admin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":39280,"width":548,"height":380,"alt":"responsive desktop admin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.273Z","updatedAt":"2026-12-02T12:35:13.435Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-832bf6172861","path":"images/supergig/responsive-desktop-landing.png","filename":"responsive-desktop-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49276,"width":548,"height":380,"alt":"responsive desktop landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.237Z","updatedAt":"2026-12-02T12:57:13.492Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3ba0beebf9b8","path":"images/supergig/ui-01-landing.png","filename":"ui-01-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":178371,"width":534,"height":1106,"alt":"ui 01 landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.242Z","updatedAt":"2026-12-02T13:18:44.061Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-06438b7672dc","path":"images/supergig/ui-02-public-feed.png","filename":"ui-02-public-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":165735,"width":532,"height":1106,"alt":"ui 02 public feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.189Z","updatedAt":"2026-12-02T13:22:13.916Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9763fe6447db","path":"images/supergig/ui-03-signin.png","filename":"ui-03-signin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":149795,"width":534,"height":1106,"alt":"ui 03 signin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.215Z","updatedAt":"2026-12-02T13:22:41.818Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-685c4ba6f9d5","path":"images/supergig/ui-04-role-picker.png","filename":"ui-04-role-picker.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":147183,"width":532,"height":1106,"alt":"ui 04 role picker","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.270Z","updatedAt":"2026-12-02T13:23:14.340Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3b027c8dd37e","path":"images/supergig/ui-05-core-profile.png","filename":"ui-05-core-profile.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":207013,"width":718,"height":1506,"alt":"ui 05 core profile","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.262Z","updatedAt":"2026-12-02T13:24:12.921Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9d41702abf39","path":"images/supergig/ui-06-male-feed.png","filename":"ui-06-male-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":213697,"width":716,"height":1506,"alt":"ui 06 male feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.206Z","updatedAt":"2026-12-02T13:25:05.988Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c2dceed8b269","path":"images/supergig/ui-07-female-feed.png","filename":"ui-07-female-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":267762,"width":718,"height":1508,"alt":"ui 07 female feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.247Z","updatedAt":"2026-12-02T13:25:34.165Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0288f3d5088","path":"images/supergig/ui-08-gig-detail.png","filename":"ui-08-gig-detail.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":218481,"width":718,"height":1506,"alt":"ui 08 gig detail","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.250Z","updatedAt":"2026-12-02T13:27:28.172Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-30686f132ca2","path":"images/supergig/ui-09-rate-negotiate.png","filename":"ui-09-rate-negotiate.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":215464,"width":716,"height":1506,"alt":"ui 09 rate negotiate","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.185Z","updatedAt":"2026-12-02T13:27:55.413Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0837de55d23","path":"images/supergig/ui-10-seeker-payouts.png","filename":"ui-10-seeker-payouts.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":269099,"width":718,"height":1506,"alt":"ui 10 seeker payouts","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.283Z","updatedAt":"2026-12-02T13:28:25.431Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-edd889601f8b","path":"images/supergig/ui-11-creator-dashboard.png","filename":"ui-11-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":150677,"width":534,"height":1106,"alt":"ui 11 creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.226Z","updatedAt":"2026-12-02T13:28:27.855Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-32f8b44d25c0","path":"images/supergig/ui-12-creator-jobs.png","filename":"ui-12-creator-jobs.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":152845,"width":532,"height":1106,"alt":"ui 12 creator jobs","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.232Z","updatedAt":"2026-12-02T13:30:48.259Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-7b07f199d1ae","path":"images/supergig/ui-13-creator-post-job.png","filename":"ui-13-creator-post-job.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":126739,"width":534,"height":1106,"alt":"ui 13 creator post job","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.229Z","updatedAt":"2026-12-02T13:29:39.129Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a1a7fa2de201","path":"images/supergig/ui-14-creator-candidates.png","filename":"ui-14-creator-candidates.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":95900,"width":532,"height":1106,"alt":"ui 14 creator candidates","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.223Z","updatedAt":"2026-12-02T13:32:41.828Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4bc8d877b655","path":"images/supergig/ui-15-admin-queue.png","filename":"ui-15-admin-queue.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":160781,"width":532,"height":1108,"alt":"ui 15 admin queue","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.218Z","updatedAt":"2026-12-02T13:33:46.749Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0bc65704f0c3","path":"images/supergig/ui-16-admin-reject.png","filename":"ui-16-admin-reject.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":118619,"width":534,"height":1108,"alt":"ui 16 admin reject","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.258Z","updatedAt":"2026-12-02T13:34:25.887Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28f77b3f77bf","path":"images/supergig/ui-17-admin-users.png","filename":"ui-17-admin-users.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":161911,"width":532,"height":1108,"alt":"ui 17 admin users","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.244Z","updatedAt":"2026-12-02T13:34:58.990Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4757a1a52253","path":"images/supergig/ui-18-admin-ledger.png","filename":"ui-18-admin-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":181289,"width":532,"height":1108,"alt":"ui 18 admin ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.255Z","updatedAt":"2026-12-02T13:42:50.556Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a56a03b7f78a","path":"images/supergig/wf-a-card-tags.png","filename":"wf-a-card-tags.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":25006,"width":506,"height":278,"alt":"wf a card tags","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.266Z","updatedAt":"2026-12-02T12:42:37.339Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-5ca35c2e5e85","path":"images/supergig/wf-b-4step-wizard.png","filename":"wf-b-4step-wizard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22347,"width":506,"height":278,"alt":"wf b 4step wizard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.193Z","updatedAt":"2026-12-02T12:32:10.352Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-8820900e9fb9","path":"images/supergig/wf-c-admin-split.png","filename":"wf-c-admin-split.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22895,"width":506,"height":278,"alt":"wf c admin split","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.203Z","updatedAt":"2026-12-02T12:47:28.104Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-d7ef690cc284","path":"images/supergig/wf-d-partial-backfill.png","filename":"wf-d-partial-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":34751,"width":506,"height":278,"alt":"wf d partial backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.213Z","updatedAt":"2026-12-02T12:51:48.029Z","usedBy":["supergig"],"usageCount":1}],"missingReferences":[]};
 
   /* =========================================================================
      LAYERS 02-05: ISOLATED SELF-CONTAINED SECTION CONTROLLERS
@@ -4272,13 +7244,16 @@ function mount(sectionEl, ctx) {
 
   function renderCardsFromStore() {
     if (!listEl || !ctx.caseStudies) return;
-    const studies = ctx.caseStudies.getAll();
+    const studies = typeof ctx.caseStudies.getPublishedForGallery === 'function'
+      ? ctx.caseStudies.getPublishedForGallery()
+      : ctx.caseStudies.getAll();
 
     listEl.innerHTML = studies.map((cs, idx) => {
       const card = cs.card || {};
       const reverseCls = idx % 2 === 1 ? 'reverse-grid' : '';
       const activeCls = idx === 0 ? 'is-active' : '';
-      const imgUrl = ctx.caseStudies.resolveAssetUrl(card.image || cs.hero?.frames?.[0]?.image || '');
+      const rawCardImg = card.mockupPlaceholder ? '' : (card.image || cs.hero?.frames?.[0]?.image || '');
+      const imgUrl = rawCardImg ? ctx.caseStudies.resolveAssetUrl(rawCardImg) : '';
       const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${esc(tag)}</span>`).join('');
 
       return `
@@ -4296,7 +7271,7 @@ function mount(sectionEl, ctx) {
               </div>
               <div class="mockup-browser-body">
                 ${imgUrl
-                  ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
+                  ? `<img src="${esc(imgUrl)}" data-raw-src="${esc(rawCardImg)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
                   : renderMockupPlaceholder(cs, card)}
                 ${renderHudOverlay(card.hudType)}
               </div>
@@ -4331,6 +7306,12 @@ function mount(sectionEl, ctx) {
         </article>
       `;
     }).join('');
+
+    listEl.querySelectorAll('img[data-raw-src]').forEach((img) => {
+      const raw = img.getAttribute('data-raw-src');
+      img.addEventListener('error', () => ctx.caseStudies?.reportBrokenUrl(raw, true));
+      img.addEventListener('load', () => ctx.caseStudies?.reportBrokenUrl(raw, false));
+    });
 
     bindCardInteractions();
     syncStepDots();
@@ -4454,7 +7435,8 @@ function mount(sectionEl, ctx) {
     syncStepDots();
   }
 
-  const unsubscribeStore = ctx.events.on('case-studies:change', () => {
+  const unsubscribeStore = ctx.events.on('case-studies:change', (payload = {}) => {
+    if (payload.reason === 'hydrate' && !ctx.caseStudies?.isCustomized() && !ctx.caseStudies?.isServerConnected()) return;
     renderCardsFromStore();
   });
 
@@ -4877,7 +7859,7 @@ return { meta, mount };
 
   // [OVERLAY / CASE STUDY MODAL] Interactive Case Study Reader
   const Section_case_study_modal = (() => {
-/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Reference-Inspired Case Study Detail Reader */
+/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Interactive Case Study Reader & Inline CMS Editor */
 const meta = {
   id: 'case-study-modal',
   anchor: 'case-study-modal',
@@ -4901,6 +7883,8 @@ function mount(modalOverlay, ctx) {
 
   let activeStudyId = null;
   let studioOpen = false;
+  let inlineEditing = false;
+  let isTypingInline = false;
   let lastFocusedEl = null;
   let scrollSpyCleanup = null;
   const carouselIndexMap = new Map();
@@ -4918,10 +7902,18 @@ function mount(modalOverlay, ctx) {
     return ctx.caseStudies?.resolveAssetUrl(src) || src || '';
   }
 
+  function renderImgTag(rawSrc, alt, extraAttrs = '') {
+    const resolved = resolveImg(rawSrc);
+    if (!rawSrc) {
+      return `<div class="cs-missing-asset"><span>No image assigned</span></div>`;
+    }
+    return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${extraAttrs} />`;
+  }
+
   const studio = typeof ctx.createStudio === 'function'
     ? ctx.createStudio(ctx, {
         onMutate(studyId) {
-          if (studyId === activeStudyId) {
+          if (studyId === activeStudyId && !isTypingInline) {
             renderCaseStudyView(activeStudyId, { preserveScroll: true });
           }
         },
@@ -4931,6 +7923,22 @@ function mount(modalOverlay, ctx) {
         },
         onClose() {
           setStudioOpen(false);
+        },
+        isInlineEditing() {
+          return inlineEditing;
+        },
+        onToggleInline(val) {
+          setInlineEditing(val);
+        },
+        onJumpToBlock(secId, blkId) {
+          const target = blkId
+            ? modalContent.querySelector(`[data-cs-blk-id="${CSS.escape(blkId)}"]`)
+            : modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId || '')}"]`);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.add('cs-flash-highlight');
+            setTimeout(() => target.classList.remove('cs-flash-highlight'), 1400);
+          }
         }
       })
     : null;
@@ -4943,8 +7951,17 @@ function mount(modalOverlay, ctx) {
       if (tab) studio.setTab(tab);
       studio.render(studioDrawer, activeStudyId, tab);
     }
-    const toggleBtn = modalContent.querySelector('[data-cs-toggle-studio]');
-    if (toggleBtn) toggleBtn.classList.toggle('is-active', studioOpen);
+    modalContent.querySelectorAll('[data-cs-toggle-studio]').forEach((btn) => {
+      btn.classList.toggle('is-active', studioOpen);
+    });
+  }
+
+  function setInlineEditing(val) {
+    inlineEditing = Boolean(val);
+    modalOverlay.classList.toggle('is-inline-editing', inlineEditing);
+    if (activeStudyId) {
+      renderCaseStudyView(activeStudyId, { preserveScroll: true });
+    }
   }
 
   function renderHeroStage(study) {
@@ -4979,7 +7996,7 @@ function mount(modalOverlay, ctx) {
         <div class="cs-hero-triple">
           ${displayFrames.map((f) => `
             <div class="cs-phone-mockup" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-              <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+              ${renderImgTag(f.image, f.caption || study.title)}
             </div>
           `).join('')}
         </div>
@@ -4990,7 +8007,7 @@ function mount(modalOverlay, ctx) {
       const f = frames[0];
       return `
         <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+          ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
     }
@@ -4999,7 +8016,7 @@ function mount(modalOverlay, ctx) {
       const f = frames[0];
       return `
         <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+          ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
     }
@@ -5011,28 +8028,36 @@ function mount(modalOverlay, ctx) {
           <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
         </div>
-        <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}" />
+        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}"`)}
       </div>
     `;
   }
 
-  function renderBlock(blk) {
+  function inlineAttr(pathSpec) {
+    if (!inlineEditing) return '';
+    return `contenteditable="true" data-inline-path="${esc(pathSpec)}"`;
+  }
+
+  function renderBlock(blk, sIdx, bIdx, totalBlocks) {
     if (!blk || !blk.type) return '';
 
+    let innerHtml = '';
     switch (blk.type) {
       case 'paragraph':
-        return `<p class="cs-paragraph">${esc(blk.text)}</p>`;
+        innerHtml = `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>`;
+        break;
 
       case 'subheading':
-        return `
+        innerHtml = `
           <div class="cs-subheading-block">
-            ${blk.title ? `<h3 class="cs-lead-title">${esc(blk.title)}</h3>` : ''}
-            ${blk.text ? `<p class="cs-paragraph">${esc(blk.text)}</p>` : ''}
+            ${(blk.title || inlineEditing) ? `<h3 class="cs-lead-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
+            ${(blk.text || inlineEditing) ? `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
           </div>
         `;
+        break;
 
       case 'metadata-grid':
-        return `
+        innerHtml = `
           <div class="cs-metadata-grid">
             ${(blk.items || []).map((item) => `
               <div class="cs-meta-col">
@@ -5044,74 +8069,78 @@ function mount(modalOverlay, ctx) {
             `).join('')}
           </div>
         `;
+        break;
 
       case 'callout':
-        return `
+        innerHtml = `
           <div class="cs-callout-box">
-            ${blk.eyebrow ? `<div class="cs-callout-eyebrow">${esc(blk.eyebrow)}</div>` : ''}
-            ${blk.title ? `<h3 class="cs-callout-title">${esc(blk.title)}</h3>` : ''}
-            ${blk.text ? `<p class="cs-callout-text">${esc(blk.text)}</p>` : ''}
+            ${(blk.eyebrow || inlineEditing) ? `<div class="cs-callout-eyebrow" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.eyebrow`)}>${esc(blk.eyebrow)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<h3 class="cs-callout-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
+            ${(blk.text || inlineEditing) ? `<p class="cs-callout-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
           </div>
         `;
+        break;
 
       case 'step-cards-grid': {
         const cols = Number(blk.columns) === 2 ? 2 : 3;
-        return `
+        innerHtml = `
           <div class="cs-step-grid" style="--cols:${cols}">
-            ${(blk.cards || []).map((card) => `
+            ${(blk.cards || []).map((card, cIdx) => `
               <div class="cs-step-item">
-                ${card.label ? `<div class="cs-step-label">${esc(card.label)}</div>` : ''}
+                ${(card.label || inlineEditing) ? `<div class="cs-step-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.label`)}>${esc(card.label)}</div>` : ''}
                 <div class="cs-step-card">
-                  ${card.title ? `<div class="cs-step-card-title">${esc(card.title)}</div>` : ''}
-                  ${card.body ? `<p class="cs-step-card-body">${esc(card.body)}</p>` : ''}
+                  ${(card.title || inlineEditing) ? `<div class="cs-step-card-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.title`)}>${esc(card.title)}</div>` : ''}
+                  ${(card.body || inlineEditing) ? `<p class="cs-step-card-body" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.body`)}>${esc(card.body)}</p>` : ''}
                 </div>
               </div>
             `).join('')}
           </div>
         `;
+        break;
       }
 
       case 'media-grid': {
         const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
         const aspectCls = blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
         const gridCls = blk.aspect === 'phone' ? 'is-phone-grid' : '';
-        return `
+        innerHtml = `
           <div class="cs-media-block">
-            ${blk.title ? `<div class="cs-media-group-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-media-group-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
-              ${(blk.items || []).map((item) => `
+              ${(blk.items || []).map((item, mIdx) => `
                 <figure class="cs-media-card">
                   <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
-                    <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" loading="lazy" />
+                    ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
                   </div>
-                  ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
-                  ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
+                  ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
+                  ${(item.caption || inlineEditing) ? `<figcaption class="cs-media-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.caption`)}>${esc(item.caption)}</figcaption>` : ''}
                 </figure>
               `).join('')}
             </div>
           </div>
         `;
+        break;
       }
 
       case 'carousel': {
         const slides = Array.isArray(blk.slides) ? blk.slides : [];
         if (slides.length === 0) return '';
-        const cid = blk.id || `car-${Math.random().toString(36).slice(2, 7)}`;
+        const cid = blk.id || `car-${sIdx}-${bIdx}`;
         const currIdx = Math.min(slides.length - 1, carouselIndexMap.get(cid) || 0);
-        return `
+        innerHtml = `
           <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
             <div class="cs-carousel-viewport">
               <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
-                ${slides.map((sl) => {
+                ${slides.map((sl, slIdx) => {
                   const frameClass = sl.frame === 'phone' ? 'is-phone' : sl.frame === 'none' ? 'is-none' : 'is-browser';
                   return `
                     <div class="cs-carousel-slide">
                       <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
-                        <img src="${esc(resolveImg(sl.image))}" alt="${esc(sl.title || sl.caption || 'Carousel slide')}" />
+                        ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
                       </div>
                       <div class="cs-slide-meta">
-                        ${sl.title ? `<div class="cs-slide-title">${esc(sl.title)}</div>` : ''}
-                        ${sl.caption ? `<p class="cs-slide-caption">${esc(sl.caption)}</p>` : ''}
+                        ${(sl.title || inlineEditing) ? `<div class="cs-slide-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.title`)}>${esc(sl.title)}</div>` : ''}
+                        ${(sl.caption || inlineEditing) ? `<p class="cs-slide-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.caption`)}>${esc(sl.caption)}</p>` : ''}
                       </div>
                     </div>
                   `;
@@ -5133,74 +8162,108 @@ function mount(modalOverlay, ctx) {
             ` : ''}
           </div>
         `;
+        break;
       }
 
       case 'image-showcase': {
         const containCls = blk.fit === 'contain' ? 'is-contain' : '';
-        return `
+        innerHtml = `
           <figure class="cs-image-showcase">
-            ${blk.title ? `<div class="cs-image-showcase-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption || blk.title)}">
-              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || blk.title || 'Showcase visual')}" loading="lazy" />
+              ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
             </div>
-            ${blk.caption ? `<figcaption class="cs-image-caption">${esc(blk.caption)}</figcaption>` : ''}
+            ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
           </figure>
         `;
+        break;
+      }
+
+      case 'attachments': {
+        const items = (blk.items || []).filter((it) => it && (it.url || inlineEditing));
+        if (items.length === 0 && !inlineEditing) return '';
+        innerHtml = `
+          <div class="cs-attachments-block">
+            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title || 'Supporting Documents')}</div>` : ''}
+            <div class="cs-attachments-grid">
+              ${items.map((att) => {
+                const resolved = resolveImg(att.url);
+                const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'LINK';
+                const isSafe = ctx.cmsValidator ? ctx.cmsValidator.isSafeUrl(resolved) : true;
+                return `
+                  <div class="cs-attachment-card">
+                    <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
+                    <div class="cs-attachment-info">
+                      <div class="cs-attachment-title">${esc(att.title || 'Document')}</div>
+                      ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
+                    </div>
+                    ${resolved && isSafe ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : `<span class="cs-attachment-missing">No file linked</span>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        break;
       }
 
       case 'bullet-list': {
         const tag = blk.style === 'numbered' ? 'ol' : 'ul';
-        return `
+        innerHtml = `
           <div class="cs-list-wrap">
-            ${blk.title ? `<div class="cs-list-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-list-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
               ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
             </${tag}>
           </div>
         `;
+        break;
       }
 
       case 'metrics-row':
-        return `
+        innerHtml = `
           <div class="cs-metrics-grid">
-            ${(blk.metrics || []).map((m) => `
+            ${(blk.metrics || []).map((m, mIdx) => `
               <div class="cs-metric-card">
-                <div class="cs-metric-val">${esc(m.value)}</div>
-                <div class="cs-metric-label">${esc(m.label)}</div>
-                ${m.context ? `<p class="cs-metric-ctx">${esc(m.context)}</p>` : ''}
+                <div class="cs-metric-val" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.value`)}>${esc(m.value)}</div>
+                <div class="cs-metric-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.label`)}>${esc(m.label)}</div>
+                ${(m.context || inlineEditing) ? `<p class="cs-metric-ctx" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.context`)}>${esc(m.context)}</p>` : ''}
               </div>
             `).join('')}
           </div>
         `;
+        break;
 
       case 'quote':
-        return `
+        innerHtml = `
           <blockquote class="cs-quote-card">
-            <p class="cs-quote-text">&ldquo;${esc(blk.quote)}&rdquo;</p>
-            ${blk.attribution ? `<footer class="cs-quote-attr">&mdash; ${esc(blk.attribution)}</footer>` : ''}
+            <p class="cs-quote-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.quote`)}>${esc(blk.quote)}</p>
+            ${(blk.attribution || inlineEditing) ? `<footer class="cs-quote-attr" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.attribution`)}>${esc(blk.attribution)}</footer>` : ''}
           </blockquote>
         `;
+        break;
 
       case 'split-two-col':
-        return `
+        innerHtml = `
           <div class="cs-split-grid">
             <div class="cs-split-col">
-              ${blk.left?.title ? `<h3 class="cs-split-title">${esc(blk.left.title)}</h3>` : ''}
-              ${blk.left?.text ? `<p class="cs-split-text">${esc(blk.left.text)}</p>` : ''}
+              ${(blk.left?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.title`)}>${esc(blk.left?.title)}</h3>` : ''}
+              ${(blk.left?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.text`)}>${esc(blk.left?.text)}</p>` : ''}
             </div>
             <div class="cs-split-col">
-              ${blk.right?.title ? `<h3 class="cs-split-title">${esc(blk.right.title)}</h3>` : ''}
-              ${blk.right?.text ? `<p class="cs-split-text">${esc(blk.right.text)}</p>` : ''}
+              ${(blk.right?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.title`)}>${esc(blk.right?.title)}</h3>` : ''}
+              ${(blk.right?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.text`)}>${esc(blk.right?.text)}</p>` : ''}
             </div>
           </div>
         `;
+        break;
 
       case 'table': {
         const cols = Array.isArray(blk.columns) ? blk.columns : [];
         const rows = Array.isArray(blk.rows) ? blk.rows : [];
-        return `
+        innerHtml = `
           <div class="cs-table-block">
-            ${blk.title ? `<div class="cs-table-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <div class="cs-table-wrap">
               <table class="cs-table">
                 ${cols.length ? `
@@ -5215,14 +8278,35 @@ function mount(modalOverlay, ctx) {
                 </tbody>
               </table>
             </div>
-            ${blk.caption ? `<div class="cs-table-caption">${esc(blk.caption)}</div>` : ''}
+            ${(blk.caption || inlineEditing) ? `<div class="cs-table-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</div>` : ''}
           </div>
         `;
+        break;
       }
 
       default:
         return '';
     }
+
+    if (!inlineEditing) {
+      return `<div class="cs-block-shell" data-cs-blk-id="${esc(blk.id)}">${innerHtml}</div>`;
+    }
+
+    return `
+      <div class="cs-block-shell is-editable" data-cs-blk-id="${esc(blk.id)}">
+        <div class="cs-inline-blk-bar">
+          <span class="cs-inline-blk-type">${esc(blk.type)}</span>
+          <div class="cs-inline-blk-btns">
+            <button type="button" data-inline-blk="edit" data-s="${sIdx}" data-b="${bIdx}">Edit in Studio</button>
+            <button type="button" data-inline-blk="up" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" data-inline-blk="down" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === totalBlocks - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" data-inline-blk="dup" data-s="${sIdx}" data-b="${bIdx}">Dup</button>
+            <button type="button" data-inline-blk="del" data-s="${sIdx}" data-b="${bIdx}" class="danger">&times;</button>
+          </div>
+        </div>
+        ${innerHtml}
+      </div>
+    `;
   }
 
   function setupScrollSpy() {
@@ -5300,19 +8384,62 @@ function mount(modalOverlay, ctx) {
       </button>
     `).join('');
 
-    const sectionsHtml = sections.map((sec) => {
+    const sectionsHtml = sections.map((sec, sIdx) => {
       const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
-      const blocksHtml = (sec.blocks || []).map(renderBlock).join('');
+      const blocks = sec.blocks || [];
+      const blocksHtml = blocks.map((b, bIdx) => renderBlock(b, sIdx, bIdx, blocks.length)).join('');
       return `
         <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
           <header class="cs-section-head">
-            ${sec.eyebrow ? `<div class="cs-eyebrow">${esc(sec.eyebrow)}</div>` : ''}
-            ${sec.heading ? `<h2 class="cs-section-heading">${esc(sec.heading)}</h2>` : ''}
+            ${(sec.eyebrow || inlineEditing) ? `<div class="cs-eyebrow" ${inlineAttr(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
+            ${(sec.heading || inlineEditing) ? `<h2 class="cs-section-heading" ${inlineAttr(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
           </header>
           <div class="cs-section-blocks">${blocksHtml}</div>
+          ${inlineEditing ? `
+            <div class="cs-inline-sec-add">
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="paragraph">+ Paragraph</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="subheading">+ Subheading</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="image-showcase">+ Image</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="callout">+ Callout</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="table">+ Table</button>
+            </div>
+          ` : ''}
         </section>
       `;
     }).join('');
+
+    const studyAttachments = (study.attachments || []).filter((a) => a && a.url);
+    const studyAttachmentsHtml = studyAttachments.length > 0 ? `
+      <section class="cs-section cs-attachments-section">
+        <header class="cs-section-head">
+          <div class="cs-eyebrow">RESOURCES &amp; DELIVERABLES</div>
+          <h2 class="cs-section-heading">Attached Specifications &amp; Artifacts</h2>
+        </header>
+        <div class="cs-attachments-grid">
+          ${studyAttachments.map((att) => {
+            const resolved = resolveImg(att.url);
+            const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'FILE';
+            return `
+              <div class="cs-attachment-card">
+                <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
+                <div class="cs-attachment-info">
+                  <div class="cs-attachment-title">${esc(att.title)}</div>
+                  ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
+                </div>
+                ${resolved ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : '';
+
+    const inlineBanner = inlineEditing ? `
+      <div class="cs-inline-edit-banner">
+        <span><strong>Inline Edit Mode Active</strong> &mdash; Click any heading, paragraph, callout, metric, or caption to edit directly. Changes autosave automatically.</span>
+        <button type="button" class="cs-topbar-btn" data-cs-toggle-inline>Done Editing</button>
+      </div>
+    ` : '';
 
     modalContent.innerHTML = `
       <div class="cs-hero">
@@ -5328,8 +8455,11 @@ function mount(modalOverlay, ctx) {
             <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
               <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
             </button>
+            <button type="button" class="cs-topbar-btn ${inlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
+              <span>${inlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
+            </button>
             <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
-              <span>Customize</span>
+              <span>Studio CMS</span>
             </button>
             <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
               <span>ESC &times;</span>
@@ -5345,11 +8475,13 @@ function mount(modalOverlay, ctx) {
         <div class="cs-hero-stage">${renderHeroStage(study)}</div>
       </div>
 
+      ${inlineBanner}
+
       <div class="cs-mobile-sticky-bar">
         <div class="cs-mobile-bar-top">
           <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
           <div class="cs-mobile-title">${esc(study.title)}</div>
-          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>Edit</button>
+          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>
         </div>
         <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
           ${mobilePillsHtml}
@@ -5381,13 +8513,14 @@ function mount(modalOverlay, ctx) {
                 : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
             ) : ''}
             <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
-              <span>Customize Layout &amp; Blocks</span>
+              <span>Open Case Study CMS</span>
             </button>
           </div>
         </aside>
 
         <article class="cs-content-col">
           ${sectionsHtml}
+          ${studyAttachmentsHtml}
 
           ${nextStudy && nextStudy.id !== study.id ? `
             <div class="cs-next-row">
@@ -5410,7 +8543,7 @@ function mount(modalOverlay, ctx) {
               <div class="cs-footer-col-label">Navigate</div>
               <div class="cs-footer-links">
                 <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
-                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Customize Case Study</button>
+                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>
               </div>
             </div>
             <div>
@@ -5439,6 +8572,37 @@ function mount(modalOverlay, ctx) {
     }
   }
 
+  function applyInlinePathValue(studyId, pathSpec, newVal) {
+    const parts = pathSpec.split('.');
+    ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+      const sPart = parts[0];
+      const sIdx = Number(sPart.replace('sec:', ''));
+      const sec = cs.sections?.[sIdx];
+      if (!sec) return cs;
+
+      if (parts.length === 2) {
+        sec[parts[1]] = newVal;
+        return cs;
+      }
+
+      const bIdx = Number(parts[1].replace('blk:', ''));
+      const blk = sec.blocks?.[bIdx];
+      if (!blk) return cs;
+
+      if (parts.length === 3) {
+        blk[parts[2]] = newVal;
+      } else if (parts.length === 4) {
+        blk[parts[2]] = blk[parts[2]] || {};
+        blk[parts[2]][parts[3]] = newVal;
+      } else if (parts.length === 5) {
+        const arr = blk[parts[2]];
+        const itemIdx = Number(parts[3]);
+        if (arr?.[itemIdx]) arr[itemIdx][parts[4]] = newVal;
+      }
+      return cs;
+    }, { coalesceUndo: true, reason: 'inline-edit' });
+  }
+
   function bindViewInteractions(study) {
     modalContent.querySelectorAll('[data-cs-close]').forEach((btn) => {
       btn.addEventListener('click', () => closeModal());
@@ -5448,6 +8612,14 @@ function mount(modalOverlay, ctx) {
       btn.addEventListener('click', () => {
         ctx.audio?.click();
         setStudioOpen(!studioOpen);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-cs-toggle-inline]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ctx.audio?.click();
+        setInlineEditing(!inlineEditing);
+        if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
       });
     });
 
@@ -5507,8 +8679,31 @@ function mount(modalOverlay, ctx) {
       });
     });
 
+    // Broken image detection & graceful placeholder
+    modalContent.querySelectorAll('img[data-raw-src]').forEach((img) => {
+      const rawSrc = img.getAttribute('data-raw-src');
+      img.addEventListener('load', () => {
+        ctx.caseStudies?.reportBrokenUrl(rawSrc, false);
+      });
+      img.addEventListener('error', () => {
+        ctx.caseStudies?.reportBrokenUrl(rawSrc, true);
+        const parent = img.parentElement;
+        if (!parent || parent.querySelector('.cs-missing-asset')) return;
+        img.style.display = 'none';
+        const fallback = document.createElement('div');
+        fallback.className = 'cs-missing-asset';
+        fallback.innerHTML = `<span>Missing file: ${esc(rawSrc)}</span><button type="button" class="cs-missing-fix-btn">Fix in Studio Assets</button>`;
+        fallback.querySelector('.cs-missing-fix-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setStudioOpen(true, 'assets');
+        });
+        parent.appendChild(fallback);
+      });
+    });
+
     modalContent.querySelectorAll('[data-zoom-src]').forEach((el) => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (e) => {
+        if (inlineEditing && e.target.closest('[contenteditable="true"], .cs-inline-blk-bar')) return;
         const src = el.getAttribute('data-zoom-src');
         const cap = el.getAttribute('data-zoom-cap') || '';
         if (!src || !lightbox || !lightboxImg) return;
@@ -5519,6 +8714,58 @@ function mount(modalOverlay, ctx) {
         lightbox.setAttribute('aria-hidden', 'false');
       });
     });
+
+    // Inline Editing Bindings
+    if (inlineEditing) {
+      modalContent.querySelectorAll('[data-inline-path]').forEach((el) => {
+        el.addEventListener('focus', () => {
+          isTypingInline = true;
+        });
+        el.addEventListener('input', () => {
+          isTypingInline = true;
+          const pathSpec = el.getAttribute('data-inline-path');
+          applyInlinePathValue(study.id, pathSpec, el.innerText.replace(/\r\n/g, '\n'));
+        });
+        el.addEventListener('blur', () => {
+          isTypingInline = false;
+          if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+        });
+      });
+
+      modalContent.querySelectorAll('[data-inline-blk]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const act = btn.getAttribute('data-inline-blk');
+          const sIdx = Number(btn.getAttribute('data-s'));
+          const bIdx = Number(btn.getAttribute('data-b'));
+          if (act === 'edit') {
+            setStudioOpen(true, 'sections');
+            studio?.focusBlock(sIdx, studioDrawer, activeStudyId);
+          } else if (act === 'up') {
+            ctx.caseStudies.moveBlock(study.id, sIdx, bIdx, -1);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          } else if (act === 'down') {
+            ctx.caseStudies.moveBlock(study.id, sIdx, bIdx, 1);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          } else if (act === 'dup') {
+            ctx.caseStudies.duplicateBlock(study.id, sIdx, bIdx);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          } else if (act === 'del') {
+            ctx.caseStudies.removeBlock(study.id, sIdx, bIdx);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          }
+        });
+      });
+
+      modalContent.querySelectorAll('[data-inline-add-blk]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sIdx = Number(btn.getAttribute('data-inline-add-blk'));
+          const blkType = btn.getAttribute('data-blk-type') || 'paragraph';
+          ctx.caseStudies.addBlock(study.id, sIdx, blkType);
+          if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+        });
+      });
+    }
   }
 
   function closeLightbox() {
@@ -5560,6 +8807,8 @@ function mount(modalOverlay, ctx) {
     if (!modalOverlay.classList.contains('open')) return;
     closeLightbox();
     setStudioOpen(false);
+    inlineEditing = false;
+    modalOverlay.classList.remove('is-inline-editing');
     modalOverlay.classList.remove('open');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -5587,6 +8836,18 @@ function mount(modalOverlay, ctx) {
       studioTab: payload.tab || 'library',
       returnFocusEl: payload.returnFocusEl
     });
+  });
+
+  ctx.events.on('case-studies:change', (payload = {}) => {
+    if (modalOverlay.classList.contains('open') && activeStudyId && !isTypingInline) {
+      const skipReasons = new Set(['update-case-study', 'update-section', 'update-block', 'inline-edit', 'update-asset-ref']);
+      if (!skipReasons.has(payload.reason) || !studioOpen) {
+        renderCaseStudyView(activeStudyId, { preserveScroll: true });
+      }
+      if (studioOpen && studio && payload.reason === 'hydrate') {
+        studio.render(studioDrawer, activeStudyId);
+      }
+    }
   });
 
   ctx.events.on('theme:change', () => {
@@ -6699,7 +9960,9 @@ return { meta, mount };
     ctx.audio = AudioModule.initSoundSystem();
     ctx.theme = ThemeModule.initThemeEngine(ctx);
     ctx.cursor = CursorModule.initCustomCursor(ctx.audio);
-    ctx.caseStudies = CaseStudiesStoreModule.initCaseStudiesStore(ctx, CASE_STUDIES_SEED);
+    ctx.cmsValidator = CmsValidatorModule.createCmsValidator();
+    ctx.cmsStorage = CmsStorageModule.createCmsStorage();
+    ctx.caseStudies = CaseStudiesStoreModule.initCaseStudiesStore(ctx, CASE_STUDIES_SEED, CMS_BOOTSTRAP_SEED);
     ctx.createStudio = CaseStudyStudioModule.initCaseStudyStudio;
     MotionModule.initGlobalMotion();
 

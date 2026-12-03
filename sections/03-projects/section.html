@@ -33,14 +33,18 @@
             </h2>
             <div class="projects-rail-hud">
               <div class="projects-step-dots" data-projects-dots role="tablist" aria-label="Case study quick navigation">
+                <!-- [PROJECTS_STEP_DOTS_START] -->
                 <button type="button" class="projects-step-dot mono is-active" data-project-step="0" role="tab" aria-selected="true" aria-label="Jump to Case Study 01: SuperGIG">01</button>
                 <button type="button" class="projects-step-dot mono" data-project-step="1" role="tab" aria-selected="false" aria-label="Jump to Case Study 02: Wowra Ring">02</button>
                 <button type="button" class="projects-step-dot mono" data-project-step="2" role="tab" aria-selected="false" aria-label="Jump to Case Study 03: Realistic Green">03</button>
                 <button type="button" class="projects-step-dot mono" data-project-step="3" role="tab" aria-selected="false" aria-label="Jump to Case Study 04: Ese Agency">04</button>
                 <button type="button" class="projects-step-dot mono" data-project-step="4" role="tab" aria-selected="false" aria-label="Jump to Case Study 05: Dark RedOne">05</button>
+                <!-- [PROJECTS_STEP_DOTS_END] -->
               </div>
               <div class="projects-nav-cluster">
+                <!-- [PROJECTS_COUNTER_START] -->
                 <div class="works-count-tag mono" data-projects-counter>01 / 05 &bull; SUPERGIG</div>
+                <!-- [PROJECTS_COUNTER_END] -->
                 <div class="projects-arrow-group">
                   <button type="button" class="projects-nav-arrow mono" data-projects-prev aria-label="Previous case study" data-cursor="PREV">&larr;</button>
                   <button type="button" class="projects-nav-arrow mono" data-projects-next aria-label="Next case study" data-cursor="NEXT">&rarr;</button>
@@ -57,6 +61,7 @@
       <div class="projects-sticky-viewport" data-projects-viewport>
         <div class="projects-horizontal" data-projects-track>
           <div class="projects-cards-row" id="projects-cards-list">
+            <!-- [PROJECTS_CARDS_START] -->
             <!-- Project 1: SuperGIG -->
             <article class="project-editorial-card surface-card is-active" data-cursor="SUPERGIG" data-case-id="supergig">
               <div class="project-visual-col">
@@ -334,6 +339,7 @@
                 </button>
               </div>
             </article>
+            <!-- [PROJECTS_CARDS_END] -->
           </div>
 
           <aside class="projects-next-bridge" aria-label="Continue to About Me section">
@@ -363,6 +369,7 @@
 
   <!-- Vite Build Asset Registry for Dynamic Case Study Images -->
   <template id="stacure-asset-registry" hidden>
+    <!-- [ASSET_REGISTRY_START] -->
     <img data-asset-key="images/supergig/hero-overview.png" src="images/supergig/hero-overview.png" alt="" />
     <img data-asset-key="images/supergig/hero-seeker-dashboard.png" src="images/supergig/hero-seeker-dashboard.png" alt="" />
     <img data-asset-key="images/supergig/hero-creator-dashboard.png" src="images/supergig/hero-creator-dashboard.png" alt="" />
@@ -411,5 +418,6 @@
     <img data-asset-key="images/cdn/69c38391264106c67f216d92_Services_2.jpg" src="images/cdn/69c38391264106c67f216d92_Services_2.jpg" alt="" />
     <img data-asset-key="images/cdn/69c383913b738fa3d035a294_Services_3.jpg" src="images/cdn/69c383913b738fa3d035a294_Services_3.jpg" alt="" />
     <img data-asset-key="images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg" src="images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg" alt="" />
+    <!-- [ASSET_REGISTRY_END] -->
   </template>
 </section>

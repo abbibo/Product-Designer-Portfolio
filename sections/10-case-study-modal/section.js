@@ -1,4 +1,4 @@
-/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Reference-Inspired Case Study Detail Reader */
+/* [SECTION: case-study-modal | OVERLAY / CASE STUDY MODAL] Interactive Case Study Reader & Inline CMS Editor */
 export const meta = {
   id: 'case-study-modal',
   anchor: 'case-study-modal',
@@ -23,6 +23,8 @@ export function mount(modalOverlay, ctx) {
 
   let activeStudyId = null;
   let studioOpen = false;
+  let inlineEditing = false;
+  let isTypingInline = false;
   let lastFocusedEl = null;
   let scrollSpyCleanup = null;
   const carouselIndexMap = new Map();
@@ -40,10 +42,18 @@ export function mount(modalOverlay, ctx) {
     return ctx.caseStudies?.resolveAssetUrl(src) || src || '';
   }
 
+  function renderImgTag(rawSrc, alt, extraAttrs = '') {
+    const resolved = resolveImg(rawSrc);
+    if (!rawSrc) {
+      return `<div class="cs-missing-asset"><span>No image assigned</span></div>`;
+    }
+    return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${extraAttrs} />`;
+  }
+
   const studio = typeof ctx.createStudio === 'function'
     ? ctx.createStudio(ctx, {
         onMutate(studyId) {
-          if (studyId === activeStudyId) {
+          if (studyId === activeStudyId && !isTypingInline) {
             renderCaseStudyView(activeStudyId, { preserveScroll: true });
           }
         },
@@ -53,6 +63,22 @@ export function mount(modalOverlay, ctx) {
         },
         onClose() {
           setStudioOpen(false);
+        },
+        isInlineEditing() {
+          return inlineEditing;
+        },
+        onToggleInline(val) {
+          setInlineEditing(val);
+        },
+        onJumpToBlock(secId, blkId) {
+          const target = blkId
+            ? modalContent.querySelector(`[data-cs-blk-id="${CSS.escape(blkId)}"]`)
+            : modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId || '')}"]`);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.add('cs-flash-highlight');
+            setTimeout(() => target.classList.remove('cs-flash-highlight'), 1400);
+          }
         }
       })
     : null;
@@ -65,8 +91,17 @@ export function mount(modalOverlay, ctx) {
       if (tab) studio.setTab(tab);
       studio.render(studioDrawer, activeStudyId, tab);
     }
-    const toggleBtn = modalContent.querySelector('[data-cs-toggle-studio]');
-    if (toggleBtn) toggleBtn.classList.toggle('is-active', studioOpen);
+    modalContent.querySelectorAll('[data-cs-toggle-studio]').forEach((btn) => {
+      btn.classList.toggle('is-active', studioOpen);
+    });
+  }
+
+  function setInlineEditing(val) {
+    inlineEditing = Boolean(val);
+    modalOverlay.classList.toggle('is-inline-editing', inlineEditing);
+    if (activeStudyId) {
+      renderCaseStudyView(activeStudyId, { preserveScroll: true });
+    }
   }
 
   function renderHeroStage(study) {
@@ -101,7 +136,7 @@ export function mount(modalOverlay, ctx) {
         <div class="cs-hero-triple">
           ${displayFrames.map((f) => `
             <div class="cs-phone-mockup" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-              <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+              ${renderImgTag(f.image, f.caption || study.title)}
             </div>
           `).join('')}
         </div>
@@ -112,7 +147,7 @@ export function mount(modalOverlay, ctx) {
       const f = frames[0];
       return `
         <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+          ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
     }
@@ -121,7 +156,7 @@ export function mount(modalOverlay, ctx) {
       const f = frames[0];
       return `
         <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-          <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" />
+          ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
     }
@@ -133,28 +168,36 @@ export function mount(modalOverlay, ctx) {
           <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
         </div>
-        <img src="${esc(resolveImg(f.image))}" alt="${esc(f.caption || study.title)}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}" />
+        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}"`)}
       </div>
     `;
   }
 
-  function renderBlock(blk) {
+  function inlineAttr(pathSpec) {
+    if (!inlineEditing) return '';
+    return `contenteditable="true" data-inline-path="${esc(pathSpec)}"`;
+  }
+
+  function renderBlock(blk, sIdx, bIdx, totalBlocks) {
     if (!blk || !blk.type) return '';
 
+    let innerHtml = '';
     switch (blk.type) {
       case 'paragraph':
-        return `<p class="cs-paragraph">${esc(blk.text)}</p>`;
+        innerHtml = `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>`;
+        break;
 
       case 'subheading':
-        return `
+        innerHtml = `
           <div class="cs-subheading-block">
-            ${blk.title ? `<h3 class="cs-lead-title">${esc(blk.title)}</h3>` : ''}
-            ${blk.text ? `<p class="cs-paragraph">${esc(blk.text)}</p>` : ''}
+            ${(blk.title || inlineEditing) ? `<h3 class="cs-lead-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
+            ${(blk.text || inlineEditing) ? `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
           </div>
         `;
+        break;
 
       case 'metadata-grid':
-        return `
+        innerHtml = `
           <div class="cs-metadata-grid">
             ${(blk.items || []).map((item) => `
               <div class="cs-meta-col">
@@ -166,74 +209,78 @@ export function mount(modalOverlay, ctx) {
             `).join('')}
           </div>
         `;
+        break;
 
       case 'callout':
-        return `
+        innerHtml = `
           <div class="cs-callout-box">
-            ${blk.eyebrow ? `<div class="cs-callout-eyebrow">${esc(blk.eyebrow)}</div>` : ''}
-            ${blk.title ? `<h3 class="cs-callout-title">${esc(blk.title)}</h3>` : ''}
-            ${blk.text ? `<p class="cs-callout-text">${esc(blk.text)}</p>` : ''}
+            ${(blk.eyebrow || inlineEditing) ? `<div class="cs-callout-eyebrow" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.eyebrow`)}>${esc(blk.eyebrow)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<h3 class="cs-callout-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
+            ${(blk.text || inlineEditing) ? `<p class="cs-callout-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
           </div>
         `;
+        break;
 
       case 'step-cards-grid': {
         const cols = Number(blk.columns) === 2 ? 2 : 3;
-        return `
+        innerHtml = `
           <div class="cs-step-grid" style="--cols:${cols}">
-            ${(blk.cards || []).map((card) => `
+            ${(blk.cards || []).map((card, cIdx) => `
               <div class="cs-step-item">
-                ${card.label ? `<div class="cs-step-label">${esc(card.label)}</div>` : ''}
+                ${(card.label || inlineEditing) ? `<div class="cs-step-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.label`)}>${esc(card.label)}</div>` : ''}
                 <div class="cs-step-card">
-                  ${card.title ? `<div class="cs-step-card-title">${esc(card.title)}</div>` : ''}
-                  ${card.body ? `<p class="cs-step-card-body">${esc(card.body)}</p>` : ''}
+                  ${(card.title || inlineEditing) ? `<div class="cs-step-card-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.title`)}>${esc(card.title)}</div>` : ''}
+                  ${(card.body || inlineEditing) ? `<p class="cs-step-card-body" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.body`)}>${esc(card.body)}</p>` : ''}
                 </div>
               </div>
             `).join('')}
           </div>
         `;
+        break;
       }
 
       case 'media-grid': {
         const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
         const aspectCls = blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
         const gridCls = blk.aspect === 'phone' ? 'is-phone-grid' : '';
-        return `
+        innerHtml = `
           <div class="cs-media-block">
-            ${blk.title ? `<div class="cs-media-group-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-media-group-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
-              ${(blk.items || []).map((item) => `
+              ${(blk.items || []).map((item, mIdx) => `
                 <figure class="cs-media-card">
                   <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
-                    <img src="${esc(resolveImg(item.image))}" alt="${esc(item.title || item.caption || 'Case study visual')}" loading="lazy" />
+                    ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
                   </div>
-                  ${item.title ? `<div class="cs-media-title">${esc(item.title)}</div>` : ''}
-                  ${item.caption ? `<figcaption class="cs-media-caption">${esc(item.caption)}</figcaption>` : ''}
+                  ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
+                  ${(item.caption || inlineEditing) ? `<figcaption class="cs-media-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.caption`)}>${esc(item.caption)}</figcaption>` : ''}
                 </figure>
               `).join('')}
             </div>
           </div>
         `;
+        break;
       }
 
       case 'carousel': {
         const slides = Array.isArray(blk.slides) ? blk.slides : [];
         if (slides.length === 0) return '';
-        const cid = blk.id || `car-${Math.random().toString(36).slice(2, 7)}`;
+        const cid = blk.id || `car-${sIdx}-${bIdx}`;
         const currIdx = Math.min(slides.length - 1, carouselIndexMap.get(cid) || 0);
-        return `
+        innerHtml = `
           <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
             <div class="cs-carousel-viewport">
               <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
-                ${slides.map((sl) => {
+                ${slides.map((sl, slIdx) => {
                   const frameClass = sl.frame === 'phone' ? 'is-phone' : sl.frame === 'none' ? 'is-none' : 'is-browser';
                   return `
                     <div class="cs-carousel-slide">
                       <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
-                        <img src="${esc(resolveImg(sl.image))}" alt="${esc(sl.title || sl.caption || 'Carousel slide')}" />
+                        ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
                       </div>
                       <div class="cs-slide-meta">
-                        ${sl.title ? `<div class="cs-slide-title">${esc(sl.title)}</div>` : ''}
-                        ${sl.caption ? `<p class="cs-slide-caption">${esc(sl.caption)}</p>` : ''}
+                        ${(sl.title || inlineEditing) ? `<div class="cs-slide-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.title`)}>${esc(sl.title)}</div>` : ''}
+                        ${(sl.caption || inlineEditing) ? `<p class="cs-slide-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.caption`)}>${esc(sl.caption)}</p>` : ''}
                       </div>
                     </div>
                   `;
@@ -255,74 +302,108 @@ export function mount(modalOverlay, ctx) {
             ` : ''}
           </div>
         `;
+        break;
       }
 
       case 'image-showcase': {
         const containCls = blk.fit === 'contain' ? 'is-contain' : '';
-        return `
+        innerHtml = `
           <figure class="cs-image-showcase">
-            ${blk.title ? `<div class="cs-image-showcase-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption || blk.title)}">
-              <img src="${esc(resolveImg(blk.image))}" alt="${esc(blk.caption || blk.title || 'Showcase visual')}" loading="lazy" />
+              ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
             </div>
-            ${blk.caption ? `<figcaption class="cs-image-caption">${esc(blk.caption)}</figcaption>` : ''}
+            ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
           </figure>
         `;
+        break;
+      }
+
+      case 'attachments': {
+        const items = (blk.items || []).filter((it) => it && (it.url || inlineEditing));
+        if (items.length === 0 && !inlineEditing) return '';
+        innerHtml = `
+          <div class="cs-attachments-block">
+            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title || 'Supporting Documents')}</div>` : ''}
+            <div class="cs-attachments-grid">
+              ${items.map((att) => {
+                const resolved = resolveImg(att.url);
+                const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'LINK';
+                const isSafe = ctx.cmsValidator ? ctx.cmsValidator.isSafeUrl(resolved) : true;
+                return `
+                  <div class="cs-attachment-card">
+                    <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
+                    <div class="cs-attachment-info">
+                      <div class="cs-attachment-title">${esc(att.title || 'Document')}</div>
+                      ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
+                    </div>
+                    ${resolved && isSafe ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : `<span class="cs-attachment-missing">No file linked</span>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        break;
       }
 
       case 'bullet-list': {
         const tag = blk.style === 'numbered' ? 'ol' : 'ul';
-        return `
+        innerHtml = `
           <div class="cs-list-wrap">
-            ${blk.title ? `<div class="cs-list-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-list-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
               ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
             </${tag}>
           </div>
         `;
+        break;
       }
 
       case 'metrics-row':
-        return `
+        innerHtml = `
           <div class="cs-metrics-grid">
-            ${(blk.metrics || []).map((m) => `
+            ${(blk.metrics || []).map((m, mIdx) => `
               <div class="cs-metric-card">
-                <div class="cs-metric-val">${esc(m.value)}</div>
-                <div class="cs-metric-label">${esc(m.label)}</div>
-                ${m.context ? `<p class="cs-metric-ctx">${esc(m.context)}</p>` : ''}
+                <div class="cs-metric-val" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.value`)}>${esc(m.value)}</div>
+                <div class="cs-metric-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.label`)}>${esc(m.label)}</div>
+                ${(m.context || inlineEditing) ? `<p class="cs-metric-ctx" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.context`)}>${esc(m.context)}</p>` : ''}
               </div>
             `).join('')}
           </div>
         `;
+        break;
 
       case 'quote':
-        return `
+        innerHtml = `
           <blockquote class="cs-quote-card">
-            <p class="cs-quote-text">&ldquo;${esc(blk.quote)}&rdquo;</p>
-            ${blk.attribution ? `<footer class="cs-quote-attr">&mdash; ${esc(blk.attribution)}</footer>` : ''}
+            <p class="cs-quote-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.quote`)}>${esc(blk.quote)}</p>
+            ${(blk.attribution || inlineEditing) ? `<footer class="cs-quote-attr" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.attribution`)}>${esc(blk.attribution)}</footer>` : ''}
           </blockquote>
         `;
+        break;
 
       case 'split-two-col':
-        return `
+        innerHtml = `
           <div class="cs-split-grid">
             <div class="cs-split-col">
-              ${blk.left?.title ? `<h3 class="cs-split-title">${esc(blk.left.title)}</h3>` : ''}
-              ${blk.left?.text ? `<p class="cs-split-text">${esc(blk.left.text)}</p>` : ''}
+              ${(blk.left?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.title`)}>${esc(blk.left?.title)}</h3>` : ''}
+              ${(blk.left?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.text`)}>${esc(blk.left?.text)}</p>` : ''}
             </div>
             <div class="cs-split-col">
-              ${blk.right?.title ? `<h3 class="cs-split-title">${esc(blk.right.title)}</h3>` : ''}
-              ${blk.right?.text ? `<p class="cs-split-text">${esc(blk.right.text)}</p>` : ''}
+              ${(blk.right?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.title`)}>${esc(blk.right?.title)}</h3>` : ''}
+              ${(blk.right?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.text`)}>${esc(blk.right?.text)}</p>` : ''}
             </div>
           </div>
         `;
+        break;
 
       case 'table': {
         const cols = Array.isArray(blk.columns) ? blk.columns : [];
         const rows = Array.isArray(blk.rows) ? blk.rows : [];
-        return `
+        innerHtml = `
           <div class="cs-table-block">
-            ${blk.title ? `<div class="cs-table-title">${esc(blk.title)}</div>` : ''}
+            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
             <div class="cs-table-wrap">
               <table class="cs-table">
                 ${cols.length ? `
@@ -337,14 +418,35 @@ export function mount(modalOverlay, ctx) {
                 </tbody>
               </table>
             </div>
-            ${blk.caption ? `<div class="cs-table-caption">${esc(blk.caption)}</div>` : ''}
+            ${(blk.caption || inlineEditing) ? `<div class="cs-table-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</div>` : ''}
           </div>
         `;
+        break;
       }
 
       default:
         return '';
     }
+
+    if (!inlineEditing) {
+      return `<div class="cs-block-shell" data-cs-blk-id="${esc(blk.id)}">${innerHtml}</div>`;
+    }
+
+    return `
+      <div class="cs-block-shell is-editable" data-cs-blk-id="${esc(blk.id)}">
+        <div class="cs-inline-blk-bar">
+          <span class="cs-inline-blk-type">${esc(blk.type)}</span>
+          <div class="cs-inline-blk-btns">
+            <button type="button" data-inline-blk="edit" data-s="${sIdx}" data-b="${bIdx}">Edit in Studio</button>
+            <button type="button" data-inline-blk="up" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" data-inline-blk="down" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === totalBlocks - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" data-inline-blk="dup" data-s="${sIdx}" data-b="${bIdx}">Dup</button>
+            <button type="button" data-inline-blk="del" data-s="${sIdx}" data-b="${bIdx}" class="danger">&times;</button>
+          </div>
+        </div>
+        ${innerHtml}
+      </div>
+    `;
   }
 
   function setupScrollSpy() {
@@ -422,19 +524,62 @@ export function mount(modalOverlay, ctx) {
       </button>
     `).join('');
 
-    const sectionsHtml = sections.map((sec) => {
+    const sectionsHtml = sections.map((sec, sIdx) => {
       const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
-      const blocksHtml = (sec.blocks || []).map(renderBlock).join('');
+      const blocks = sec.blocks || [];
+      const blocksHtml = blocks.map((b, bIdx) => renderBlock(b, sIdx, bIdx, blocks.length)).join('');
       return `
         <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
           <header class="cs-section-head">
-            ${sec.eyebrow ? `<div class="cs-eyebrow">${esc(sec.eyebrow)}</div>` : ''}
-            ${sec.heading ? `<h2 class="cs-section-heading">${esc(sec.heading)}</h2>` : ''}
+            ${(sec.eyebrow || inlineEditing) ? `<div class="cs-eyebrow" ${inlineAttr(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
+            ${(sec.heading || inlineEditing) ? `<h2 class="cs-section-heading" ${inlineAttr(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
           </header>
           <div class="cs-section-blocks">${blocksHtml}</div>
+          ${inlineEditing ? `
+            <div class="cs-inline-sec-add">
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="paragraph">+ Paragraph</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="subheading">+ Subheading</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="image-showcase">+ Image</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="callout">+ Callout</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="table">+ Table</button>
+            </div>
+          ` : ''}
         </section>
       `;
     }).join('');
+
+    const studyAttachments = (study.attachments || []).filter((a) => a && a.url);
+    const studyAttachmentsHtml = studyAttachments.length > 0 ? `
+      <section class="cs-section cs-attachments-section">
+        <header class="cs-section-head">
+          <div class="cs-eyebrow">RESOURCES &amp; DELIVERABLES</div>
+          <h2 class="cs-section-heading">Attached Specifications &amp; Artifacts</h2>
+        </header>
+        <div class="cs-attachments-grid">
+          ${studyAttachments.map((att) => {
+            const resolved = resolveImg(att.url);
+            const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'FILE';
+            return `
+              <div class="cs-attachment-card">
+                <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
+                <div class="cs-attachment-info">
+                  <div class="cs-attachment-title">${esc(att.title)}</div>
+                  ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
+                </div>
+                ${resolved ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : '';
+
+    const inlineBanner = inlineEditing ? `
+      <div class="cs-inline-edit-banner">
+        <span><strong>Inline Edit Mode Active</strong> &mdash; Click any heading, paragraph, callout, metric, or caption to edit directly. Changes autosave automatically.</span>
+        <button type="button" class="cs-topbar-btn" data-cs-toggle-inline>Done Editing</button>
+      </div>
+    ` : '';
 
     modalContent.innerHTML = `
       <div class="cs-hero">
@@ -450,8 +595,11 @@ export function mount(modalOverlay, ctx) {
             <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
               <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
             </button>
+            <button type="button" class="cs-topbar-btn ${inlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
+              <span>${inlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
+            </button>
             <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
-              <span>Customize</span>
+              <span>Studio CMS</span>
             </button>
             <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
               <span>ESC &times;</span>
@@ -467,11 +615,13 @@ export function mount(modalOverlay, ctx) {
         <div class="cs-hero-stage">${renderHeroStage(study)}</div>
       </div>
 
+      ${inlineBanner}
+
       <div class="cs-mobile-sticky-bar">
         <div class="cs-mobile-bar-top">
           <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
           <div class="cs-mobile-title">${esc(study.title)}</div>
-          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>Edit</button>
+          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>
         </div>
         <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
           ${mobilePillsHtml}
@@ -503,13 +653,14 @@ export function mount(modalOverlay, ctx) {
                 : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
             ) : ''}
             <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
-              <span>Customize Layout &amp; Blocks</span>
+              <span>Open Case Study CMS</span>
             </button>
           </div>
         </aside>
 
         <article class="cs-content-col">
           ${sectionsHtml}
+          ${studyAttachmentsHtml}
 
           ${nextStudy && nextStudy.id !== study.id ? `
             <div class="cs-next-row">
@@ -532,7 +683,7 @@ export function mount(modalOverlay, ctx) {
               <div class="cs-footer-col-label">Navigate</div>
               <div class="cs-footer-links">
                 <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
-                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Customize Case Study</button>
+                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>
               </div>
             </div>
             <div>
@@ -561,6 +712,37 @@ export function mount(modalOverlay, ctx) {
     }
   }
 
+  function applyInlinePathValue(studyId, pathSpec, newVal) {
+    const parts = pathSpec.split('.');
+    ctx.caseStudies.updateCaseStudy(studyId, (cs) => {
+      const sPart = parts[0];
+      const sIdx = Number(sPart.replace('sec:', ''));
+      const sec = cs.sections?.[sIdx];
+      if (!sec) return cs;
+
+      if (parts.length === 2) {
+        sec[parts[1]] = newVal;
+        return cs;
+      }
+
+      const bIdx = Number(parts[1].replace('blk:', ''));
+      const blk = sec.blocks?.[bIdx];
+      if (!blk) return cs;
+
+      if (parts.length === 3) {
+        blk[parts[2]] = newVal;
+      } else if (parts.length === 4) {
+        blk[parts[2]] = blk[parts[2]] || {};
+        blk[parts[2]][parts[3]] = newVal;
+      } else if (parts.length === 5) {
+        const arr = blk[parts[2]];
+        const itemIdx = Number(parts[3]);
+        if (arr?.[itemIdx]) arr[itemIdx][parts[4]] = newVal;
+      }
+      return cs;
+    }, { coalesceUndo: true, reason: 'inline-edit' });
+  }
+
   function bindViewInteractions(study) {
     modalContent.querySelectorAll('[data-cs-close]').forEach((btn) => {
       btn.addEventListener('click', () => closeModal());
@@ -570,6 +752,14 @@ export function mount(modalOverlay, ctx) {
       btn.addEventListener('click', () => {
         ctx.audio?.click();
         setStudioOpen(!studioOpen);
+      });
+    });
+
+    modalContent.querySelectorAll('[data-cs-toggle-inline]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ctx.audio?.click();
+        setInlineEditing(!inlineEditing);
+        if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
       });
     });
 
@@ -629,8 +819,31 @@ export function mount(modalOverlay, ctx) {
       });
     });
 
+    // Broken image detection & graceful placeholder
+    modalContent.querySelectorAll('img[data-raw-src]').forEach((img) => {
+      const rawSrc = img.getAttribute('data-raw-src');
+      img.addEventListener('load', () => {
+        ctx.caseStudies?.reportBrokenUrl(rawSrc, false);
+      });
+      img.addEventListener('error', () => {
+        ctx.caseStudies?.reportBrokenUrl(rawSrc, true);
+        const parent = img.parentElement;
+        if (!parent || parent.querySelector('.cs-missing-asset')) return;
+        img.style.display = 'none';
+        const fallback = document.createElement('div');
+        fallback.className = 'cs-missing-asset';
+        fallback.innerHTML = `<span>Missing file: ${esc(rawSrc)}</span><button type="button" class="cs-missing-fix-btn">Fix in Studio Assets</button>`;
+        fallback.querySelector('.cs-missing-fix-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setStudioOpen(true, 'assets');
+        });
+        parent.appendChild(fallback);
+      });
+    });
+
     modalContent.querySelectorAll('[data-zoom-src]').forEach((el) => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (e) => {
+        if (inlineEditing && e.target.closest('[contenteditable="true"], .cs-inline-blk-bar')) return;
         const src = el.getAttribute('data-zoom-src');
         const cap = el.getAttribute('data-zoom-cap') || '';
         if (!src || !lightbox || !lightboxImg) return;
@@ -641,6 +854,58 @@ export function mount(modalOverlay, ctx) {
         lightbox.setAttribute('aria-hidden', 'false');
       });
     });
+
+    // Inline Editing Bindings
+    if (inlineEditing) {
+      modalContent.querySelectorAll('[data-inline-path]').forEach((el) => {
+        el.addEventListener('focus', () => {
+          isTypingInline = true;
+        });
+        el.addEventListener('input', () => {
+          isTypingInline = true;
+          const pathSpec = el.getAttribute('data-inline-path');
+          applyInlinePathValue(study.id, pathSpec, el.innerText.replace(/\r\n/g, '\n'));
+        });
+        el.addEventListener('blur', () => {
+          isTypingInline = false;
+          if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+        });
+      });
+
+      modalContent.querySelectorAll('[data-inline-blk]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const act = btn.getAttribute('data-inline-blk');
+          const sIdx = Number(btn.getAttribute('data-s'));
+          const bIdx = Number(btn.getAttribute('data-b'));
+          if (act === 'edit') {
+            setStudioOpen(true, 'sections');
+            studio?.focusBlock(sIdx, studioDrawer, activeStudyId);
+          } else if (act === 'up') {
+            ctx.caseStudies.moveBlock(study.id, sIdx, bIdx, -1);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          } else if (act === 'down') {
+            ctx.caseStudies.moveBlock(study.id, sIdx, bIdx, 1);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          } else if (act === 'dup') {
+            ctx.caseStudies.duplicateBlock(study.id, sIdx, bIdx);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          } else if (act === 'del') {
+            ctx.caseStudies.removeBlock(study.id, sIdx, bIdx);
+            if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+          }
+        });
+      });
+
+      modalContent.querySelectorAll('[data-inline-add-blk]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sIdx = Number(btn.getAttribute('data-inline-add-blk'));
+          const blkType = btn.getAttribute('data-blk-type') || 'paragraph';
+          ctx.caseStudies.addBlock(study.id, sIdx, blkType);
+          if (studioOpen && studio) studio.render(studioDrawer, activeStudyId);
+        });
+      });
+    }
   }
 
   function closeLightbox() {
@@ -682,6 +947,8 @@ export function mount(modalOverlay, ctx) {
     if (!modalOverlay.classList.contains('open')) return;
     closeLightbox();
     setStudioOpen(false);
+    inlineEditing = false;
+    modalOverlay.classList.remove('is-inline-editing');
     modalOverlay.classList.remove('open');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -709,6 +976,18 @@ export function mount(modalOverlay, ctx) {
       studioTab: payload.tab || 'library',
       returnFocusEl: payload.returnFocusEl
     });
+  });
+
+  ctx.events.on('case-studies:change', (payload = {}) => {
+    if (modalOverlay.classList.contains('open') && activeStudyId && !isTypingInline) {
+      const skipReasons = new Set(['update-case-study', 'update-section', 'update-block', 'inline-edit', 'update-asset-ref']);
+      if (!skipReasons.has(payload.reason) || !studioOpen) {
+        renderCaseStudyView(activeStudyId, { preserveScroll: true });
+      }
+      if (studioOpen && studio && payload.reason === 'hydrate') {
+        studio.render(studioDrawer, activeStudyId);
+      }
+    }
   });
 
   ctx.events.on('theme:change', () => {

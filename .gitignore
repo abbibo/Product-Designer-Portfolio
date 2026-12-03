@@ -1,5 +1,7 @@
 .vite/
 node_modules/
 *.bak
+*.tmp-*
 .DS_Store
 Thumbs.db
+data/cms/drafts/

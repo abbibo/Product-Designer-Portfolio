@@ -1,0 +1,58 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-03T11:09:31.686Z",
+  "order": [
+    "supergig",
+    "wowra-ring",
+    "realistic-green",
+    "ese-agency",
+    "dark-redone"
+  ],
+  "studies": {
+    "supergig": {
+      "id": "supergig",
+      "title": "SuperGIG",
+      "category": "Gig Marketplace • 3-Role Staffing",
+      "year": "2026",
+      "status": "published",
+      "updatedAt": "2026-12-03T11:09:31.683Z",
+      "revision": 2
+    },
+    "wowra-ring": {
+      "id": "wowra-ring",
+      "title": "Wowra Ring",
+      "category": "HealthTech • Wearable IoT",
+      "year": "2026",
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.640Z",
+      "revision": 1
+    },
+    "realistic-green": {
+      "id": "realistic-green",
+      "title": "Realistic Green",
+      "category": "EdTech • Enterprise LMS",
+      "year": "2026",
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.642Z",
+      "revision": 1
+    },
+    "ese-agency": {
+      "id": "ese-agency",
+      "title": "Ese Agency",
+      "category": "Creative Studio • Web",
+      "year": "2026",
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.644Z",
+      "revision": 1
+    },
+    "dark-redone": {
+      "id": "dark-redone",
+      "title": "Dark RedOne",
+      "category": "Enterprise B2B • Hardware Portal",
+      "year": "2026",
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.645Z",
+      "revision": 1
+    }
+  }
+}

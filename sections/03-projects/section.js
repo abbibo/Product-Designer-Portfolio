@@ -247,13 +247,16 @@ export function mount(sectionEl, ctx) {
 
   function renderCardsFromStore() {
     if (!listEl || !ctx.caseStudies) return;
-    const studies = ctx.caseStudies.getAll();
+    const studies = typeof ctx.caseStudies.getPublishedForGallery === 'function'
+      ? ctx.caseStudies.getPublishedForGallery()
+      : ctx.caseStudies.getAll();
 
     listEl.innerHTML = studies.map((cs, idx) => {
       const card = cs.card || {};
       const reverseCls = idx % 2 === 1 ? 'reverse-grid' : '';
       const activeCls = idx === 0 ? 'is-active' : '';
-      const imgUrl = ctx.caseStudies.resolveAssetUrl(card.image || cs.hero?.frames?.[0]?.image || '');
+      const rawCardImg = card.mockupPlaceholder ? '' : (card.image || cs.hero?.frames?.[0]?.image || '');
+      const imgUrl = rawCardImg ? ctx.caseStudies.resolveAssetUrl(rawCardImg) : '';
       const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${esc(tag)}</span>`).join('');
 
       return `
@@ -271,7 +274,7 @@ export function mount(sectionEl, ctx) {
               </div>
               <div class="mockup-browser-body">
                 ${imgUrl
-                  ? `<img src="${esc(imgUrl)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
+                  ? `<img src="${esc(imgUrl)}" data-raw-src="${esc(rawCardImg)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
                   : renderMockupPlaceholder(cs, card)}
                 ${renderHudOverlay(card.hudType)}
               </div>
@@ -306,6 +309,12 @@ export function mount(sectionEl, ctx) {
         </article>
       `;
     }).join('');
+
+    listEl.querySelectorAll('img[data-raw-src]').forEach((img) => {
+      const raw = img.getAttribute('data-raw-src');
+      img.addEventListener('error', () => ctx.caseStudies?.reportBrokenUrl(raw, true));
+      img.addEventListener('load', () => ctx.caseStudies?.reportBrokenUrl(raw, false));
+    });
 
     bindCardInteractions();
     syncStepDots();
@@ -429,7 +438,8 @@ export function mount(sectionEl, ctx) {
     syncStepDots();
   }
 
-  const unsubscribeStore = ctx.events.on('case-studies:change', () => {
+  const unsubscribeStore = ctx.events.on('case-studies:change', (payload = {}) => {
+    if (payload.reason === 'hydrate' && !ctx.caseStudies?.isCustomized() && !ctx.caseStudies?.isServerConnected()) return;
     renderCardsFromStore();
   });
 

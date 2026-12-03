@@ -1,5 +1,6 @@
 {
   "version": "1.0.0",
+  "updatedAt": "2026-12-03T11:09:31.686Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -16,9 +17,6 @@
         "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
         "image": "",
         "imageAlt": "SuperGIG presentation mockup slot",
-        "mockupPlaceholder": true,
-        "placeholderLabel": "SuperGIG presentation mockup",
-        "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study.",
         "urlBar": "supergig.in/case-study",
         "roleLabel": "UI/UX Product Designer",
         "impactLabel": "Ecosystem",
@@ -29,19 +27,22 @@
           "Interaction Design",
           "Usability Audit"
         ],
-        "hudType": "none"
+        "hudType": "none",
+        "mockupPlaceholder": true,
+        "placeholderLabel": "SuperGIG presentation mockup",
+        "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."
       },
       "hero": {
         "layout": "mockup-placeholder",
         "backdropImage": "",
-        "placeholderTitle": "SuperGIG presentation mockup",
-        "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
-        "slotDimensions": "1740 × 960 px (16:9)",
-        "captureSummary": "10 chapters • 40 visuals below",
         "accentColor": "#7D39EB",
         "urlBar": "supergig.in/case-study",
         "ctaLabel": "Explore Core Screens",
         "ctaUrl": "#ui-designs",
+        "placeholderTitle": "SuperGIG presentation mockup",
+        "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
+        "slotDimensions": "1740 × 960 px (16:9)",
+        "captureSummary": "10 chapters • 40 visuals below",
         "frames": [
           {
             "image": "",
@@ -795,7 +796,11 @@
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T11:09:31.683Z",
+      "revision": 2,
+      "attachments": []
     },
     {
       "id": "wowra-ring",
@@ -1037,7 +1042,11 @@
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.640Z",
+      "revision": 1,
+      "attachments": []
     },
     {
       "id": "realistic-green",
@@ -1246,7 +1255,11 @@
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.642Z",
+      "revision": 1,
+      "attachments": []
     },
     {
       "id": "ese-agency",
@@ -1443,7 +1456,11 @@
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.644Z",
+      "revision": 1,
+      "attachments": []
     },
     {
       "id": "dark-redone",
@@ -1649,7 +1666,11 @@
             }
           ]
         }
-      ]
+      ],
+      "status": "published",
+      "updatedAt": "2026-12-03T10:59:31.645Z",
+      "revision": 1,
+      "attachments": []
     }
   ]
 }
