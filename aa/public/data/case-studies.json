@@ -222,81 +222,103 @@
           "id": "discovery",
           "navLabel": "4. Audit & Market",
           "eyebrow": "04 / BENCHMARK & UX AUDIT",
-          "heading": "Market whitespace in India and five critical defects found in Figma",
+          "heading": "Identifying the gaps in existing gig platforms and the experience SuperGIG could improve.",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-disc-p",
               "type": "paragraph",
-              "text": "Benchmarked against public docs for Awign, Taskmo (Quess), Urban Company, and Apna, then audited against live screens."
+              "text": "I benchmarked Awign, Taskmo (Quess), Urban Company, and Apna to understand how existing platforms approach gig discovery, workforce management, verification, and payments. I then audited SuperGIG's existing screens to identify usability, consistency, and responsive-design issues."
+            },
+            {
+              "id": "sg-comp-sub",
+              "type": "subheading",
+              "title": "COMPETITIVE BENCHMARK",
+              "text": "Understanding the market to identify opportunities for differentiation."
             },
             {
               "id": "sg-competitor-table",
               "type": "table",
-              "title": "Competitive Positioning",
               "columns": [
                 "Platform",
-                "Strengths",
-                "Trade-Off",
-                "SuperGIG Opportunity"
+                "What works well",
+                "Identified gap",
+                "Opportunity for SuperGIG"
               ],
               "rows": [
                 [
                   "Awign & Taskmo",
-                  "Enterprise fulfillment & milestone pay",
-                  "Rigid SLA pricing; no negotiation",
-                  "Pair IST locks & gender splits with live Rate Negotiation"
+                  "Enterprise task fulfilment and milestone-based payments",
+                  "Limited flexibility in rate negotiation",
+                  "Combine structured shift management with direct rate negotiation and IST conflict prevention"
                 ],
                 [
                   "Urban Company",
-                  "Aadhaar/PAN/police KYC, Mon/Wed/Fri pay & insurance",
-                  "Heavy center-based onboarding",
-                  "Clear KYC & predictable payouts with fast crew onboarding"
+                  "Structured KYC, predictable payout cycles, and insurance",
+                  "More involved, centre-based onboarding",
+                  "Make verification transparent while keeping crew onboarding simple"
                 ],
                 [
                   "Apna",
-                  "Fast OTP sign-in, regional reach & rapid posting",
-                  "No shift-level conflict locking",
-                  "Add Work Bros, partial payouts, waitlist backfill & desktop ops"
+                  "Fast OTP onboarding, regional reach, and easy job posting",
+                  "Limited shift-level scheduling and conflict prevention",
+                  "Introduce eligibility-based discovery, Work Bros, and shift coordination"
                 ]
               ]
             },
             {
+              "id": "sg-market-insight",
+              "type": "callout",
+              "eyebrow": "Key Market Insight",
+              "text": "Existing platforms address individual parts of the gig-work journey. SuperGIG's opportunity was to connect shift discovery, worker eligibility, coordination, flexible pay discussions, and payment visibility in one experience."
+            },
+            {
+              "id": "sg-audit-sub",
+              "type": "subheading",
+              "title": "PRODUCT & UX AUDIT",
+              "text": "Five usability and consistency issues identified across existing Figma and product screens."
+            },
+            {
               "id": "sg-audit-table",
               "type": "table",
-              "title": "Heuristic Audit Findings",
               "columns": [
-                "Audit Finding",
-                "Observed Evidence",
-                "Fix Priority"
+                "Finding",
+                "What I observed",
+                "Design direction"
               ],
               "rows": [
                 [
-                  "Unit & Copy Bug",
-                  "Cards show 5.5FT–6.5FT; Rules print \"between 5.5cm and 6.5cm\".",
-                  "Standardize feet units across screens"
+                  "Inconsistent Measurement Units",
+                  "Job cards displayed height in feet (5.5FT–6.5FT), while the rules screen incorrectly displayed centimetres.",
+                  "Standardize measurement units and validation copy across the experience."
                 ],
                 [
-                  "Token Drift",
-                  "Feed CTA drifts blue; detail badges introduce bright mint green.",
-                  "Enforce Black + Electric Violet + Acid Lime tokens"
+                  "Visual Token Inconsistency",
+                  "Blue feed CTAs and bright mint badges deviated from the established brand palette.",
+                  "Reinforce the Black, Electric Violet, and Acid Lime colour system."
                 ],
                 [
-                  "Type & Table Clip",
-                  "Badges/headers drop to 8–11px; mobile STATUS header clips right.",
-                  "Enforce 13px floor & responsive reflow"
+                  "Poor Mobile Readability",
+                  "Badges and table headers used 8–11px text, while the mobile STATUS column was clipped.",
+                  "Establish a 13px minimum text size and improve responsive layouts."
                 ],
                 [
-                  "Desktop Space Waste",
-                  "430px centered column leaves ~66% laptop empty; 8-section post form.",
-                  "Split form to 4 steps & adopt 1200px split panes"
+                  "Inefficient Desktop Layouts",
+                  "A narrow 430px layout left approximately 66% of desktop space unused. The job creation form also required one long, eight-section scroll.",
+                  "Introduce a four-step publishing flow and desktop split-pane layouts."
                 ],
                 [
-                  "Ledger Mismatch",
-                  "Payments show ₹30,000 (5 gigs); Profile modal shows static ₹24,500.",
-                  "Bind profile summaries to live ledger data"
+                  "Inconsistent Financial Data",
+                  "The Payments screen displayed ₹30,000 across five paid gigs, while the Profile overview showed a static ₹24,500.",
+                  "Connect financial summaries to a consistent payment data source."
                 ]
               ]
+            },
+            {
+              "id": "sg-audit-takeaway",
+              "type": "callout",
+              "eyebrow": "DESIGN TAKEAWAY",
+              "text": "The audit revealed that improving SuperGIG wasn't just about visual polish. It required stronger consistency, clearer information hierarchy, responsive role-based layouts, and reliable financial communication."
             }
           ]
         },
