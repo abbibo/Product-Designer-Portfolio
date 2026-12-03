@@ -386,6 +386,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
             <label class="studio-label">Aspect Ratio</label>
             <select class="studio-select" data-blk-field="aspect" ${prefix}>
               <option value="default" ${!blk.aspect || blk.aspect === 'default' ? 'selected' : ''}>Editorial 4:3</option>
+              <option value="direct" ${blk.aspect === 'direct' ? 'selected' : ''}>Direct Screenshot (No Device Frame)</option>
               <option value="phone" ${blk.aspect === 'phone' ? 'selected' : ''}>Mobile Screen (9:18.8)</option>
               <option value="wide" ${blk.aspect === 'wide' ? 'selected' : ''}>Wide Desktop (16:10)</option>
             </select>

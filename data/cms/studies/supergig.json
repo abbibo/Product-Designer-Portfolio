@@ -99,7 +99,7 @@
           "type": "media-grid",
           "title": "Role home screens",
           "columns": 3,
-          "aspect": "phone",
+          "aspect": "direct",
           "items": [
             {
               "image": "images/supergig/hero-seeker-dashboard.png",
@@ -505,7 +505,7 @@
           "type": "media-grid",
           "title": "Guest Entry, +91 OTP & Role Onboarding (01–04)",
           "columns": 4,
-          "aspect": "phone",
+          "aspect": "direct",
           "items": [
             {
               "image": "images/supergig/ui-01-landing.png",
@@ -534,7 +534,7 @@
           "type": "media-grid",
           "title": "Seeker Profile, Matched Feeds, Negotiation & Payouts (05–10)",
           "columns": 3,
-          "aspect": "phone",
+          "aspect": "direct",
           "items": [
             {
               "image": "images/supergig/ui-05-core-profile.png",
@@ -573,7 +573,7 @@
           "type": "media-grid",
           "title": "Creator Dashboard, Authoring & Roster (11–14)",
           "columns": 4,
-          "aspect": "phone",
+          "aspect": "direct",
           "items": [
             {
               "image": "images/supergig/ui-11-creator-dashboard.png",
@@ -602,7 +602,7 @@
           "type": "media-grid",
           "title": "Admin Queue, Rejection & Governance (15–18)",
           "columns": 4,
-          "aspect": "phone",
+          "aspect": "direct",
           "items": [
             {
               "image": "images/supergig/ui-15-admin-queue.png",
@@ -715,7 +715,7 @@
           "type": "media-grid",
           "title": "Captured Edge, Empty & Recovery Screens",
           "columns": 3,
-          "aspect": "phone",
+          "aspect": "direct",
           "items": [
             {
               "image": "images/supergig/edge-04-copy-bug.png",

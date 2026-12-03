@@ -132,10 +132,11 @@ export function mount(modalOverlay, ctx) {
 
     if (layout === 'triple-mockup') {
       const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
+      const frameCls = study.id === 'supergig' ? 'cs-hero-direct-item' : 'cs-phone-mockup';
       return `
         <div class="cs-hero-triple">
           ${displayFrames.map((f) => `
-            <div class="cs-phone-mockup" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
               ${renderImgTag(f.image, f.caption || study.title)}
             </div>
           `).join('')}
@@ -241,8 +242,9 @@ export function mount(modalOverlay, ctx) {
 
       case 'media-grid': {
         const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
-        const aspectCls = blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
-        const gridCls = blk.aspect === 'phone' ? 'is-phone-grid' : '';
+        const isDirect = blk.aspect === 'direct' || (activeStudyId === 'supergig' && blk.aspect === 'phone');
+        const aspectCls = isDirect ? 'is-direct' : blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
+        const gridCls = (blk.aspect === 'phone' || isDirect) ? 'is-phone-grid' : '';
         innerHtml = `
           <div class="cs-media-block">
             ${(blk.title || inlineEditing) ? `<div class="cs-media-group-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
@@ -272,7 +274,8 @@ export function mount(modalOverlay, ctx) {
             <div class="cs-carousel-viewport">
               <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
                 ${slides.map((sl, slIdx) => {
-                  const frameClass = sl.frame === 'phone' ? 'is-phone' : sl.frame === 'none' ? 'is-none' : 'is-browser';
+                  const rawFrame = (activeStudyId === 'supergig' && sl.frame === 'phone') ? 'none' : sl.frame;
+                  const frameClass = rawFrame === 'phone' ? 'is-phone' : rawFrame === 'none' ? 'is-none' : 'is-browser';
                   return `
                     <div class="cs-carousel-slide">
                       <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
