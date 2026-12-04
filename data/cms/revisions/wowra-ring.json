@@ -1,0 +1,260 @@
+{
+  "studyId": "wowra-ring",
+  "revisions": [
+    {
+      "revId": "rev-mx9f6rok-d89963",
+      "studyId": "wowra-ring",
+      "timestamp": "2026-12-04T20:12:12.836Z",
+      "source": "import",
+      "summary": "Imported user Studio edits from Downloads/case-studies.json",
+      "contentHash": "d899631eb3e7",
+      "sectionCount": 5,
+      "snapshot": {
+        "id": "wowra-ring",
+        "title": "Wowra Ring",
+        "subtitle": "Biometric wearable companion app turning raw PPG telemetry into daily readiness",
+        "category": "HealthTech • Wearable IoT",
+        "fullCategory": "Wearable IoT HealthTech & Mobile App",
+        "client": "Wowra Technologies Ltd.",
+        "year": "2026",
+        "country": "Canada",
+        "role": "Senior Product Designer & Interaction Specialist",
+        "duration": "5 Months (2026)",
+        "card": {
+          "summary": "Smart wearable biometric companion application translating raw PPG sensor data into intuitive daily Sleep, Recovery, and Readiness metrics for iOS and Android.",
+          "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+          "imageAlt": "Wowra Ring Biometric Companion Mobile App",
+          "urlBar": "wowraring.health/companion",
+          "roleLabel": "Senior Interaction Designer",
+          "impactLabel": "Retention",
+          "impactValue": "94% 30-Day Cohort",
+          "stack": [
+            "Mobile UI/UX",
+            "Biometric Telemetry",
+            "Haptic Patterns",
+            "Design Systems"
+          ],
+          "hudType": "ring-biometrics"
+        },
+        "hero": {
+          "layout": "triple-mockup",
+          "backdropImage": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+          "accentColor": "#e5c378",
+          "urlBar": "wowraring.health/companion",
+          "ctaLabel": "Explore Companion UX",
+          "ctaUrl": "#solution",
+          "frames": [
+            {
+              "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+              "caption": "Sleep Architecture",
+              "deviceLabel": "Sleep"
+            },
+            {
+              "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+              "caption": "Circadian Readiness",
+              "deviceLabel": "Readiness"
+            },
+            {
+              "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
+              "caption": "Metabolic Recovery",
+              "deviceLabel": "Recovery"
+            }
+          ]
+        },
+        "sections": [
+          {
+            "id": "tldr",
+            "navLabel": "TL;DR",
+            "eyebrow": "TL;DR",
+            "heading": "Overview",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "wr-ov-p",
+                "type": "paragraph",
+                "text": "Wowra Ring is an ultra-lightweight smart titanium ring tracking continuous body telemetry: heart-rate variability (HRV), peripheral blood oxygen, skin temperature, and sleep stages for performance athletes, health-conscious professionals, and biohackers."
+              },
+              {
+                "id": "wr-meta",
+                "type": "metadata-grid",
+                "items": [
+                  {
+                    "label": "Role",
+                    "values": [
+                      "Senior Product Designer",
+                      "Interaction Specialist"
+                    ]
+                  },
+                  {
+                    "label": "Timeline",
+                    "values": [
+                      "5 Months (2026)"
+                    ]
+                  },
+                  {
+                    "label": "Client",
+                    "values": [
+                      "Wowra Technologies Ltd.",
+                      "Canada"
+                    ]
+                  },
+                  {
+                    "label": "Skills",
+                    "values": [
+                      "Mobile UI/UX",
+                      "iOS & Android",
+                      "Biometric Data Viz",
+                      "Micro-interactions"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "problem",
+            "navLabel": "Problem",
+            "eyebrow": "The Problem",
+            "heading": "Traditional wearable health apps bombard users with raw scientific charts and unstructured graphs — causing anxiety and premature abandonment.",
+            "variant": "callout-band",
+            "blocks": [
+              {
+                "id": "wr-prob-p",
+                "type": "paragraph",
+                "text": "How can we translate continuous raw PPG sensor streams into calm, actionable daily guidance that builds trust and achieves over 75% 30-day retention?"
+              }
+            ]
+          },
+          {
+            "id": "research",
+            "navLabel": "Research",
+            "eyebrow": "Research",
+            "heading": "Card-sorting with 30 wearable users across Apple Watch, Oura, and Whoop cohorts",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "wr-res-grid",
+                "type": "media-grid",
+                "columns": 3,
+                "items": [
+                  {
+                    "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                    "title": "Sensor Log Overload",
+                    "caption": "Users struggled to interpret raw millisecond HRV fluctuations without morning context."
+                  },
+                  {
+                    "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                    "title": "Actionable Guidance Gap",
+                    "caption": "Numbers alone lacked behavioral next steps tailored to recovery readiness."
+                  },
+                  {
+                    "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
+                    "title": "Bluetooth Pairing Friction",
+                    "caption": "Clunky firmware and ring-sizing setup created early drop-off within the first 48 hours."
+                  }
+                ]
+              },
+              {
+                "id": "wr-obj",
+                "type": "bullet-list",
+                "title": "Design & Product Objectives",
+                "style": "numbered",
+                "items": [
+                  "Translate raw PPG biometric data into 3 daily actionable holistic scores: Sleep, Recovery, and Readiness",
+                  "Design an ultra-smooth iOS and Android companion app with dynamic haptic feedback",
+                  "Increase 30-day user retention above industry average (target > 75%)"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "solution",
+            "navLabel": "Solution",
+            "eyebrow": "The Solution",
+            "heading": "Three holistic daily scores wrapped in a circadian-adaptive companion experience",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "wr-sol-sub1",
+                "type": "subheading",
+                "title": "Streamlined 3-Tab Architecture & Circadian Palette",
+                "text": "We reduced navigation complexity to three focused destinations — Daily Dashboard -> Trends & Biomarkers -> Profile & Device Status — supported by circadian color palettes shifting smoothly from morning gold to twilight indigo."
+              },
+              {
+                "id": "wr-sol-carousel",
+                "type": "carousel",
+                "slides": [
+                  {
+                    "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                    "title": "Interactive Sleep Hypnogram",
+                    "caption": "Tap-to-inspect REM, Deep, and Light sleep architecture with tactile haptic ticks on mobile.",
+                    "frame": "phone"
+                  },
+                  {
+                    "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                    "title": "Readiness & Recovery Guidance",
+                    "caption": "Plain-language morning briefings turning HRV & skin temperature deltas into daily pacing advice.",
+                    "frame": "phone"
+                  }
+                ]
+              },
+              {
+                "id": "wr-challenge-callout",
+                "type": "callout",
+                "eyebrow": "Interaction Breakthrough",
+                "title": "Making Complex Sleep Stages Tactile on Small Screens",
+                "text": "Challenge: Communicating REM, Deep, and Light sleep architecture intuitively on compact smartphone displays. Solution: Created interactive hypnogram bar charts with precision tap-to-inspect gestures and subtle haptic alignment feedback."
+              }
+            ]
+          },
+          {
+            "id": "learnings",
+            "navLabel": "Learnings",
+            "eyebrow": "Outcomes & Learnings",
+            "heading": "94% 30-day retention and pre-orders sold out in 72 hours",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "wr-metrics",
+                "type": "metrics-row",
+                "metrics": [
+                  {
+                    "value": "94%",
+                    "label": "30-Day Retention",
+                    "context": "Active cohort engagement surpassing 75% goal"
+                  },
+                  {
+                    "value": "4.9 / 5",
+                    "label": "App Store Rating",
+                    "context": "Launch rating across iOS and Android releases"
+                  },
+                  {
+                    "value": "72 hrs",
+                    "label": "Pre-Order Sellout",
+                    "context": "Initial hardware batch sold out across Canada & US"
+                  }
+                ]
+              },
+              {
+                "id": "wr-takeaways",
+                "type": "split-two-col",
+                "left": {
+                  "title": "Calm Telemetry Wins Trust",
+                  "text": "Replacing diagnostic anxiety with three intuitive readiness anchors kept daily habit loops effortless for athletes and everyday professionals alike."
+                },
+                "right": {
+                  "title": "Native Guidelines & Haptics",
+                  "text": "Pairing custom biometric visualizations with platform-native iOS/Android haptics elevated perceived hardware craftsmanship."
+                }
+              }
+            ]
+          }
+        ],
+        "status": "published",
+        "updatedAt": "2026-12-03T10:59:31.640Z",
+        "revision": 1,
+        "attachments": []
+      }
+    }
+  ]
+}

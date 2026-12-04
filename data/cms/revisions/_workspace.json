@@ -1,0 +1,1686 @@
+{
+  "studyId": "_workspace",
+  "revisions": [
+    {
+      "revId": "rev-mx9f6rnn-42409d",
+      "studyId": "_workspace",
+      "timestamp": "2026-12-04T20:12:12.803Z",
+      "source": "pre-import",
+      "summary": "Workspace backup before Imported user Studio edits from Downloads/case-studies.json",
+      "contentHash": "42409dc95ad2",
+      "sectionCount": 5,
+      "snapshot": [
+        {
+          "id": "supergig",
+          "title": "SuperGIG",
+          "subtitle": "Designing Shift Integrity, Fair Pay & Multi-Role Trust in an Indian Gig Marketplace",
+          "category": "Gig Marketplace • 3-Role Staffing",
+          "fullCategory": "Mobile-First Shift & Event Staffing Marketplace (390px + 1280px Ops)",
+          "client": "SuperGIG (Patel Web Solutions Ecosystem)",
+          "year": "2026",
+          "country": "India",
+          "role": "UI/UX Product Designer",
+          "duration": "390px Mobile + 1280px Ops",
+          "card": {
+            "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
+            "image": "",
+            "imageAlt": "SuperGIG presentation mockup slot",
+            "urlBar": "supergig.in/case-study",
+            "roleLabel": "UI/UX Product Designer",
+            "impactLabel": "Ecosystem",
+            "impactValue": "390px Mobile + 1280px Ops",
+            "stack": [
+              "Figma Systems",
+              "FigJam Flows",
+              "Interaction Design",
+              "Usability Audit"
+            ],
+            "hudType": "none",
+            "mockupPlaceholder": true,
+            "placeholderLabel": "SuperGIG presentation mockup",
+            "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."
+          },
+          "hero": {
+            "layout": "mockup-placeholder",
+            "backdropImage": "",
+            "accentColor": "#7D39EB",
+            "urlBar": "supergig.in/case-study",
+            "ctaLabel": "Explore Core Screens",
+            "ctaUrl": "#ui-designs",
+            "placeholderTitle": "SuperGIG presentation mockup",
+            "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
+            "slotDimensions": "1740 × 960 px (16:9)",
+            "captureSummary": "10 chapters • 40 visuals below",
+            "frames": [
+              {
+                "image": "",
+                "caption": "Reserved presentation mockup slot",
+                "deviceLabel": "Mockup slot"
+              }
+            ]
+          },
+          "sections": [
+            {
+              "id": "tldr",
+              "navLabel": "1. Overview",
+              "eyebrow": "01 / OVERVIEW",
+              "heading": "Designing a more trusted way to find, manage, and work gig shifts",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-ov-p1",
+                  "type": "paragraph",
+                  "text": "SuperGIG is a mobile-first gig marketplace designed to connect job seekers with businesses and agencies hiring for short-term shifts across India. The platform brings discovery, eligibility checks, rate negotiation, worker coordination, and payment tracking into one connected experience. My focus was to create a seamless, role-adaptive experience for Seekers, Creators, and Operations Admins—making every shift easier to discover, manage, and complete with greater clarity and trust."
+                },
+                {
+                  "id": "sg-meta",
+                  "type": "metadata-grid",
+                  "items": [
+                    {
+                      "label": "My Role",
+                      "values": [
+                        "UI/UX Product Designer",
+                        "End-to-end Product Discovery & Information Architecture"
+                      ]
+                    },
+                    {
+                      "label": "Tooling",
+                      "values": [
+                        "Figma",
+                        "Claude code .Antigravity CLI"
+                      ]
+                    },
+                    {
+                      "label": "Ecosystem",
+                      "values": [
+                        "Mobile web (390px)",
+                        "Desktop ops (1280px+)"
+                      ]
+                    },
+                    {
+                      "label": "Core Scope",
+                      "values": [
+                        "Dual-mode Seeker <-> Creator",
+                        "Eligibility lock, Work Bros, Rate Negotiate, Admin QA & payouts"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-hero-roles",
+                  "type": "media-grid",
+                  "title": "Role home screens",
+                  "columns": 3,
+                  "aspect": "direct",
+                  "items": [
+                    {
+                      "image": "images/supergig/hero-seeker-dashboard.png",
+                      "title": "Job Seeker",
+                      "caption": "Status counters, 40% profile prompt & matched shifts."
+                    },
+                    {
+                      "image": "images/supergig/hero-creator-dashboard.png",
+                      "title": "Job Creator",
+                      "caption": "Active (5), pending (2), applicants (9) & hired (8)."
+                    },
+                    {
+                      "image": "images/supergig/hero-admin-dashboard.png",
+                      "title": "Operations Admin",
+                      "caption": "Users (6), review queue (2), live jobs (5) & bids (9)."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "problem",
+              "navLabel": "2. Problem & Strategy",
+              "eyebrow": "02 / PROBLEM & UX STRATEGY",
+              "heading": "Short-term shift staffing breaks across eligibility, pay trust, and screen density",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-prob-p",
+                  "type": "paragraph",
+                  "text": "Indian event staffing enforces 18+ age, gender splits, height brackets, dress codes, and multi-day IST windows. My strategy blocks impossible bids upfront and tailors density to each role."
+                },
+                {
+                  "id": "sg-prob-metrics",
+                  "type": "metrics-row",
+                  "metrics": [
+                    {
+                      "value": "7.7M -> 23.5M",
+                      "label": "India Gig Workforce",
+                      "context": "2020–21 to 2029–30 growth (NITI Aayog, 2022)."
+                    },
+                    {
+                      "value": "3 Core Gaps",
+                      "label": "Staffing Friction",
+                      "context": "Blind bids, opaque pay/KYC, and narrow desktop layout."
+                    },
+                    {
+                      "value": "3 Roles",
+                      "label": "UX Strategy",
+                      "context": "Pre-gating, Work Bros, Rate Negotiate & adaptive width."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-prob-cards",
+                  "type": "step-cards-grid",
+                  "columns": 3,
+                  "cards": [
+                    {
+                      "label": "GAP 01 -> PRE-GATING",
+                      "title": "Prevent ineligible & double-booked bids",
+                      "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
+                    },
+                    {
+                      "label": "GAP 02 -> PAY & TRUST",
+                      "title": "Fair pay negotiation & honest copy",
+                      "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
+                    },
+                    {
+                      "label": "GAP 03 -> ADAPTIVE DENSITY",
+                      "title": "Match width to each user context",
+                      "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "users",
+              "navLabel": "3. Users",
+              "eyebrow": "03 / TARGET USERS",
+              "heading": "Three hypothesis proto-personas grounded in role rules and agency scenarios",
+              "variant": "callout-band",
+              "blocks": [
+                {
+                  "id": "sg-users-transparency",
+                  "type": "callout",
+                  "eyebrow": "Research Scope",
+                  "title": "Hypothesis proto-personas (no live interviews or telemetry yet)",
+                  "text": "Roles synthesize seeded scenarios and business rules pending post-launch sessions."
+                },
+                {
+                  "id": "sg-personas",
+                  "type": "step-cards-grid",
+                  "columns": 3,
+                  "cards": [
+                    {
+                      "label": "JOB SEEKER • HYPOTHESIS",
+                      "title": "Rohan Sharma (25, Mumbai)",
+                      "body": "Scans ₹1,500–₹2,500/day weekend shifts on commute. Needs instant eligibility clarity, safety via Work Bros pairing, travel-rate negotiation & payout tracking."
+                    },
+                    {
+                      "label": "JOB CREATOR • HYPOTHESIS",
+                      "title": "Priya Patel (Patel Web Solutions)",
+                      "body": "Hires co-ed crews on laptop/mobile and also works Seeker shifts. Needs quick gender splits, candidate checks, prorated partial pay & instant waitlist backfill."
+                    },
+                    {
+                      "label": "OPERATIONS ADMIN • HYPOTHESIS",
+                      "title": "Moderation Lead (1280px+)",
+                      "body": "Trust reviewer inspecting pay rates, slot counts, shift rules & creator history side-by-side. Needs enforced rejection reasons and fast user suspension."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "discovery",
+              "navLabel": "4. Audit & Market",
+              "eyebrow": "04 / BENCHMARK & UX AUDIT",
+              "heading": "Identifying the gaps in existing gig platforms and the experience SuperGIG could improve.",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-disc-p",
+                  "type": "paragraph",
+                  "text": "I benchmarked Awign, Taskmo (Quess), Urban Company, and Apna to understand how existing platforms approach gig discovery, workforce management, verification, and payments. I then audited SuperGIG's existing screens to identify usability, consistency, and responsive-design issues."
+                },
+                {
+                  "id": "sg-comp-sub",
+                  "type": "subheading",
+                  "title": "COMPETITIVE BENCHMARK",
+                  "text": "Understanding the market to identify opportunities for differentiation."
+                },
+                {
+                  "id": "sg-competitor-table",
+                  "type": "table",
+                  "columns": [
+                    "Platform",
+                    "What works well",
+                    "Identified gap",
+                    "Opportunity for SuperGIG"
+                  ],
+                  "rows": [
+                    [
+                      "Awign & Taskmo",
+                      "Enterprise task fulfilment and milestone-based payments",
+                      "Limited flexibility in rate negotiation",
+                      "Combine structured shift management with direct rate negotiation and IST conflict prevention"
+                    ],
+                    [
+                      "Urban Company",
+                      "Structured KYC, predictable payout cycles, and insurance",
+                      "More involved, centre-based onboarding",
+                      "Make verification transparent while keeping crew onboarding simple"
+                    ],
+                    [
+                      "Apna",
+                      "Fast OTP onboarding, regional reach, and easy job posting",
+                      "Limited shift-level scheduling and conflict prevention",
+                      "Introduce eligibility-based discovery, Work Bros, and shift coordination"
+                    ]
+                  ]
+                },
+                {
+                  "id": "sg-market-insight",
+                  "type": "callout",
+                  "eyebrow": "Key Market Insight",
+                  "text": "Existing platforms address individual parts of the gig-work journey. SuperGIG's opportunity was to connect shift discovery, worker eligibility, coordination, flexible pay discussions, and payment visibility in one experience."
+                },
+                {
+                  "id": "sg-audit-sub",
+                  "type": "subheading",
+                  "title": "PRODUCT & UX AUDIT",
+                  "text": "Five usability and consistency issues identified across existing Figma and product screens."
+                },
+                {
+                  "id": "sg-audit-table",
+                  "type": "table",
+                  "columns": [
+                    "Finding",
+                    "What I observed",
+                    "Design direction"
+                  ],
+                  "rows": [
+                    [
+                      "Inconsistent Measurement Units",
+                      "Job cards displayed height in feet (5.5FT–6.5FT), while the rules screen incorrectly displayed centimetres.",
+                      "Standardize measurement units and validation copy across the experience."
+                    ],
+                    [
+                      "Visual Token Inconsistency",
+                      "Blue feed CTAs and bright mint badges deviated from the established brand palette.",
+                      "Reinforce the Black, Electric Violet, and Acid Lime colour system."
+                    ],
+                    [
+                      "Poor Mobile Readability",
+                      "Badges and table headers used 8–11px text, while the mobile STATUS column was clipped.",
+                      "Establish a 13px minimum text size and improve responsive layouts."
+                    ],
+                    [
+                      "Inefficient Desktop Layouts",
+                      "A narrow 430px layout left approximately 66% of desktop space unused. The job creation form also required one long, eight-section scroll.",
+                      "Introduce a four-step publishing flow and desktop split-pane layouts."
+                    ],
+                    [
+                      "Inconsistent Financial Data",
+                      "The Payments screen displayed ₹30,000 across five paid gigs, while the Profile overview showed a static ₹24,500.",
+                      "Connect financial summaries to a consistent payment data source."
+                    ]
+                  ]
+                },
+                {
+                  "id": "sg-audit-takeaway",
+                  "type": "callout",
+                  "eyebrow": "DESIGN TAKEAWAY",
+                  "text": "The audit revealed that improving SuperGIG wasn't just about visual polish. It required stronger consistency, clearer information hierarchy, responsive role-based layouts, and reliable financial communication."
+                }
+              ]
+            },
+            {
+              "id": "ia",
+              "navLabel": "5. IA & Flows",
+              "eyebrow": "05 / ARCHITECTURE & FLOWS",
+              "heading": "Role-segregated workspaces wired to marketplace rules",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-ia-img",
+                  "type": "image-showcase",
+                  "title": "Information Architecture & Role Switcher",
+                  "image": "images/supergig/ia-diagram.png",
+                  "frame": "none",
+                  "fit": "contain",
+                  "caption": "Guests verify via +91 OTP/Google into Seeker or Creator modes with header switching; new gigs require Admin approval before publishing."
+                },
+                {
+                  "id": "sg-ia-zones",
+                  "type": "step-cards-grid",
+                  "columns": 2,
+                  "cards": [
+                    {
+                      "label": "ZONE 01 • ENTRY",
+                      "title": "Public & Onboarding",
+                      "body": "Landing -> Public Feed Preview -> +91 OTP / Google -> Role Picker -> Core Profile (18+ DOB, gender, height, city)."
+                    },
+                    {
+                      "label": "ZONE 02 • SEEKER (4 TABS)",
+                      "title": "Mobile Discovery & Payouts",
+                      "body": "• Home: Counters, 40% prompt & picks\n• Browse: Search, category pills & matched feed\n• Applied: Submissions (pending/waitlisted) vs. Active/Completed/Payments\n• Profile: Weighted builder, KYC & role switch"
+                    },
+                    {
+                      "label": "ZONE 03 • CREATOR (4 TABS)",
+                      "title": "Hiring & Settlement",
+                      "body": "• Dashboard: Active, pending, applicants & hired\n• Post Job: Publish or duplicate gigs\n• My Jobs: Candidate rosters & checkout\n• Profile: Company info & Seeker switcher"
+                    },
+                    {
+                      "label": "ZONE 04 • ADMIN (3 TABS)",
+                      "title": "Governance Suite",
+                      "body": "• Stats: KPIs (Users, Pending, Live, Bids)\n• Queue: Pending, Reviewing, Approved, Rejected\n• Users: Search, KYC check, bans & global ledger"
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-blueprint-table",
+                  "type": "table",
+                  "title": "Service Blueprint Across Roles",
+                  "columns": [
+                    "Stage",
+                    "Frontstage Flow",
+                    "System Rules"
+                  ],
+                  "rows": [
+                    [
+                      "Onboarding",
+                      "OTP/Google -> Role Picker -> Lean Profile",
+                      "Supabase Auth phone lock, 18+ floor, dual-role state"
+                    ],
+                    [
+                      "Publishing",
+                      "Post Job (venues, IST times, gender splits/pay, <=3 tags) -> Queue",
+                      "Pending hold until Admin approves or writes >= 5-char rejection"
+                    ],
+                    [
+                      "Hiring",
+                      "Eligible Feed, Work Bro toggle, Rate Negotiate, Roster Accept",
+                      "Gender slot limits, height bounds & IST auto-withdraw on overlap"
+                    ],
+                    [
+                      "Settlement",
+                      "2-step withdraw, Seeker ledger, Creator checkout & Waitlist",
+                      "24h cancel lock, slot-reopen alert, V2 proration & backfill"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "wireframes",
+              "navLabel": "6. Wireframes",
+              "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
+              "heading": "Four structural explorations solving clutter, form fatigue, and drop-offs",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-wf-grid",
+                  "type": "media-grid",
+                  "title": "Wireframe Explorations (1–4)",
+                  "columns": 2,
+                  "aspect": "wide",
+                  "items": [
+                    {
+                      "image": "images/supergig/wf-a-card-tags.png",
+                      "title": "1 / Scannable Card & Eligibility Chip",
+                      "caption": "Capped tags to 3 + overflow and added \"Showing shifts matching Male • 5.8ft\"."
+                    },
+                    {
+                      "image": "images/supergig/wf-b-4step-wizard.png",
+                      "title": "2 / 4-Step Creator Wizard",
+                      "caption": "Chunked 8 sections into Role, IST Schedule, Gender Splits & Preview with draft recovery."
+                    },
+                    {
+                      "image": "images/supergig/wf-c-admin-split.png",
+                      "title": "3 / 1280px Desktop Split-Pane",
+                      "caption": "360px queue rail beside an 800px inspector eliminates blank laptop margins."
+                    },
+                    {
+                      "image": "images/supergig/wf-d-partial-backfill.png",
+                      "title": "4 / Partial Pay & Waitlist Backfill",
+                      "caption": "Adds hourly/half-day adjustments with reason plus 1-tap waitlist replacement."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-proto-showcase",
+                  "type": "image-showcase",
+                  "title": "Interactive Prototype: Prorated Settlement & Urgent Backfill",
+                  "image": "images/supergig/prototype-proration-backfill.png",
+                  "frame": "none",
+                  "fit": "contain",
+                  "caption": "Hour settlement presets (8/8 hrs ₹2,500, 6/8 hrs ₹1,875, 4/8 hrs ₹1,250, 0 hrs ₹0) paired with a 15-minute urgent replacement offer."
+                }
+              ]
+            },
+            {
+              "id": "system",
+              "navLabel": "7. UI & Copy",
+              "eyebrow": "07 / DESIGN SYSTEM & COPY",
+              "heading": "High-contrast tokens, 13px–16px type guardrails, and honest microcopy",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-sys-media",
+                  "type": "media-grid",
+                  "title": "Figma Variables & Mobile Typography Scale",
+                  "columns": 2,
+                  "aspect": "wide",
+                  "items": [
+                    {
+                      "image": "images/supergig/design-system-colors.png",
+                      "title": "Color Tokens",
+                      "caption": "#000000 canvas + #333333 cards; #7D39EB/#B28BFF borders/tabs; #C6FF33/#D9FF66 strictly for primary CTAs & ₹ pay; #FFFFFF + 50–60% ink."
+                    },
+                    {
+                      "image": "images/supergig/design-system-typography.png",
+                      "title": "Type & Touch Floors",
+                      "caption": "Plus Jakarta Sans (600–700) for titles, ₹ pay & CTAs; DM Sans (400–500) for metadata. Floors: 13px labels, 14px CTA, 15px body, 16px zoom-safe inputs."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-copy-cards",
+                  "type": "step-cards-grid",
+                  "columns": 3,
+                  "cards": [
+                    {
+                      "label": "TONE • ENTRY",
+                      "title": "Direct value positioning",
+                      "body": "\"The Premium Gig Marketplace For India's Best Minds.\", \"Connect. Work. Earn.\" & \"Choose Your Journey\"."
+                    },
+                    {
+                      "label": "TONE • GUIDANCE",
+                      "title": "Context beside key actions",
+                      "body": "\"Apply together to secure shifts side-by-side\" (Work Bros); counter-offers \"within 10–15% of original budget\"."
+                    },
+                    {
+                      "label": "TONE • TRUST",
+                      "title": "Plain manual boundaries",
+                      "body": "\"Checks are carried out manually by the Supergig team\" (KYC) & brief rejection prompts."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "ui-designs",
+              "navLabel": "8. Core Screens",
+              "eyebrow": "08 / CORE UI SCREENS",
+              "heading": "Figma Auto Layout flows across 390×844 mobile and 1280×800 desktop",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-ui-group-a",
+                  "type": "media-grid",
+                  "title": "Guest Entry, +91 OTP & Role Onboarding (01–04)",
+                  "columns": 4,
+                  "aspect": "direct",
+                  "items": [
+                    {
+                      "image": "images/supergig/ui-01-landing.png",
+                      "title": "01 / Landing",
+                      "caption": "Hire / Find Work CTA & 3 value tiles."
+                    },
+                    {
+                      "image": "images/supergig/ui-02-public-feed.png",
+                      "title": "02 / Public Feed",
+                      "caption": "Guest shift cards before sign-in."
+                    },
+                    {
+                      "image": "images/supergig/ui-03-signin.png",
+                      "title": "03 / +91 OTP & Google",
+                      "caption": "Phone OTP, Google & test roles."
+                    },
+                    {
+                      "image": "images/supergig/ui-04-role-picker.png",
+                      "title": "04 / Role Onboarding",
+                      "caption": "Split Seeker vs. Creator entry."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-ui-group-b",
+                  "type": "media-grid",
+                  "title": "Seeker Profile, Matched Feeds, Negotiation & Payouts (05–10)",
+                  "columns": 3,
+                  "aspect": "direct",
+                  "items": [
+                    {
+                      "image": "images/supergig/ui-05-core-profile.png",
+                      "title": "05 / Core Profile",
+                      "caption": "Verified phone, 18+ DOB, gender, height & city."
+                    },
+                    {
+                      "image": "images/supergig/ui-06-male-feed.png",
+                      "title": "06 / Male Feed",
+                      "caption": "Eligibility filter, Work Bros & 0/10 SLOTS counter."
+                    },
+                    {
+                      "image": "images/supergig/ui-07-female-feed.png",
+                      "title": "07 / Female Feed",
+                      "caption": "Surfaces 3 female-eligible hospitality shifts."
+                    },
+                    {
+                      "image": "images/supergig/ui-08-gig-detail.png",
+                      "title": "08 / Gig Detail",
+                      "caption": "Itinerary, dress code, 24h rules & sticky pay bar."
+                    },
+                    {
+                      "image": "images/supergig/ui-09-rate-negotiate.png",
+                      "title": "09 / Rate Negotiation",
+                      "caption": "Bottom sheet with 10–15% offer tip."
+                    },
+                    {
+                      "image": "images/supergig/ui-10-seeker-payouts.png",
+                      "title": "10 / Seeker Payments",
+                      "caption": "₹30,000 Confirmed Paid across 5 gigs."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-ui-group-c",
+                  "type": "media-grid",
+                  "title": "Creator Dashboard, Authoring & Roster (11–14)",
+                  "columns": 4,
+                  "aspect": "direct",
+                  "items": [
+                    {
+                      "image": "images/supergig/ui-11-creator-dashboard.png",
+                      "title": "11 / Creator Home",
+                      "caption": "Pipeline KPIs & review history."
+                    },
+                    {
+                      "image": "images/supergig/ui-12-creator-jobs.png",
+                      "title": "12 / My Jobs",
+                      "caption": "Active, Completed & Payments tabs."
+                    },
+                    {
+                      "image": "images/supergig/ui-13-creator-post-job.png",
+                      "title": "13 / Post Opportunity",
+                      "caption": "Multi-section builder & tag chips."
+                    },
+                    {
+                      "image": "images/supergig/ui-14-creator-candidates.png",
+                      "title": "14 / Roster",
+                      "caption": "HIRED crew, bids, phones & slot release."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-ui-group-d",
+                  "type": "media-grid",
+                  "title": "Admin Queue, Rejection & Governance (15–18)",
+                  "columns": 4,
+                  "aspect": "direct",
+                  "items": [
+                    {
+                      "image": "images/supergig/ui-15-admin-queue.png",
+                      "title": "15 / Review Queue",
+                      "caption": "4-tab queue with Approve / Reject."
+                    },
+                    {
+                      "image": "images/supergig/ui-16-admin-reject.png",
+                      "title": "16 / Reject Modal",
+                      "caption": "Mandatory written reason to Creator."
+                    },
+                    {
+                      "image": "images/supergig/ui-17-admin-users.png",
+                      "title": "17 / User Bans",
+                      "caption": "Role badges with Suspend / Ban actions."
+                    },
+                    {
+                      "image": "images/supergig/ui-18-admin-ledger.png",
+                      "title": "18 / Global Bids",
+                      "caption": "Ledger across all 9 submitted bids."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "decisions",
+              "navLabel": "9. Decisions & Edge Cases",
+              "eyebrow": "09 / DECISIONS, EDGE CASES & TECH",
+              "heading": "Key UX trade-offs, failure recovery, and engineering constraints",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-dec-compare",
+                  "type": "media-grid",
+                  "title": "Before vs. After: Audited MVP UI vs. Proposed V2",
+                  "columns": 2,
+                  "aspect": "wide",
+                  "items": [
+                    {
+                      "image": "images/supergig/decision-before-live.png",
+                      "title": "Before: Audited live UI",
+                      "caption": "5.5cm bug, hidden filter logic, <13px tags, blue CTA drift, ₹24,500 mismatch & 430px desktop shell."
+                    },
+                    {
+                      "image": "images/supergig/decision-after-v2.png",
+                      "title": "After: Proposed V2 spec",
+                      "caption": "5.5FT fixed, \"Matched for Male • 5.8FT\" chip, 13px floor, Acid Lime CTA, ₹30,000 sync & 1200px split panes."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-dec-list",
+                  "type": "step-cards-grid",
+                  "columns": 3,
+                  "cards": [
+                    {
+                      "label": "DECISION 01 • SWITCHER",
+                      "title": "Header toggle over separate apps",
+                      "body": "Lets agency founders hire and take shifts under one account without managing two logins."
+                    },
+                    {
+                      "label": "DECISION 02 • ONBOARDING",
+                      "title": "4-field gate + 40% prompt",
+                      "body": "18+ DOB, gender, height & city unlock the feed quickly; full bio and skills come afterward."
+                    },
+                    {
+                      "label": "DECISION 03 • SCREENING",
+                      "title": "Pre-apply IST & rule locks",
+                      "body": "Blocking bad fits upfront cuts creator noise—paired with fixing 5.5cm -> FT and filter chips."
+                    },
+                    {
+                      "label": "DECISION 04 • TRUST",
+                      "title": "2-step cancel & honest labels",
+                      "body": ">24h inline withdrawal and clear manual-KYC / simulated-checkout labels protect user trust."
+                    },
+                    {
+                      "label": "DECISION 05 • RESPONSIVE",
+                      "title": "390px seeker vs. 1200px ops",
+                      "body": "Keeps mobile thumb reach for workers while ending table clipping and blank margins on laptop."
+                    },
+                    {
+                      "label": "EDGE & GOVERNANCE",
+                      "title": "Collisions, waitlists & bans",
+                      "body": "• IST collision auto-withdraws bids\n• Full pools flip CTA to Waitlist\n• V2 adds partial pay & 1-tap backfill\n• Ban locks out; Suspend stays read-only"
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-resp-grid",
+                  "type": "media-grid",
+                  "title": "Desktop Ops Framing (1280×800)",
+                  "columns": 2,
+                  "aspect": "wide",
+                  "items": [
+                    {
+                      "image": "images/supergig/responsive-desktop-admin.png",
+                      "title": "Admin on 1280×800",
+                      "caption": "Centered 430px column wastes ~66% width, motivating Exploration 3."
+                    },
+                    {
+                      "image": "images/supergig/responsive-desktop-landing.png",
+                      "title": "Landing on 1280×800",
+                      "caption": "Keeps pinch-zoom and 16px touch inputs intact."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-edge-screens",
+                  "type": "media-grid",
+                  "title": "Captured Edge, Empty & Recovery Screens",
+                  "columns": 3,
+                  "aspect": "direct",
+                  "items": [
+                    {
+                      "image": "images/supergig/edge-04-copy-bug.png",
+                      "title": "04 / Rules & 5.5cm Bug",
+                      "caption": "14-day & cancel terms; \"5.5cm\" bug & mint CTA."
+                    },
+                    {
+                      "image": "images/supergig/edge-05-404.png",
+                      "title": "05 / 404 Recovery",
+                      "caption": "\"This page isn't here\" routes back to open gigs."
+                    },
+                    {
+                      "image": "images/supergig/edge-13-empty-submissions.png",
+                      "title": "13 / Empty Submissions",
+                      "caption": "\"No Pending Submissions\" guides to Browse."
+                    },
+                    {
+                      "image": "images/supergig/edge-15-profile-43.png",
+                      "title": "15 / 43% Profile Alert",
+                      "caption": "Flags missing Bio, Skills, Locations & Experience."
+                    },
+                    {
+                      "image": "images/supergig/edge-16-kyc-boundary.png",
+                      "title": "16 / Manual KYC",
+                      "caption": "Aadhaar (12 digits), PAN & <=5MB marked manual."
+                    },
+                    {
+                      "image": "images/supergig/edge-22-empty-ledger.png",
+                      "title": "22 / Empty Ledger",
+                      "caption": "Confirms all completed gigs are paid out."
+                    }
+                  ]
+                },
+                {
+                  "id": "sg-tech-callout",
+                  "type": "callout",
+                  "eyebrow": "Supporting Tech Context",
+                  "title": "Platform constraints shaping the UI (Next.js & Supabase)",
+                  "text": "• Auth & Concurrency: Next.js + Supabase Auth (read-only verified phones via +91 OTP/Google) and RLS with atomic locks for Work Bros (2 slots; up to 6 on 20+ slot gigs).\n• IST & Alerts: Schedules normalize to UTC+5:30 IST and sync in-app updates with email/WhatsApp triggers; audit flagged clickable card divs (a11y) and static profile totals needing live ledger binding."
+                }
+              ]
+            },
+            {
+              "id": "outcomes",
+              "navLabel": "10. Outcomes",
+              "eyebrow": "10 / OUTCOMES & NEXT PLAN",
+              "heading": "Verified design deliverables separated from unvalidated targets",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "sg-truth-callout",
+                  "type": "callout",
+                  "eyebrow": "Evidence Discipline",
+                  "title": "Pre-launch baseline: deliverables vs. hypotheses",
+                  "text": "No live analytics or user testing ran yet, separating shipped design specs from V2 targets."
+                },
+                {
+                  "id": "sg-outcome-split",
+                  "type": "split-two-col",
+                  "left": {
+                    "title": "Verified Deliverables",
+                    "text": "• 3-Role Figma System: Complete Guest, Seeker, Creator & Admin flows with Work Bros, Rate Negotiate, Moderation & Payouts.\n• Token & Accessibility Spec: Enforced #000000 / #7D39EB / #C6FF33 hierarchy, Plus Jakarta + DM Sans & 16px touch inputs.\n• Pre-Scale Audit Fixes: Pinpointed 5.5cm->5.5FT copy bug, blue/mint drift, <13px badges, clipped headers & desktop split panes."
+                  },
+                  "right": {
+                    "title": "V2 Hypotheses & Validation Plan",
+                    "text": "• Expected Impact: Cut Creator form drop-off via the 4-step wizard and speed Admin triage via 1200px split panes while enforcing >= 5-char rejections.\n• Next Usability Study: Run 5 think-aloud sessions (3 mobile Seekers on Work Bros/IST/Negotiate; 2 Creators on 4-step builder & proration) + 3 desktop Admin trials."
+                  }
+                },
+                {
+                  "id": "sg-closing-quote",
+                  "type": "quote",
+                  "quote": "Complete 3-role Figma system, strict token hierarchy, and candid UX audit grounded in the SuperGIG MVP—ready for lean Seeker, Creator, and Admin testing.",
+                  "attribution": "Abey Paul, UI/UX Product Designer"
+                }
+              ]
+            }
+          ],
+          "status": "published",
+          "updatedAt": "2026-12-03T11:09:31.683Z",
+          "revision": 2,
+          "attachments": []
+        },
+        {
+          "id": "wowra-ring",
+          "title": "Wowra Ring",
+          "subtitle": "Biometric wearable companion app turning raw PPG telemetry into daily readiness",
+          "category": "HealthTech • Wearable IoT",
+          "fullCategory": "Wearable IoT HealthTech & Mobile App",
+          "client": "Wowra Technologies Ltd.",
+          "year": "2026",
+          "country": "Canada",
+          "role": "Senior Product Designer & Interaction Specialist",
+          "duration": "5 Months (2026)",
+          "card": {
+            "summary": "Smart wearable biometric companion application translating raw PPG sensor data into intuitive daily Sleep, Recovery, and Readiness metrics for iOS and Android.",
+            "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+            "imageAlt": "Wowra Ring Biometric Companion Mobile App",
+            "urlBar": "wowraring.health/companion",
+            "roleLabel": "Senior Interaction Designer",
+            "impactLabel": "Retention",
+            "impactValue": "94% 30-Day Cohort",
+            "stack": [
+              "Mobile UI/UX",
+              "Biometric Telemetry",
+              "Haptic Patterns",
+              "Design Systems"
+            ],
+            "hudType": "ring-biometrics"
+          },
+          "hero": {
+            "layout": "triple-mockup",
+            "backdropImage": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+            "accentColor": "#e5c378",
+            "urlBar": "wowraring.health/companion",
+            "ctaLabel": "Explore Companion UX",
+            "ctaUrl": "#solution",
+            "frames": [
+              {
+                "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                "caption": "Sleep Architecture",
+                "deviceLabel": "Sleep"
+              },
+              {
+                "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                "caption": "Circadian Readiness",
+                "deviceLabel": "Readiness"
+              },
+              {
+                "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
+                "caption": "Metabolic Recovery",
+                "deviceLabel": "Recovery"
+              }
+            ]
+          },
+          "sections": [
+            {
+              "id": "tldr",
+              "navLabel": "TL;DR",
+              "eyebrow": "TL;DR",
+              "heading": "Overview",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "wr-ov-p",
+                  "type": "paragraph",
+                  "text": "Wowra Ring is an ultra-lightweight smart titanium ring tracking continuous body telemetry: heart-rate variability (HRV), peripheral blood oxygen, skin temperature, and sleep stages for performance athletes, health-conscious professionals, and biohackers."
+                },
+                {
+                  "id": "wr-meta",
+                  "type": "metadata-grid",
+                  "items": [
+                    {
+                      "label": "Role",
+                      "values": [
+                        "Senior Product Designer",
+                        "Interaction Specialist"
+                      ]
+                    },
+                    {
+                      "label": "Timeline",
+                      "values": [
+                        "5 Months (2026)"
+                      ]
+                    },
+                    {
+                      "label": "Client",
+                      "values": [
+                        "Wowra Technologies Ltd.",
+                        "Canada"
+                      ]
+                    },
+                    {
+                      "label": "Skills",
+                      "values": [
+                        "Mobile UI/UX",
+                        "iOS & Android",
+                        "Biometric Data Viz",
+                        "Micro-interactions"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "problem",
+              "navLabel": "Problem",
+              "eyebrow": "The Problem",
+              "heading": "Traditional wearable health apps bombard users with raw scientific charts and unstructured graphs — causing anxiety and premature abandonment.",
+              "variant": "callout-band",
+              "blocks": [
+                {
+                  "id": "wr-prob-p",
+                  "type": "paragraph",
+                  "text": "How can we translate continuous raw PPG sensor streams into calm, actionable daily guidance that builds trust and achieves over 75% 30-day retention?"
+                }
+              ]
+            },
+            {
+              "id": "research",
+              "navLabel": "Research",
+              "eyebrow": "Research",
+              "heading": "Card-sorting with 30 wearable users across Apple Watch, Oura, and Whoop cohorts",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "wr-res-grid",
+                  "type": "media-grid",
+                  "columns": 3,
+                  "items": [
+                    {
+                      "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                      "title": "Sensor Log Overload",
+                      "caption": "Users struggled to interpret raw millisecond HRV fluctuations without morning context."
+                    },
+                    {
+                      "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                      "title": "Actionable Guidance Gap",
+                      "caption": "Numbers alone lacked behavioral next steps tailored to recovery readiness."
+                    },
+                    {
+                      "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
+                      "title": "Bluetooth Pairing Friction",
+                      "caption": "Clunky firmware and ring-sizing setup created early drop-off within the first 48 hours."
+                    }
+                  ]
+                },
+                {
+                  "id": "wr-obj",
+                  "type": "bullet-list",
+                  "title": "Design & Product Objectives",
+                  "style": "numbered",
+                  "items": [
+                    "Translate raw PPG biometric data into 3 daily actionable holistic scores: Sleep, Recovery, and Readiness",
+                    "Design an ultra-smooth iOS and Android companion app with dynamic haptic feedback",
+                    "Increase 30-day user retention above industry average (target > 75%)"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "solution",
+              "navLabel": "Solution",
+              "eyebrow": "The Solution",
+              "heading": "Three holistic daily scores wrapped in a circadian-adaptive companion experience",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "wr-sol-sub1",
+                  "type": "subheading",
+                  "title": "Streamlined 3-Tab Architecture & Circadian Palette",
+                  "text": "We reduced navigation complexity to three focused destinations — Daily Dashboard -> Trends & Biomarkers -> Profile & Device Status — supported by circadian color palettes shifting smoothly from morning gold to twilight indigo."
+                },
+                {
+                  "id": "wr-sol-carousel",
+                  "type": "carousel",
+                  "slides": [
+                    {
+                      "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
+                      "title": "Interactive Sleep Hypnogram",
+                      "caption": "Tap-to-inspect REM, Deep, and Light sleep architecture with tactile haptic ticks on mobile.",
+                      "frame": "phone"
+                    },
+                    {
+                      "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
+                      "title": "Readiness & Recovery Guidance",
+                      "caption": "Plain-language morning briefings turning HRV & skin temperature deltas into daily pacing advice.",
+                      "frame": "phone"
+                    }
+                  ]
+                },
+                {
+                  "id": "wr-challenge-callout",
+                  "type": "callout",
+                  "eyebrow": "Interaction Breakthrough",
+                  "title": "Making Complex Sleep Stages Tactile on Small Screens",
+                  "text": "Challenge: Communicating REM, Deep, and Light sleep architecture intuitively on compact smartphone displays. Solution: Created interactive hypnogram bar charts with precision tap-to-inspect gestures and subtle haptic alignment feedback."
+                }
+              ]
+            },
+            {
+              "id": "learnings",
+              "navLabel": "Learnings",
+              "eyebrow": "Outcomes & Learnings",
+              "heading": "94% 30-day retention and pre-orders sold out in 72 hours",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "wr-metrics",
+                  "type": "metrics-row",
+                  "metrics": [
+                    {
+                      "value": "94%",
+                      "label": "30-Day Retention",
+                      "context": "Active cohort engagement surpassing 75% goal"
+                    },
+                    {
+                      "value": "4.9 / 5",
+                      "label": "App Store Rating",
+                      "context": "Launch rating across iOS and Android releases"
+                    },
+                    {
+                      "value": "72 hrs",
+                      "label": "Pre-Order Sellout",
+                      "context": "Initial hardware batch sold out across Canada & US"
+                    }
+                  ]
+                },
+                {
+                  "id": "wr-takeaways",
+                  "type": "split-two-col",
+                  "left": {
+                    "title": "Calm Telemetry Wins Trust",
+                    "text": "Replacing diagnostic anxiety with three intuitive readiness anchors kept daily habit loops effortless for athletes and everyday professionals alike."
+                  },
+                  "right": {
+                    "title": "Native Guidelines & Haptics",
+                    "text": "Pairing custom biometric visualizations with platform-native iOS/Android haptics elevated perceived hardware craftsmanship."
+                  }
+                }
+              ]
+            }
+          ],
+          "status": "published",
+          "updatedAt": "2026-12-03T10:59:31.640Z",
+          "revision": 1,
+          "attachments": []
+        },
+        {
+          "id": "realistic-green",
+          "title": "Realistic Green",
+          "subtitle": "Gamified climate-tech and ESG curriculum portal for universities and enterprises",
+          "category": "EdTech • Enterprise LMS",
+          "fullCategory": "Interactive Enterprise LMS & Knowledge Platform",
+          "client": "Realistic Green Education Group",
+          "year": "2026",
+          "country": "USA",
+          "role": "Product Designer & Design Strategist",
+          "duration": "3.5 Months (2026)",
+          "card": {
+            "summary": "Gamified enterprise climate technology and environmental engineering curriculum portal built for universities and corporate ESG compliance teams.",
+            "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+            "imageAlt": "Realistic Green Enterprise LMS Platform Mockup",
+            "urlBar": "realisticgreen.edu/curriculum",
+            "roleLabel": "Product Designer & Strategist",
+            "impactLabel": "Completion",
+            "impactValue": "3.4x Module Finish Rate",
+            "stack": [
+              "Enterprise UX",
+              "Gamification Engine",
+              "Component Matrix",
+              "Accessibility AA"
+            ],
+            "hudType": "none"
+          },
+          "hero": {
+            "layout": "browser-frame",
+            "backdropImage": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+            "accentColor": "#22c55e",
+            "urlBar": "realisticgreen.edu/curriculum",
+            "ctaLabel": "View Curriculum System",
+            "ctaUrl": "#system",
+            "frames": [
+              {
+                "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+                "caption": "Unified Course & Sandbox Lab Portal",
+                "deviceLabel": "LMS Web App"
+              }
+            ]
+          },
+          "sections": [
+            {
+              "id": "tldr",
+              "navLabel": "TL;DR",
+              "eyebrow": "TL;DR",
+              "heading": "Overview",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "rg-ov-p",
+                  "type": "paragraph",
+                  "text": "Realistic Green is an enterprise education portal delivering interactive climate technology, ESG compliance, and environmental engineering courses for university engineering students, corporate sustainability officers, and academic faculty."
+                },
+                {
+                  "id": "rg-meta",
+                  "type": "metadata-grid",
+                  "items": [
+                    {
+                      "label": "Role",
+                      "values": [
+                        "Product Designer",
+                        "Design Strategist"
+                      ]
+                    },
+                    {
+                      "label": "Timeline",
+                      "values": [
+                        "3.5 Months (2026)"
+                      ]
+                    },
+                    {
+                      "label": "Client",
+                      "values": [
+                        "Realistic Green Education Group",
+                        "USA"
+                      ]
+                    },
+                    {
+                      "label": "Skills",
+                      "values": [
+                        "Enterprise UX",
+                        "Gamification Mechanics",
+                        "Responsive Web",
+                        "Design Systems"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "challenge",
+              "navLabel": "Challenge",
+              "eyebrow": "The Problem",
+              "heading": "Corporate compliance and university LMS platforms suffer from 80%+ dropout rates and passive lecture fatigue.",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "rg-quote",
+                  "type": "quote",
+                  "quote": "Students watched hours of static sustainability videos without ever testing real-world emissions or supply-chain models — and educators were stuck grading across disconnected tools.",
+                  "attribution": "Synthesis from 40 university educator journey mapping sessions"
+                },
+                {
+                  "id": "rg-obj",
+                  "type": "bullet-list",
+                  "title": "Core Project Objectives",
+                  "style": "numbered",
+                  "items": [
+                    "Transform passive video lectures into interactive sandbox learning simulations",
+                    "Provide educators with real-time student engagement analytics and automated feedback modules",
+                    "Create a responsive web platform that performs smoothly even in low-bandwidth university environments"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "discovery",
+              "navLabel": "Discovery",
+              "eyebrow": "Research",
+              "heading": "Auditing Canvas, Coursera, and Blackboard alongside 40 academic faculty",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "rg-pain-cards",
+                  "type": "step-cards-grid",
+                  "columns": 3,
+                  "cards": [
+                    {
+                      "label": "[1] WORKFLOW",
+                      "title": "Disjointed Submissions",
+                      "body": "Assignment uploads, rubrics, and educator comments lived in separate tabs, stalling feedback loops."
+                    },
+                    {
+                      "label": "[2] PEDAGOGY",
+                      "title": "Zero Applied Sandboxes",
+                      "body": "Lack of real-world problem-solving exercises left ESG compliance trainees disengaged."
+                    },
+                    {
+                      "label": "[3] ACCESSIBILITY",
+                      "title": "Broken Mobile Views",
+                      "body": "Non-responsive layouts prevented students on campus transit or low-bandwidth networks from studying."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "system",
+              "navLabel": "System & UX",
+              "eyebrow": "Architecture & System",
+              "heading": "Unified Course Dashboard -> Sandbox Lab -> Verified Credentials Vault",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "rg-split",
+                  "type": "split-two-col",
+                  "left": {
+                    "title": "Eco-Tech Design System",
+                    "text": "Crafted the Eco-Tech component matrix pairing warm earthy neutrals with crisp WCAG AA accessible typography engineered for low-bandwidth rendering."
+                  },
+                  "right": {
+                    "title": "Gamified Milestone Engine",
+                    "text": "Designed a milestone badge rewards system and dynamic cohort progress visualization to sustain momentum across multi-week engineering tracks."
+                  }
+                },
+                {
+                  "id": "rg-img",
+                  "type": "image-showcase",
+                  "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+                  "frame": "browser",
+                  "caption": "Interactive ESG curriculum workspace combining sandbox simulations with live cohort progress."
+                }
+              ]
+            },
+            {
+              "id": "outcomes",
+              "navLabel": "Outcomes",
+              "eyebrow": "Verified Impact",
+              "heading": "3.4x module completion across 18 North American university departments",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "rg-metrics",
+                  "type": "metrics-row",
+                  "metrics": [
+                    {
+                      "value": "3.4x",
+                      "label": "Module Completion",
+                      "context": "Improvement over passive video baseline"
+                    },
+                    {
+                      "value": "18",
+                      "label": "University Depts",
+                      "context": "Active adoption across North America"
+                    },
+                    {
+                      "value": "#1",
+                      "label": "Student Usability",
+                      "context": "Ranked top platform in ESG Academic Reviews"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "status": "published",
+          "updatedAt": "2026-12-03T10:59:31.642Z",
+          "revision": 1,
+          "attachments": []
+        },
+        {
+          "id": "ese-agency",
+          "title": "Ese Agency",
+          "subtitle": "Cinematic digital showroom for a Canadian 3D animation and spatial film studio",
+          "category": "Creative Studio • Web",
+          "fullCategory": "Creative Studio Platform & Digital Showcase",
+          "client": "Ese Creative Studios",
+          "year": "2026",
+          "country": "Canada",
+          "role": "Creative Director & Lead Frontend Designer",
+          "duration": "3 Months (2026)",
+          "card": {
+            "summary": "Cinematic digital showroom and editorial portfolio for a Canadian boutique studio specializing in luxury 3D animation and spatial brand films.",
+            "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+            "imageAlt": "Ese Agency Bespoke 3D Portfolio Showcase",
+            "urlBar": "ese.agency/showroom",
+            "roleLabel": "Creative Director & Lead Frontend",
+            "impactLabel": "Performance",
+            "impactValue": "98 Lighthouse Score",
+            "stack": [
+              "Editorial Typography",
+              "GSAP Animation",
+              "Asset Streaming"
+            ],
+            "hudType": "none"
+          },
+          "hero": {
+            "layout": "editorial-banner",
+            "backdropImage": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+            "accentColor": "#e5c378",
+            "urlBar": "ese.agency/showroom",
+            "ctaLabel": "Inspect Motion Architecture",
+            "ctaUrl": "#craft",
+            "frames": [
+              {
+                "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+                "caption": "Spatial Brand Film Showroom",
+                "deviceLabel": "Showroom"
+              }
+            ]
+          },
+          "sections": [
+            {
+              "id": "tldr",
+              "navLabel": "Overview",
+              "eyebrow": "TL;DR",
+              "heading": "Overview",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "ese-ov",
+                  "type": "paragraph",
+                  "text": "Ese Agency is an award-winning Canadian boutique studio specializing in 3D architectural animation, spatial brand films, and luxury creative experiences for global brand managers, producers, and architectural developers."
+                },
+                {
+                  "id": "ese-meta",
+                  "type": "metadata-grid",
+                  "items": [
+                    {
+                      "label": "Role",
+                      "values": [
+                        "Creative Director",
+                        "Lead Frontend Designer"
+                      ]
+                    },
+                    {
+                      "label": "Timeline",
+                      "values": [
+                        "3 Months (2026)"
+                      ]
+                    },
+                    {
+                      "label": "Client",
+                      "values": [
+                        "Ese Creative Studios",
+                        "Canada"
+                      ]
+                    },
+                    {
+                      "label": "Skills",
+                      "values": [
+                        "Creative Direction",
+                        "GSAP Motion",
+                        "Responsive Architecture",
+                        "Performance Tuning"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "brief",
+              "navLabel": "Brief",
+              "eyebrow": "The Brief",
+              "heading": "Their legacy portfolio was sluggish and visually cluttered — failing to reflect the fidelity of their 3D film craft.",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "ese-obj",
+                  "type": "bullet-list",
+                  "title": "Project Objectives",
+                  "style": "numbered",
+                  "items": [
+                    "Build a lightning-fast, typography-led digital showroom with 60fps video streaming",
+                    "Attain a 95+ Google Lighthouse performance score on mobile and desktop",
+                    "Generate qualified enterprise creative direction inquiries"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "benchmarks",
+              "navLabel": "Benchmarks",
+              "eyebrow": "Research & Benchmarking",
+              "heading": "Analyzing Awwwards Site of the Year showrooms for compression and typographic pacing",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "ese-bench-grid",
+                  "type": "media-grid",
+                  "columns": 2,
+                  "items": [
+                    {
+                      "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
+                      "title": "Media Streaming Latency",
+                      "caption": "Heavy unbuffered video reels stalled first paint across prospective agency producers."
+                    },
+                    {
+                      "image": "images/cdn/69c383913b738fa3d035a294_Services_3.jpg",
+                      "title": "Editorial Personality",
+                      "caption": "Replaced generic agency grids with bold serif hierarchy and disciplined monochrome whitespace."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "craft",
+              "navLabel": "Craft",
+              "eyebrow": "Architecture & Motion",
+              "heading": "Fullscreen Horizontal Reel -> Deep-Dive Project Dossiers -> Consultation Gateway",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "ese-split",
+                  "type": "split-two-col",
+                  "left": {
+                    "title": "Monochrome Luxury System",
+                    "text": "High-contrast monochrome architecture accented with subtle metallic gold states and fluid viewport choreography."
+                  },
+                  "right": {
+                    "title": "Hardware-Composited Streaming",
+                    "text": "Implemented progressive lazy image buffers and GPU-composited canvas transitions to eliminate buffering stutters."
+                  }
+                },
+                {
+                  "id": "ese-callout",
+                  "type": "callout",
+                  "eyebrow": "Performance Engineering",
+                  "title": "60fps Full-Bleed Transitions Without Buffering",
+                  "text": "By decoupling poster frame hydration from stream preloading and constraining animations strictly to transform/opacity layers, the showroom maintained 60fps across mobile and desktop."
+                }
+              ]
+            },
+            {
+              "id": "results",
+              "navLabel": "Results",
+              "eyebrow": "Impact",
+              "heading": "+130% inbound enterprise leads and 98 Lighthouse performance",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "ese-metrics",
+                  "type": "metrics-row",
+                  "metrics": [
+                    {
+                      "value": "+130%",
+                      "label": "Enterprise Leads",
+                      "context": "Increase in inbound creative direction requests"
+                    },
+                    {
+                      "value": "98",
+                      "label": "Lighthouse Score",
+                      "context": "Verified performance across mobile & desktop"
+                    },
+                    {
+                      "value": "SOTD",
+                      "label": "Design Recognition",
+                      "context": "Featured as Site of the Day internationally"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "status": "published",
+          "updatedAt": "2026-12-03T10:59:31.644Z",
+          "revision": 1,
+          "attachments": []
+        },
+        {
+          "id": "dark-redone",
+          "title": "Dark RedOne",
+          "subtitle": "Architectural LED display configurator and B2B procurement engine",
+          "category": "Enterprise B2B • Hardware Portal",
+          "fullCategory": "Enterprise Hardware Showcase & B2B Portal",
+          "client": "RedOne Displays GmbH",
+          "year": "2026",
+          "country": "Germany",
+          "role": "Lead Product Designer",
+          "duration": "4 Months (2026)",
+          "card": {
+            "summary": "Architectural LED display configuration and technical procurement platform enabling architects to calculate power grids, pitch scales, and instant CAD specs.",
+            "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+            "imageAlt": "Dark RedOne Enterprise LED Configurator Portal",
+            "urlBar": "darkredone.de/configurator",
+            "roleLabel": "Lead Product Designer",
+            "impactLabel": "Pipeline",
+            "impactValue": "€2.4M Qualified Leads",
+            "stack": [
+              "Product Configurator",
+              "B2B Procurement",
+              "Data Calculator"
+            ],
+            "hudType": "none"
+          },
+          "hero": {
+            "layout": "browser-frame",
+            "backdropImage": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+            "accentColor": "#ef4444",
+            "urlBar": "darkredone.de/configurator",
+            "ctaLabel": "Explore Configurator Flow",
+            "ctaUrl": "#configurator",
+            "frames": [
+              {
+                "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+                "caption": "Architectural LED Grid & Power Configurator",
+                "deviceLabel": "B2B Configurator"
+              }
+            ]
+          },
+          "sections": [
+            {
+              "id": "tldr",
+              "navLabel": "TL;DR",
+              "eyebrow": "TL;DR",
+              "heading": "Overview",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "dr-ov",
+                  "type": "paragraph",
+                  "text": "Dark RedOne is a premier German engineering manufacturer of massive architectural LED installations and digital stadium lighting systems built for architects, stadium lighting engineers, stage producers, and corporate procurement directors."
+                },
+                {
+                  "id": "dr-meta",
+                  "type": "metadata-grid",
+                  "items": [
+                    {
+                      "label": "Role",
+                      "values": [
+                        "Lead Product Designer"
+                      ]
+                    },
+                    {
+                      "label": "Timeline",
+                      "values": [
+                        "4 Months (2026)"
+                      ]
+                    },
+                    {
+                      "label": "Client",
+                      "values": [
+                        "RedOne Displays GmbH",
+                        "Germany"
+                      ]
+                    },
+                    {
+                      "label": "Skills",
+                      "values": [
+                        "B2B Enterprise UX",
+                        "Product Configurator",
+                        "Technical Data Viz",
+                        "Design Tokens"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "problem",
+              "navLabel": "Problem",
+              "eyebrow": "The Problem",
+              "heading": "Architectural procurement teams struggled with 200-page PDF spec sheets and manual LED wattage calculations.",
+              "variant": "callout-band",
+              "blocks": [
+                {
+                  "id": "dr-prob-p",
+                  "type": "paragraph",
+                  "text": "How might we empower both technical engineers and creative architects to configure stadium-scale LED walls, verify electrical load budgets, and generate bilingual CAD quote packages in minutes?"
+                }
+              ]
+            },
+            {
+              "id": "field-study",
+              "navLabel": "Field Study",
+              "eyebrow": "Contextual Inquiries",
+              "heading": "Field research across 12 German architectural firms and event production companies",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "dr-pain-cards",
+                  "type": "step-cards-grid",
+                  "columns": 3,
+                  "cards": [
+                    {
+                      "label": "[01] PROCUREMENT",
+                      "title": "Lengthy Email Quote Cycles",
+                      "body": "Back-and-forth PDF revisions delayed architectural tender submissions by weeks."
+                    },
+                    {
+                      "label": "[02] ENGINEERING",
+                      "title": "Manual Wattage Errors",
+                      "body": "Spreadsheet estimates for LED pitch and power distribution invited costly specification mistakes."
+                    },
+                    {
+                      "label": "[03] VISUALIZATION",
+                      "title": "Scale Blindness",
+                      "body": "Teams lacked a visual reference to preview real-world architectural installation scale."
+                    }
+                  ]
+                },
+                {
+                  "id": "dr-obj",
+                  "type": "bullet-list",
+                  "title": "Platform Objectives",
+                  "style": "numbered",
+                  "items": [
+                    "Develop an interactive product configurator allowing architects to customize LED wall dimensions",
+                    "Automatically generate exportable CAD packages, electrical load budgets, and formal quote requests",
+                    "Support multi-lingual German and English procurement workflows"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "configurator",
+              "navLabel": "Configurator",
+              "eyebrow": "The Solution",
+              "heading": "Interactive 3D Configurator -> Instant Spec Generator -> Enterprise RFP Gateway",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "dr-img",
+                  "type": "image-showcase",
+                  "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
+                  "frame": "browser",
+                  "caption": "Real-time LED wall dimension, pixel pitch, and electrical load budget calculator."
+                },
+                {
+                  "id": "dr-split",
+                  "type": "split-two-col",
+                  "left": {
+                    "title": "Precision Industrial System",
+                    "text": "Rigorous industrial design tokens with crisp technical data grids and high-visibility load threshold indicators."
+                  },
+                  "right": {
+                    "title": "Visual Calculator Feedback",
+                    "text": "Made complex hardware tolerances accessible to both engineers and architects via immediate visual scale feedback."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "impact",
+              "navLabel": "Impact",
+              "eyebrow": "Enterprise Impact",
+              "heading": "€2.4M qualified Q1 pipeline and 45% faster technical support",
+              "variant": "default",
+              "blocks": [
+                {
+                  "id": "dr-metrics",
+                  "type": "metrics-row",
+                  "metrics": [
+                    {
+                      "value": "€2.4M",
+                      "label": "Q1 Pipeline",
+                      "context": "Qualified enterprise leads generated in Q1"
+                    },
+                    {
+                      "value": "-45%",
+                      "label": "Support Inquiry Time",
+                      "context": "Reduction in manual specification tickets"
+                    },
+                    {
+                      "value": "EU-Wide",
+                      "label": "Sales Standard",
+                      "context": "Standardized across European sales teams"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "status": "published",
+          "updatedAt": "2026-12-03T10:59:31.645Z",
+          "revision": 1,
+          "attachments": []
+        }
+      ]
+    }
+  ]
+}

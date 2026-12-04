@@ -67,15 +67,18 @@
             {
               "label": "My Role",
               "values": [
-                "UI/UX Product Designer",
-                "End-to-end Product Discovery & Information Architecture"
+                "Product Designer",
+                "( End-to-end Product Discovery & Information Architecture )"
               ]
             },
             {
               "label": "Tooling",
               "values": [
                 "Figma",
-                "Claude code .Antigravity CLI"
+                "Claude code",
+                "Antigravity CLI",
+                "Supabase",
+                "Netlify"
               ]
             },
             {
@@ -88,8 +91,12 @@
             {
               "label": "Core Scope",
               "values": [
-                "Dual-mode Seeker <-> Creator",
-                "Eligibility lock, Work Bros, Rate Negotiate, Admin QA & payouts"
+                "A multi-role gig platform for job discovery",
+                "applications",
+                "pay negotiation",
+                "shift management",
+                "verification",
+                "and payments."
               ]
             }
           ]
@@ -130,7 +137,7 @@
         {
           "id": "sg-prob-p",
           "type": "paragraph",
-          "text": "Indian event staffing enforces 18+ age, gender splits, height brackets, dress codes, and multi-day IST windows. My strategy blocks impossible bids upfront and tailors density to each role."
+          "text": "Job seekers struggle to find shifts that match their eligibility, availability, and expected pay, while job creators face challenges coordinating reliable workers, managing last-minute changes, and ensuring fair payouts. Without a connected system for shift scheduling, transparent negotiations, and worker verification, both sides experience unnecessary friction and uncertainty. SuperGIG aims to bridge this gap through a more structured, transparent, and trustworthy gig-work experience."
         },
         {
           "id": "sg-prob-metrics",
@@ -181,15 +188,13 @@
       "id": "users",
       "navLabel": "3. Users",
       "eyebrow": "03 / TARGET USERS",
-      "heading": "Three hypothesis proto-personas grounded in role rules and agency scenarios",
+      "heading": "Three user roles. Three different needs. One connected gig marketplace.",
       "variant": "callout-band",
       "blocks": [
         {
-          "id": "sg-users-transparency",
-          "type": "callout",
-          "eyebrow": "Research Scope",
-          "title": "Hypothesis proto-personas (no live interviews or telemetry yet)",
-          "text": "Roles synthesize seeded scenarios and business rules pending post-launch sessions."
+          "id": "blk-mx97bsnv-j7ka",
+          "type": "paragraph",
+          "text": "To understand the different needs across SuperGIG, I mapped three hypothesis-based proto-personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
         },
         {
           "id": "sg-personas",
@@ -198,18 +203,18 @@
           "cards": [
             {
               "label": "JOB SEEKER • HYPOTHESIS",
-              "title": "Rohan Sharma (25, Mumbai)",
-              "body": "Scans ₹1,500–₹2,500/day weekend shifts on commute. Needs instant eligibility clarity, safety via Work Bros pairing, travel-rate negotiation & payout tracking."
+              "title": "Rohan Sharma, 25 — Event Crew Member, Mumbai",
+              "body": "Rohan looks for flexible weekend shifts while commuting. He needs to quickly identify eligible opportunities, avoid scheduling conflicts, apply with a trusted buddy, negotiate fair rates, and keep track of his earnings."
             },
             {
               "label": "JOB CREATOR • HYPOTHESIS",
-              "title": "Priya Patel (Patel Web Solutions)",
-              "body": "Hires co-ed crews on laptop/mobile and also works Seeker shifts. Needs quick gender splits, candidate checks, prorated partial pay & instant waitlist backfill."
+              "title": "Priya Patel — Agency Founder, Patel Web Solutions",
+              "body": "Priya manages event staffing across multiple locations. She needs a faster way to publish shifts, define crew requirements and pay rates, compare applicants, coordinate hiring, and fill vacant positions when workers drop out."
             },
             {
               "label": "OPERATIONS ADMIN • HYPOTHESIS",
-              "title": "Moderation Lead (1280px+)",
-              "body": "Trust reviewer inspecting pay rates, slot counts, shift rules & creator history side-by-side. Needs enforced rejection reasons and fast user suspension."
+              "title": "Moderation Lead — SuperGIG Operations",
+              "body": "The moderation lead oversees marketplace quality and trust. They need a clear view of job submissions, creator details, shift requirements, and payment terms to review listings, provide rejection feedback, and manage account restrictions efficiently."
             }
           ]
         }
@@ -323,17 +328,22 @@
       "id": "ia",
       "navLabel": "5. IA & Flows",
       "eyebrow": "05 / ARCHITECTURE & FLOWS",
-      "heading": "Role-segregated workspaces wired to marketplace rules",
+      "heading": "A role-based architecture built around seamless marketplace journeys",
       "variant": "default",
       "blocks": [
         {
+          "id": "blk-mx97kiz4-nbwg",
+          "type": "paragraph",
+          "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation."
+        },
+        {
           "id": "sg-ia-img",
           "type": "image-showcase",
-          "title": "Information Architecture & Role Switcher",
+          "title": "Information Architecture & Role-Based Navigation",
           "image": "images/supergig/ia-diagram.png",
           "frame": "none",
           "fit": "contain",
-          "caption": "Guests verify via +91 OTP/Google into Seeker or Creator modes with header switching; new gigs require Admin approval before publishing."
+          "caption": "Users enter through phone OTP (+91) or Google authentication, select their preferred role, and complete a guided profile setup. A role switcher enables movement between Seeker and Creator experiences, while Admin approval ensures every published gig meets platform requirements."
         },
         {
           "id": "sg-ia-zones",
@@ -341,23 +351,23 @@
           "columns": 2,
           "cards": [
             {
-              "label": "ZONE 01 • ENTRY",
-              "title": "Public & Onboarding",
-              "body": "Landing -> Public Feed Preview -> +91 OTP / Google -> Role Picker -> Core Profile (18+ DOB, gender, height, city)."
+              "label": "ZONE 01 • ENTRY & ONBOARDING",
+              "title": "A guided entry into the marketplace",
+              "body": "Landing Page → Public Feed Preview → OTP / Google Authentication → Role Selection → Profile Setup (18+ verification, gender, height, location)."
             },
             {
               "label": "ZONE 02 • SEEKER (4 TABS)",
-              "title": "Mobile Discovery & Payouts",
-              "body": "• Home: Counters, 40% prompt & picks\n• Browse: Search, category pills & matched feed\n• Applied: Submissions (pending/waitlisted) vs. Active/Completed/Payments\n• Profile: Weighted builder, KYC & role switch"
+              "title": "Discover opportunities. Manage applications. Track earnings.",
+              "body": "Home: Personalised recommendations, profile completion prompts, and activity overview.\nBrowse: Search, category filters, and eligibility-based gig discovery.\nApplied: Application tracking across pending, waitlisted, active, and completed gigs, with payment history.\nProfile: Profile completion, identity verification, personal details, and role switching."
             },
             {
-              "label": "ZONE 03 • CREATOR (4 TABS)",
-              "title": "Hiring & Settlement",
+              "label": "ZONE 03 • CREATOR WORKSPACE",
+              "title": "Create gigs. Find talent. Manage hiring.",
               "body": "• Dashboard: Active, pending, applicants & hired\n• Post Job: Publish or duplicate gigs\n• My Jobs: Candidate rosters & checkout\n• Profile: Company info & Seeker switcher"
             },
             {
               "label": "ZONE 04 • ADMIN (3 TABS)",
-              "title": "Governance Suite",
+              "title": "Maintain quality, trust, and marketplace governance.",
               "body": "• Stats: KPIs (Users, Pending, Live, Bids)\n• Queue: Pending, Reviewing, Approved, Rejected\n• Users: Search, KYC check, bans & global ledger"
             }
           ]
@@ -365,7 +375,7 @@
         {
           "id": "sg-blueprint-table",
           "type": "table",
-          "title": "Service Blueprint Across Roles",
+          "title": "Service Blueprint — Connecting Experience with System Logic",
           "columns": [
             "Stage",
             "Frontstage Flow",
@@ -374,25 +384,30 @@
           "rows": [
             [
               "Onboarding",
-              "OTP/Google -> Role Picker -> Lean Profile",
-              "Supabase Auth phone lock, 18+ floor, dual-role state"
+              "OTP / Google → Role Selection → Profile Setup",
+              "Supabase authentication, phone verification, 18+ eligibility, and dual-role support."
             ],
             [
               "Publishing",
-              "Post Job (venues, IST times, gender splits/pay, <=3 tags) -> Queue",
-              "Pending hold until Admin approves or writes >= 5-char rejection"
+              "\tCreate Gig → Define Requirements & Rates → Submit for Approval",
+              "IST scheduling, gender-based pay slots, maximum three tags, and mandatory Admin approval before publishing."
             ],
             [
               "Hiring",
-              "Eligible Feed, Work Bro toggle, Rate Negotiate, Roster Accept",
-              "Gender slot limits, height bounds & IST auto-withdraw on overlap"
+              "\tDiscover Gigs → Apply → Negotiate Rates → Confirm Hiring",
+              "Eligibility matching, gender-based slot limits, height requirements, and automatic withdrawal for scheduling conflicts."
             ],
             [
               "Settlement",
-              "2-step withdraw, Seeker ledger, Creator checkout & Waitlist",
-              "24h cancel lock, slot-reopen alert, V2 proration & backfill"
+              "\tCheckout → Track Payments → Withdraw Earnings",
+              "Two-step withdrawal, transaction ledger, cancellation rules, waitlist handling, and future prorated payouts and replacement hiring."
             ]
           ]
+        },
+        {
+          "id": "blk-mx97u4jc-ch5w",
+          "type": "paragraph",
+          "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system."
         }
       ]
     },
@@ -400,46 +415,48 @@
       "id": "wireframes",
       "navLabel": "6. Wireframes",
       "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
-      "heading": "Four structural explorations solving clutter, form fatigue, and drop-offs",
+      "heading": "From early UI explorations to a structured gig discovery experience",
       "variant": "default",
       "blocks": [
         {
+          "id": "blk-mx9emay8-5g56",
+          "type": "paragraph",
+          "text": "Explored and refined key Seeker screens to improve information hierarchy, simplify gig discovery, and make application tracking easier."
+        },
+        {
           "id": "sg-wf-grid",
           "type": "media-grid",
-          "title": "Wireframe Explorations (1–4)",
+          "title": "Wireframe Explorations-four key UI design explorations",
           "columns": 2,
           "aspect": "wide",
           "items": [
             {
               "image": "images/supergig/wf-a-card-tags.png",
-              "title": "1 / Scannable Card & Eligibility Chip",
-              "caption": "Capped tags to 3 + overflow and added \"Showing shifts matching Male • 5.8ft\"."
+              "title": "JOB CARD EVOLUTION",
+              "caption": "Explored multiple card layouts to improve content hierarchy, making job details, payment, requirements, availability, and Work Bros easier to scan."
             },
             {
               "image": "images/supergig/wf-b-4step-wizard.png",
-              "title": "2 / 4-Step Creator Wizard",
-              "caption": "Chunked 8 sections into Role, IST Schedule, Gender Splits & Preview with draft recovery."
+              "title": "HOME & DISCOVERY",
+              "caption": "Designed the home experience around profile completion, recommended opportunities, and quick access to relevant gigs."
             },
             {
               "image": "images/supergig/wf-c-admin-split.png",
-              "title": "3 / 1280px Desktop Split-Pane",
-              "caption": "360px queue rail beside an 800px inspector eliminates blank laptop margins."
+              "title": " GIG BROWSING & DETAILS",
+              "caption": "Structured gig listings with clear information on location, schedule, pay, eligibility, required documents, and application actions."
             },
             {
               "image": "images/supergig/wf-d-partial-backfill.png",
-              "title": "4 / Partial Pay & Waitlist Backfill",
-              "caption": "Adds hourly/half-day adjustments with reason plus 1-tap waitlist replacement."
+              "title": "APPLICATION TRACKING",
+              "caption": "Designed separate application states for Active, Completed, and Rejected gigs, helping users understand their application progress and access relevant opportunities."
             }
           ]
         },
         {
-          "id": "sg-proto-showcase",
-          "type": "image-showcase",
-          "title": "Interactive Prototype: Prorated Settlement & Urgent Backfill",
-          "image": "images/supergig/prototype-proration-backfill.png",
-          "frame": "none",
-          "fit": "contain",
-          "caption": "Hour settlement presets (8/8 hrs ₹2,500, 6/8 hrs ₹1,875, 4/8 hrs ₹1,250, 0 hrs ₹0) paired with a 15-minute urgent replacement offer."
+          "id": "blk-mx9epgr3-tt8u",
+          "type": "subheading",
+          "title": "Design Focus",
+          "text": "Clearer information → Easier discovery → Confident applications → Better status visibility"
         }
       ]
     },
@@ -794,7 +811,7 @@
     }
   ],
   "status": "published",
-  "updatedAt": "2026-12-03T11:09:31.683Z",
-  "revision": 2,
+  "updatedAt": "2026-12-04T20:12:12.807Z",
+  "revision": 3,
   "attachments": []
 }
