@@ -48,7 +48,26 @@ test('cmsValidator normalizes, preserves custom fields, validates, and scans ass
   assert.ok(valBad.errors.some((e) => e.field === 'hero.ctaUrl'));
 
   const refs = validator.extractAssetRefs(norm);
-  assert.ok(refs.length >= 30, 'SuperGIG should extract all 30+ media references');
+  const expectedUrls = new Set();
+  for (const img of norm.hero?.galleryImages || []) {
+    if (img?.src) expectedUrls.add(img.src);
+  }
+  for (const sec of norm.sections || []) {
+    for (const blk of sec.blocks || []) {
+      if (blk.image) expectedUrls.add(blk.image);
+      for (const item of blk.items || []) {
+        if (item?.image) expectedUrls.add(item.image);
+      }
+      for (const slide of blk.slides || []) {
+        if (slide?.image) expectedUrls.add(slide.image);
+      }
+    }
+  }
+  assert.ok(refs.length >= expectedUrls.size && expectedUrls.size > 0, 'SuperGIG should extract every hero and section media reference');
+  const extractedSet = new Set(refs.map((r) => r.url));
+  for (const url of expectedUrls) {
+    assert.ok(extractedSet.has(url), `Missing extracted media reference: ${url}`);
+  }
 });
 
 test('cmsStorage saves drafts, offline assets, and enforces revision pruning', async () => {
