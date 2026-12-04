@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-04T20:12:12.875Z",
+  "updatedAt": "2026-12-04T20:30:24.581Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -435,22 +435,22 @@
               "aspect": "wide",
               "items": [
                 {
-                  "image": "images/supergig/wf-a-card-tags.png",
+                  "image": "images/supergig/wf-job-card-evolution.jpg",
                   "title": "JOB CARD EVOLUTION",
                   "caption": "Explored multiple card layouts to improve content hierarchy, making job details, payment, requirements, availability, and Work Bros easier to scan."
                 },
                 {
-                  "image": "images/supergig/wf-b-4step-wizard.png",
+                  "image": "images/supergig/wf-home-discovery.jpg",
                   "title": "HOME & DISCOVERY",
                   "caption": "Designed the home experience around profile completion, recommended opportunities, and quick access to relevant gigs."
                 },
                 {
-                  "image": "images/supergig/wf-c-admin-split.png",
+                  "image": "images/supergig/wf-gig-browsing-details.jpg",
                   "title": " GIG BROWSING & DETAILS",
                   "caption": "Structured gig listings with clear information on location, schedule, pay, eligibility, required documents, and application actions."
                 },
                 {
-                  "image": "images/supergig/wf-d-partial-backfill.png",
+                  "image": "images/supergig/wf-application-tracking.jpg",
                   "title": "APPLICATION TRACKING",
                   "caption": "Designed separate application states for Active, Completed, and Rejected gigs, helping users understand their application progress and access relevant opportunities."
                 }
@@ -815,8 +815,8 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.807Z",
-      "revision": 3,
+      "updatedAt": "2026-12-04T20:30:24.579Z",
+      "revision": 4,
       "attachments": []
     },
     {

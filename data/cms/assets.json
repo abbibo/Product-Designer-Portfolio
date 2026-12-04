@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-04T20:23:37.561Z",
+  "updatedAt": "2026-12-04T20:30:36.047Z",
   "assets": [
     {
       "id": "ast-04a236e1f7f0",
@@ -1749,6 +1749,24 @@
       "updatedAt": "2026-12-02T12:42:37.339Z"
     },
     {
+      "id": "ast-f6f9f2878c25",
+      "path": "images/supergig/wf-application-tracking.jpg",
+      "filename": "wf-application-tracking.jpg",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/jpeg",
+      "size": 112338,
+      "width": 1024,
+      "height": 601,
+      "alt": "wf application tracking",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": true,
+      "createdAt": "2026-12-04T20:30:15.577Z",
+      "updatedAt": "2026-12-04T20:27:56.600Z"
+    },
+    {
       "id": "ast-5ca35c2e5e85",
       "path": "images/supergig/wf-b-4step-wizard.png",
       "filename": "wf-b-4step-wizard.png",
@@ -1801,6 +1819,60 @@
       "existsOnDisk": true,
       "createdAt": "2026-12-02T16:22:47.213Z",
       "updatedAt": "2026-12-02T12:51:48.029Z"
+    },
+    {
+      "id": "ast-522a86af23a9",
+      "path": "images/supergig/wf-gig-browsing-details.jpg",
+      "filename": "wf-gig-browsing-details.jpg",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/jpeg",
+      "size": 110189,
+      "width": 1024,
+      "height": 519,
+      "alt": "wf gig browsing details",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": true,
+      "createdAt": "2026-12-04T20:30:15.575Z",
+      "updatedAt": "2026-12-04T20:27:56.602Z"
+    },
+    {
+      "id": "ast-3760e9d4a0d8",
+      "path": "images/supergig/wf-home-discovery.jpg",
+      "filename": "wf-home-discovery.jpg",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/jpeg",
+      "size": 70172,
+      "width": 1024,
+      "height": 390,
+      "alt": "wf home discovery",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": true,
+      "createdAt": "2026-12-04T20:30:15.574Z",
+      "updatedAt": "2026-12-04T20:27:56.604Z"
+    },
+    {
+      "id": "ast-97d25527af3c",
+      "path": "images/supergig/wf-job-card-evolution.jpg",
+      "filename": "wf-job-card-evolution.jpg",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/jpeg",
+      "size": 49921,
+      "width": 1024,
+      "height": 321,
+      "alt": "wf job card evolution",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": true,
+      "createdAt": "2026-12-04T20:30:15.571Z",
+      "updatedAt": "2026-12-04T20:27:56.598Z"
     }
   ]
 }
