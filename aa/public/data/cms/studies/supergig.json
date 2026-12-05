@@ -36,9 +36,9 @@
     "ctaLabel": "Explore Core Screens",
     "ctaUrl": "#ui-designs",
     "placeholderTitle": "SuperGIG presentation mockup",
-    "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 10 chapters and 40 visuals appear below.",
+    "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 9 chapters and 27 visuals appear below.",
     "slotDimensions": "1740 × 960 px (16:9)",
-    "captureSummary": "10 chapters • 40 visuals below",
+    "captureSummary": "9 chapters • 27 visuals below",
     "frames": [
       {
         "image": "",
@@ -483,8 +483,8 @@
     },
     {
       "id": "ui-designs",
-      "navLabel": "8. Core Screens",
-      "eyebrow": "08 / CORE UI SCREENS",
+      "navLabel": "7. Core Screens",
+      "eyebrow": "07 / CORE UI SCREENS",
       "heading": "Core UI screens covering the complete SuperGIG experience.",
       "variant": "default",
       "blocks": [
@@ -618,8 +618,8 @@
     },
     {
       "id": "decisions",
-      "navLabel": "9. Decisions & Edge Cases",
-      "eyebrow": "09 / DECISIONS, EDGE CASES & TECH",
+      "navLabel": "8. Decisions & Edge Cases",
+      "eyebrow": "08 / DECISIONS, EDGE CASES & TECH",
       "heading": "Key UX trade-offs, failure recovery and engineering constraints",
       "variant": "default",
       "blocks": [
@@ -773,8 +773,8 @@
     },
     {
       "id": "outcomes",
-      "navLabel": "10. Outcomes",
-      "eyebrow": "10 / OUTCOMES & NEXT PLAN",
+      "navLabel": "9. Outcomes",
+      "eyebrow": "09 / OUTCOMES & NEXT PLAN",
       "heading": "From design decisions to measurable product improvements",
       "variant": "default",
       "blocks": [
@@ -801,7 +801,7 @@
     }
   ],
   "status": "published",
-  "updatedAt": "2026-12-05T12:23:06.820Z",
-  "revision": 11,
+  "updatedAt": "2026-12-05T13:18:21.093Z",
+  "revision": 12,
   "attachments": []
 }

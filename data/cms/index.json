@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-05T12:23:06.917Z",
+  "updatedAt": "2026-12-05T13:18:21.095Z",
   "order": [
     "supergig",
     "wowra-ring",
@@ -15,8 +15,8 @@
       "category": "Gig Marketplace • 3-Role Staffing",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.820Z",
-      "revision": 11
+      "updatedAt": "2026-12-05T13:18:21.093Z",
+      "revision": 12
     },
     "wowra-ring": {
       "id": "wowra-ring",
