@@ -1870,6 +1870,32 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     return moveCaseStudyTo(idx, idx + delta);
   }
 
+  function syncNumberedSectionPrefixes(cs) {
+    const secs = cs?.sections;
+    if (!Array.isArray(secs) || secs.length === 0) return;
+    const numberedCount = secs.filter((s) => /^\d+\.\s+/.test(String(s?.navLabel || '').trim())).length;
+    if (numberedCount >= 2) {
+      secs.forEach((sec, idx) => {
+        const num = idx + 1;
+        const pad = String(num).padStart(2, '0');
+        const rawNav = String(sec.navLabel || '').trim();
+        const navBody = rawNav.replace(/^\d+\.\s*/, '');
+        sec.navLabel = `${num}. ${navBody || `Section ${num}`}`;
+        const rawEye = String(sec.eyebrow || '').trim();
+        if (rawEye) {
+          const eyeBody = rawEye.replace(/^\d{1,2}\s*\/\s*/, '');
+          sec.eyebrow = `${pad} / ${eyeBody}`;
+        }
+      });
+    }
+    if (cs.hero?.captureSummary && /^\d+\s+chapters\b/i.test(cs.hero.captureSummary)) {
+      cs.hero.captureSummary = cs.hero.captureSummary.replace(/^\d+(\s+chapters\b)/i, `${secs.length}$1`);
+    }
+    if (cs.hero?.placeholderNote && /\bAll\s+\d+\s+chapters\b/i.test(cs.hero.placeholderNote)) {
+      cs.hero.placeholderNote = cs.hero.placeholderNote.replace(/(\bAll\s+)\d+(\s+chapters\b)/i, `$1${secs.length}$2`);
+    }
+  }
+
   function addSection(caseId, sectionDraft = {}) {
     return updateCaseStudy(caseId, (cs) => {
       const existingSecIds = new Set((cs.sections || []).map((s) => s.id));
@@ -1884,6 +1910,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
         blocks: Array.isArray(sectionDraft.blocks) ? sectionDraft.blocks : [createDefaultBlock('paragraph')]
       };
       cs.sections = [...(cs.sections || []), sec];
+      syncNumberedSectionPrefixes(cs);
       return cs;
     }, { coalesceUndo: false, reason: 'add-section' });
   }
@@ -1900,6 +1927,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     return updateCaseStudy(caseId, (cs) => {
       if (!cs.sections || cs.sections.length <= 1) return cs;
       cs.sections.splice(secIndex, 1);
+      syncNumberedSectionPrefixes(cs);
       return cs;
     }, { coalesceUndo: false, reason: 'remove-section' });
   }
@@ -1911,6 +1939,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
       }
       const [sec] = cs.sections.splice(fromIdx, 1);
       cs.sections.splice(toIdx, 0, sec);
+      syncNumberedSectionPrefixes(cs);
       return cs;
     }, { coalesceUndo: false, reason: 'reorder-section' });
   }

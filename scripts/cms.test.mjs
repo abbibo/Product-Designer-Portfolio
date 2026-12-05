@@ -167,6 +167,14 @@ test('caseStudiesStore CRUD, drag-and-drop moves, undo/redo, missing-asset detec
 
   // Invalid import throws
   await assert.rejects(() => store.importJson('{"caseStudies":[]}'), /non-empty/);
+
+  // Numbered chapters renumber automatically on delete/reorder without gaps
+  store.removeSection('supergig', 5); // remove 6. Wireframes
+  const afterRemoveSecs = store.getById('supergig').sections;
+  assert.equal(afterRemoveSecs[5].navLabel, '6. Core Screens');
+  assert.equal(afterRemoveSecs[5].eyebrow, '06 / CORE UI SCREENS');
+  assert.equal(afterRemoveSecs[7].navLabel, '8. Outcomes');
+  store.undo();
 });
 
 test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF upload, publish, revision restore & cleanup', async () => {
