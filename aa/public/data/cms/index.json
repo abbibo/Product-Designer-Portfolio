@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-04T22:04:24.844Z",
+  "updatedAt": "2026-12-05T12:23:06.917Z",
   "order": [
     "supergig",
     "wowra-ring",
@@ -15,8 +15,8 @@
       "category": "Gig Marketplace • 3-Role Staffing",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-04T22:04:24.842Z",
-      "revision": 5
+      "updatedAt": "2026-12-05T12:23:06.820Z",
+      "revision": 11
     },
     "wowra-ring": {
       "id": "wowra-ring",
@@ -24,7 +24,7 @@
       "category": "HealthTech • Wearable IoT",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.824Z",
+      "updatedAt": "2026-12-05T12:23:06.846Z",
       "revision": 1
     },
     "realistic-green": {
@@ -33,7 +33,7 @@
       "category": "EdTech • Enterprise LMS",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.839Z",
+      "updatedAt": "2026-12-05T12:23:06.864Z",
       "revision": 1
     },
     "ese-agency": {
@@ -42,7 +42,7 @@
       "category": "Creative Studio • Web",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.852Z",
+      "updatedAt": "2026-12-05T12:23:06.881Z",
       "revision": 1
     },
     "dark-redone": {
@@ -51,7 +51,7 @@
       "category": "Enterprise B2B • Hardware Portal",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.863Z",
+      "updatedAt": "2026-12-05T12:23:06.901Z",
       "revision": 1
     }
   }

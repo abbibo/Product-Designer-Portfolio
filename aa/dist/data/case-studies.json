@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-04T22:04:24.844Z",
+  "updatedAt": "2026-12-05T12:23:06.917Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -383,7 +383,7 @@
                 {
                   "label": "ZONE 02 • SEEKER (4 TABS)",
                   "title": "Discover opportunities. Manage applications. Track earnings.",
-                  "body": "Home: Recommendations and activity overview.\n\nBrowse: Search, filters, and matched gigs.\n\nApplied: Application status and payment tracking.\n\nProfile: Personal details, KYC, and settings."
+                  "body": "Home: Recommendations and activity overview.\nBrowse: Search, filters, and matched gigs.\nApplied: Application status and payment tracking.\nProfile: Personal details, KYC, and settings."
                 },
                 {
                   "label": "ZONE 03 • CREATOR WORKSPACE",
@@ -486,60 +486,10 @@
           ]
         },
         {
-          "id": "system",
-          "navLabel": "7. UI & Copy",
-          "eyebrow": "07 / DESIGN SYSTEM & COPY",
-          "heading": "High-contrast tokens, 13px–16px type guardrails, and honest microcopy",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "sg-sys-media",
-              "type": "media-grid",
-              "title": "Figma Variables & Mobile Typography Scale",
-              "columns": 2,
-              "aspect": "wide",
-              "items": [
-                {
-                  "image": "images/supergig/design-system-colors.png",
-                  "title": "Color Tokens",
-                  "caption": "#000000 canvas + #333333 cards; #7D39EB/#B28BFF borders/tabs; #C6FF33/#D9FF66 strictly for primary CTAs & ₹ pay; #FFFFFF + 50–60% ink."
-                },
-                {
-                  "image": "images/supergig/design-system-typography.png",
-                  "title": "Type & Touch Floors",
-                  "caption": "Plus Jakarta Sans (600–700) for titles, ₹ pay & CTAs; DM Sans (400–500) for metadata. Floors: 13px labels, 14px CTA, 15px body, 16px zoom-safe inputs."
-                }
-              ]
-            },
-            {
-              "id": "sg-copy-cards",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "TONE • ENTRY",
-                  "title": "Direct value positioning",
-                  "body": "\"The Premium Gig Marketplace For India's Best Minds.\", \"Connect. Work. Earn.\" & \"Choose Your Journey\"."
-                },
-                {
-                  "label": "TONE • GUIDANCE",
-                  "title": "Context beside key actions",
-                  "body": "\"Apply together to secure shifts side-by-side\" (Work Bros); counter-offers \"within 10–15% of original budget\"."
-                },
-                {
-                  "label": "TONE • TRUST",
-                  "title": "Plain manual boundaries",
-                  "body": "\"Checks are carried out manually by the Supergig team\" (KYC) & brief rejection prompts."
-                }
-              ]
-            }
-          ]
-        },
-        {
           "id": "ui-designs",
           "navLabel": "8. Core Screens",
           "eyebrow": "08 / CORE UI SCREENS",
-          "heading": "Figma Auto Layout flows across 390×844 mobile and 1280×800 desktop",
+          "heading": "Core UI screens covering the complete SuperGIG experience.",
           "variant": "default",
           "blocks": [
             {
@@ -552,22 +502,22 @@
                 {
                   "image": "images/supergig/ui-01-landing.png",
                   "title": "01 / Landing",
-                  "caption": "Hire / Find Work CTA & 3 value tiles."
+                  "caption": "Role-based entry points for hiring and finding work."
                 },
                 {
                   "image": "images/supergig/ui-02-public-feed.png",
                   "title": "02 / Public Feed",
-                  "caption": "Guest shift cards before sign-in."
+                  "caption": "Preview available gigs before signing in."
                 },
                 {
                   "image": "images/supergig/ui-03-signin.png",
-                  "title": "03 / +91 OTP & Google",
-                  "caption": "Phone OTP, Google & test roles."
+                  "title": "03 / Authentication",
+                  "caption": "Phone OTP and Google sign-in."
                 },
                 {
                   "image": "images/supergig/ui-04-role-picker.png",
-                  "title": "04 / Role Onboarding",
-                  "caption": "Split Seeker vs. Creator entry."
+                  "title": "04 / Role Selection",
+                  "caption": "Choose between Seeker and Creator."
                 }
               ]
             },
@@ -581,32 +531,32 @@
                 {
                   "image": "images/supergig/ui-05-core-profile.png",
                   "title": "05 / Core Profile",
-                  "caption": "Verified phone, 18+ DOB, gender, height & city."
+                  "caption": "Essential details and eligibility setup."
                 },
                 {
                   "image": "images/supergig/ui-06-male-feed.png",
                   "title": "06 / Male Feed",
-                  "caption": "Eligibility filter, Work Bros & 0/10 SLOTS counter."
+                  "caption": "Matched shifts, filters, and Work Bros."
                 },
                 {
                   "image": "images/supergig/ui-07-female-feed.png",
                   "title": "07 / Female Feed",
-                  "caption": "Surfaces 3 female-eligible hospitality shifts."
+                  "caption": "Gender-eligible gig recommendations."
                 },
                 {
                   "image": "images/supergig/ui-08-gig-detail.png",
                   "title": "08 / Gig Detail",
-                  "caption": "Itinerary, dress code, 24h rules & sticky pay bar."
+                  "caption": "Shift information, requirements, and payment details."
                 },
                 {
                   "image": "images/supergig/ui-09-rate-negotiate.png",
                   "title": "09 / Rate Negotiation",
-                  "caption": "Bottom sheet with 10–15% offer tip."
+                  "caption": "In-app pay negotiation with offer guidance."
                 },
                 {
                   "image": "images/supergig/ui-10-seeker-payouts.png",
                   "title": "10 / Seeker Payments",
-                  "caption": "₹30,000 Confirmed Paid across 5 gigs."
+                  "caption": "Earnings and payout tracking."
                 }
               ]
             },
@@ -620,22 +570,22 @@
                 {
                   "image": "images/supergig/ui-11-creator-dashboard.png",
                   "title": "11 / Creator Home",
-                  "caption": "Pipeline KPIs & review history."
+                  "caption": "Hiring overview and approval status."
                 },
                 {
                   "image": "images/supergig/ui-12-creator-jobs.png",
                   "title": "12 / My Jobs",
-                  "caption": "Active, Completed & Payments tabs."
+                  "caption": "Manage active and completed postings."
                 },
                 {
                   "image": "images/supergig/ui-13-creator-post-job.png",
                   "title": "13 / Post Opportunity",
-                  "caption": "Multi-section builder & tag chips."
+                  "caption": "Structured gig creation with requirement fields."
                 },
                 {
                   "image": "images/supergig/ui-14-creator-candidates.png",
                   "title": "14 / Roster",
-                  "caption": "HIRED crew, bids, phones & slot release."
+                  "caption": "Review applicants, bids, and hired candidates."
                 }
               ]
             },
@@ -649,22 +599,22 @@
                 {
                   "image": "images/supergig/ui-15-admin-queue.png",
                   "title": "15 / Review Queue",
-                  "caption": "4-tab queue with Approve / Reject."
+                  "caption": "Review and approve gig submissions."
                 },
                 {
                   "image": "images/supergig/ui-16-admin-reject.png",
                   "title": "16 / Reject Modal",
-                  "caption": "Mandatory written reason to Creator."
+                  "caption": "Provide clear rejection reasons."
                 },
                 {
                   "image": "images/supergig/ui-17-admin-users.png",
                   "title": "17 / User Bans",
-                  "caption": "Role badges with Suspend / Ban actions."
+                  "caption": "Manage user accounts, suspensions, and bans."
                 },
                 {
                   "image": "images/supergig/ui-18-admin-ledger.png",
                   "title": "18 / Global Bids",
-                  "caption": "Ledger across all 9 submitted bids."
+                  "caption": "Monitor applications and marketplace activity."
                 }
               ]
             }
@@ -720,37 +670,43 @@
               ]
             },
             {
+              "id": "blk-mxacs33g-tpac",
+              "type": "subheading",
+              "title": "Balancing user flexibility, operational control, and marketplace trust.",
+              "text": "Every design decision involved balancing user convenience with platform reliability. These trade-offs shaped how SuperGIG handles onboarding, job discovery, hiring, payments, and shift management."
+            },
+            {
               "id": "blk-mx9hpl5w-wzn1",
               "type": "step-cards-grid",
               "columns": 3,
               "cards": [
                 {
-                  "label": "DECISION 01 • SWITCHER",
+                  "label": "DECISION 01",
                   "title": "Role Flexibility vs. Navigation Complexity",
                   "body": "One account supports both Seeker and Creator roles through a shared login and role switcher, avoiding duplicate accounts while keeping each workspace task-focused."
                 },
                 {
-                  "label": "DECISION 02 • ONBOARDING",
+                  "label": "DECISION 02",
                   "title": "Faster Onboarding vs. Profile Completeness",
                   "body": "A four-field profile gate reduces initial friction, while profile-completion prompts encourage users to add skills, experience, and other details later."
                 },
                 {
-                  "label": "DECISION 03 • SCREENING",
+                  "label": "DECISION 03",
                   "title": "Open Discovery vs. Eligibility Control",
                   "body": "Gender, height, and IST schedule rules filter unsuitable gigs before application, reducing mismatches but limiting unrestricted browsing."
                 },
                 {
-                  "label": "DECISION 04 • TRUST",
+                  "label": "DECISION 04",
                   "title": "Quick Posting vs. Hiring Quality",
                   "body": "A guided four-step job creation flow simplifies posting, while mandatory Admin approval adds a review step before gigs go live."
                 },
                 {
-                  "label": "DECISION 05 • RESPONSIVE",
+                  "label": "DECISION 05 ",
                   "title": " Flexible Negotiation vs. Payment Clarity",
                   "body": "Creator-defined rates and rate negotiation offer flexibility, but require clear pay breakdowns and confirmed rates before hiring."
                 },
                 {
-                  "label": "EDGE & GOVERNANCE",
+                  "label": "DECISION 06",
                   "title": "Cancellation Flexibility vs. Marketplace Stability",
                   "body": "A 24-hour cancellation restriction protects confirmed shifts, while waitlists and replacement hiring help maintain staffing continuity."
                 }
@@ -809,7 +765,7 @@
               "type": "callout",
               "eyebrow": "Supporting Tech Context",
               "title": "Technical requirements shaping the experience",
-              "text": "01/ Authentication & Security: Next.js, Supabase Auth, +91 OTP, Google OAuth, and role-based Row Level Security.\n02/ Scheduling & Timezones: Consistent IST scheduling and conflict checks to prevent overlapping bookings.\n03/ Concurrency Management: Atomic slot allocation for individual applications and Work Bros buddy bookings.\n04/ Payment Architecture: Cashfree-based payment flow, Creator checkout, separate slot rates, and Seeker payout ledger.\n05/ Notifications: In-app status updates with email and WhatsApp notification triggers.\n06/ Responsive & Accessible UI: 390px mobile layouts, 1200px desktop operations, accessible controls, and readable typography."
+              "text": "\n\n01 / Authentication & Security: Supabase Auth, OTP, Google OAuth, and role-based access.\n02 / Scheduling: IST-based scheduling and shift-conflict prevention.\n03 / Concurrency: Atomic slot allocation and buddy bookings.\n04 / Payments: Cashfree checkout, slot-based rates, and Seeker payouts.\n05 / Notifications: In-app, email, and WhatsApp updates.\n06 / Responsive UI: 390px mobile, 1200px desktop, and accessible layouts."
             },
             {
               "id": "blk-mx9he0pt-3f49",
@@ -823,40 +779,34 @@
           "id": "outcomes",
           "navLabel": "10. Outcomes",
           "eyebrow": "10 / OUTCOMES & NEXT PLAN",
-          "heading": "Verified design deliverables separated from unvalidated targets",
+          "heading": "From design decisions to measurable product improvements",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-truth-callout",
               "type": "callout",
-              "eyebrow": "Evidence Discipline",
-              "title": "Pre-launch baseline: deliverables vs. hypotheses",
+              "eyebrow": "PROJECT OUTCOMES",
+              "title": "A complete, role-based marketplace experience",
               "text": "No live analytics or user testing ran yet, separating shipped design specs from V2 targets."
             },
             {
-              "id": "sg-outcome-split",
-              "type": "split-two-col",
-              "left": {
-                "title": "Verified Deliverables",
-                "text": "• 3-Role Figma System: Complete Guest, Seeker, Creator & Admin flows with Work Bros, Rate Negotiate, Moderation & Payouts.\n• Token & Accessibility Spec: Enforced #000000 / #7D39EB / #C6FF33 hierarchy, Plus Jakarta + DM Sans & 16px touch inputs.\n• Pre-Scale Audit Fixes: Pinpointed 5.5cm->5.5FT copy bug, blue/mint drift, <13px badges, clipped headers & desktop split panes."
-              },
-              "right": {
-                "title": "V2 Hypotheses & Validation Plan",
-                "text": "• Expected Impact: Cut Creator form drop-off via the 4-step wizard and speed Admin triage via 1200px split panes while enforcing >= 5-char rejections.\n• Next Usability Study: Run 5 think-aloud sessions (3 mobile Seekers on Work Bros/IST/Negotiate; 2 Creators on 4-step builder & proration) + 3 desktop Admin trials."
-              }
+              "id": "blk-mxadrv7s-cnyx",
+              "type": "subheading",
+              "title": "Verified Deliverables",
+              "text": "Multi-Role Experience — Seeker, Creator, and Admin workflows.\nSimplified Onboarding — Role-based registration and profile setup.\nSmarter Shift Discovery — Eligibility-based job matching and conflict prevention.\nTransparent Payments — Rate negotiation, payout flows, and payment tracking.\nTrust & Safety — Verification, application controls, and status visibility.\nOperations Dashboard — Job approvals, candidate management, and platform oversight.\nConsistent Design System — Reusable components, responsive layouts, and interaction patterns."
             },
             {
               "id": "sg-closing-quote",
               "type": "quote",
-              "quote": "Complete 3-role Figma system, strict token hierarchy, and candid UX audit grounded in the SuperGIG MVP—ready for lean Seeker, Creator, and Admin testing.",
+              "quote": "A complete, interconnected SuperGIG MVP experience bringing Seeker, Creator and Admin workflows together through a unified design system, consistent interactions, transparent shift management, and trust-focused user journeys—ready for end-to-end product demonstration and usability testing.",
               "attribution": "Abey Paul, UI/UX Product Designer"
             }
           ]
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-04T22:04:24.842Z",
-      "revision": 5,
+      "updatedAt": "2026-12-05T12:23:06.820Z",
+      "revision": 11,
       "attachments": []
     },
     {
@@ -1101,7 +1051,7 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.824Z",
+      "updatedAt": "2026-12-05T12:23:06.846Z",
       "revision": 1,
       "attachments": []
     },
@@ -1314,7 +1264,7 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.839Z",
+      "updatedAt": "2026-12-05T12:23:06.864Z",
       "revision": 1,
       "attachments": []
     },
@@ -1515,7 +1465,7 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.852Z",
+      "updatedAt": "2026-12-05T12:23:06.881Z",
       "revision": 1,
       "attachments": []
     },
@@ -1725,7 +1675,7 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-04T20:12:12.863Z",
+      "updatedAt": "2026-12-05T12:23:06.901Z",
       "revision": 1,
       "attachments": []
     }
