@@ -94,8 +94,8 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
       const savedTime = st.lastSavedAt ? ` &bull; ${formatDateTime(st.lastSavedAt)}` : '';
       return `<span class="studio-save-pill is-draft" title="Draft autosaved locally; publish to commit">Draft Saved${savedTime}</span>`;
     }
-    const modeLabel = st.serverConnected ? 'Published to Disk' : 'Published (Local)';
-    return `<span class="studio-save-pill is-published">&#10003; ${modeLabel}</span>`;
+    const modeLabel = st.serverConnected ? 'Published to Disk' : 'Browser Only (Local)';
+    return `<span class="studio-save-pill is-published" title="${st.serverConnected ? 'Synced with local repository files' : 'Saved only in this browser — Export JSON or use local dev server to push to GitHub'}">&#10003; ${modeLabel}</span>`;
   }
 
   function updateSaveStatusInDom(drawerEl, studyId) {
@@ -110,7 +110,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
       pubBtn.classList.toggle('is-dirty', dirty);
       pubBtn.textContent = st.serverConnected
         ? (dirty ? 'Save & Publish' : 'Published ✓')
-        : (dirty ? 'Save Snapshot' : 'Saved ✓');
+        : (dirty ? 'Save Browser Copy' : 'Saved in Browser ✓');
     }
 
     const undoBtn = drawerEl.querySelector('[data-act="studio-undo"]');
@@ -363,8 +363,14 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
             </div>
           </div>
           ${renderMediaPickerField('Image', m.image, { attrStr: `data-arr="items" data-idx="${i}" data-k="image" ${prefix}` }, { kind: 'image' })}
-          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(m.title)}" placeholder="Card title" />
-          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(m.caption)}" placeholder="Caption" />
+          <div class="studio-field">
+            <label class="studio-label">Screen / Card Title</label>
+            <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(m.title)}" placeholder="Screen / Card title" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">Caption</label>
+            <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(m.caption)}" placeholder="Caption" />
+          </div>
         </div>
       `).join('');
       fieldsHtml = `
@@ -1062,14 +1068,16 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
 
         <div class="studio-card-box">
           <h4 class="studio-box-title">Backup, Export &amp; Sync</h4>
-          <p class="studio-help-text">Edits autosave continuously to IndexedDB${ctx.caseStudies.isServerConnected() ? ' &amp; local disk drafts' : ''}. Publish commits changes and creates a restore point.</p>
+          <p class="studio-help-text">${ctx.caseStudies.isServerConnected()
+            ? 'Edits autosave continuously to IndexedDB &amp; local disk drafts. Publish commits changes to project files and creates a restore point.'
+            : 'Live static site mode: edits save only in this browser (IndexedDB). Use Export JSON or the local dev server to commit changes to GitHub.'}</p>
           <div class="studio-export-row">
             <button type="button" class="studio-btn studio-btn-sm" data-act="json-export">Export JSON</button>
             <label class="studio-btn studio-btn-sm studio-upload-btn">
               Import JSON
               <input type="file" accept="application/json,.json" id="studio-import-json-file" hidden />
             </label>
-            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">Publish Workspace</button>
+            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">${ctx.caseStudies.isServerConnected() ? 'Publish Workspace' : 'Save Browser Snapshot'}</button>
             <button type="button" class="studio-btn studio-btn-sm danger" data-act="json-reset">Reset Defaults</button>
           </div>
         </div>
@@ -1250,8 +1258,8 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
           <button type="button" class="studio-icon-btn" data-act="studio-redo" ${ctx.caseStudies.canRedo() ? '' : 'disabled'} title="Redo (Ctrl+Shift+Z)">&#8631;</button>
           <button type="button" class="studio-btn studio-btn-xs ${inlineActive ? 'is-inline-on' : ''}" data-act="toggle-inline-edit" title="Edit text & blocks directly inside the case study reader">Inline</button>
           <button type="button" class="studio-icon-btn" data-act="toggle-wide" title="${wideMode ? 'Dock Studio Sidebar' : 'Expand Workspace'}">${wideMode ? '&#8690;' : '&#8689;'}</button>
-          <button type="button" class="studio-btn studio-btn-xs studio-btn-primary ${isDirty ? 'is-dirty' : ''}" data-act="study-publish" title="Publish & save to disk (Ctrl+S)">
-            ${st.serverConnected ? (isDirty ? 'Save &amp; Publish' : 'Published ✓') : (isDirty ? 'Save Snapshot' : 'Saved ✓')}
+          <button type="button" class="studio-btn studio-btn-xs studio-btn-primary ${isDirty ? 'is-dirty' : ''}" data-act="study-publish" title="${st.serverConnected ? 'Publish & save to disk (Ctrl+S)' : 'Save snapshot in this browser (Ctrl+S) — Export JSON to push to GitHub'}">
+            ${st.serverConnected ? (isDirty ? 'Save &amp; Publish' : 'Published ✓') : (isDirty ? 'Save Browser Copy' : 'Saved in Browser ✓')}
           </button>
           <button type="button" class="studio-icon-btn studio-close-btn" data-act="studio-close" aria-label="Close Studio">&times;</button>
         </div>
@@ -1549,7 +1557,12 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
           const res = await ctx.caseStudies.publishStudy(studyId);
           if (res?.ok) {
             historyLoadedFor = null;
-            setStatus(res.savedToDisk ? 'Published & rebuilt portfolio files on disk!' : 'Saved published snapshot in browser.', 'success');
+            setStatus(
+              res.savedToDisk
+                ? 'Published & rebuilt portfolio files on disk!'
+                : 'Saved in this browser only — Export JSON or use local dev server to publish to GitHub.',
+              'success'
+            );
           } else {
             setStatus(res?.error || 'Publish failed.', 'error');
           }
@@ -1943,7 +1956,12 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
         }
         if (act === 'json-disk') {
           const res = await ctx.caseStudies.publishAll('Published workspace from Studio');
-          setStatus(res?.savedToDisk ? 'Published all case studies to disk & rebuilt portfolio!' : (res?.error || 'Saved snapshot locally.'), res?.ok ? 'success' : 'error');
+          setStatus(
+            res?.savedToDisk
+              ? 'Published all case studies to disk & rebuilt portfolio!'
+              : (res?.error || 'Saved snapshot in this browser only — Export JSON to sync to GitHub.'),
+            res?.ok ? 'success' : 'error'
+          );
           refreshLive();
           return;
         }

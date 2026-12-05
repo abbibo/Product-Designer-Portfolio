@@ -694,7 +694,7 @@ export function publishStudy(rawStudy, { order = null, source = 'publish', summa
     });
   }
 
-  const nextRevision = (Number(existing?.revision) || Number(rawStudy?.revision) || 0) + 1;
+  const nextRevision = Math.max(Number(existing?.revision) || 0, Number(rawStudy?.revision) || 0) + 1;
   const nextStudy = normalizeStudy({
     ...rawStudy,
     id,

@@ -71,6 +71,14 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     return trimmed;
   }
 
+  function getAssetMeta(url) {
+    if (!url || typeof url !== 'string') return null;
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    const normalized = trimmed.replace(/^\.\//, '');
+    return assetRecords.get(normalized) || assetRecords.get(trimmed) || null;
+  }
+
   // Canonical state
   let publishedStudies = clone(defaultStudies);
   let studies = clone(defaultStudies);
@@ -335,7 +343,10 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
             if (idx !== -1) studies[idx] = norm;
             else studies.push(norm);
             appliedCurrentSeedDrafts = true;
-          } else if (!pub || computeHash(pub) !== computeHash(norm)) {
+          } else if (
+            !pub ||
+            computeHash({ ...pub, revision: 0, updatedAt: '' }) !== computeHash({ ...norm, revision: 0, updatedAt: '' })
+          ) {
             // Seed changed since last edit (new deployment!): preserve safely in recovery queue without breaking deployed content!
             pendingRecoveries.push({
               id,
@@ -1088,9 +1099,46 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     }
 
     await createSnapshot('_workspace', summary, 'publish');
+    const nowIso = new Date().toISOString();
+    const defaultById = new Map(defaultStudies.map((s) => [s.id, s]));
+    const isDiffFromSeed = (study) => {
+      const def = defaultById.get(study.id);
+      return !def || computeHash({ ...def, revision: 0, updatedAt: '' }) !== computeHash({ ...study, revision: 0, updatedAt: '' });
+    };
+    studies = studies.map((s) => (
+      isDiffFromSeed(s)
+        ? { ...s, revision: Number(s.revision || 1) + 1, updatedAt: nowIso }
+        : s
+    ));
     publishedStudies = clone(studies);
-    await flushDraftToPersistence(studies.map((s) => s.id));
-    saveState.lastPublishedAt = new Date().toISOString();
+    for (const s of studies) {
+      if (isDiffFromSeed(s)) {
+        await storage?.saveDraft(s.id, {
+          id: s.id,
+          seedHash,
+          savedAt: nowIso,
+          baseRevision: s.revision,
+          contentHash: computeHash(s),
+          study: clone(s)
+        });
+      } else {
+        await storage?.deleteDraft(s.id);
+      }
+    }
+    const defOrder = defaultStudies.map((s) => s.id).join(',');
+    const curOrder = studies.map((s) => s.id).join(',');
+    if (defOrder !== curOrder || defaultStudies.length !== studies.length) {
+      await storage?.saveDraft('_order', {
+        id: '_order',
+        seedHash,
+        savedAt: nowIso,
+        order: studies.map((s) => s.id)
+      });
+    } else {
+      await storage?.deleteDraft('_order');
+    }
+    saveState.lastPublishedAt = nowIso;
+    saveState.lastSavedAt = nowIso;
     saveState.status = 'published';
     emitChange('publish-all-local');
     return { ok: true, savedToDisk: false, count: studies.length };
@@ -1510,6 +1558,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     getById,
     getNext,
     resolveAssetUrl,
+    getAssetMeta,
     isCustomized,
 
     // Status & Recovery

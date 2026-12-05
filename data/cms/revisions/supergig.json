@@ -2,6 +2,822 @@
   "studyId": "supergig",
   "revisions": [
     {
+      "revId": "rev-mxaofkdz-7e3353",
+      "studyId": "supergig",
+      "timestamp": "2026-12-05T17:18:46.007Z",
+      "source": "publish",
+      "summary": "Sync SuperGIG rev 20 Studio updates, renumber Ch. 7-9, and preserve all edited copy",
+      "contentHash": "7e335335d1d1",
+      "sectionCount": 9,
+      "snapshot": {
+        "id": "supergig",
+        "title": "SuperGIG",
+        "subtitle": "Designing Shift Integrity, Fair Pay & Multi-Role Trust in an Indian Gig Marketplace",
+        "category": "Gig Marketplace • 3-Role Staffing",
+        "fullCategory": "Mobile-First Shift & Event Staffing Marketplace (390px + 1280px Ops)",
+        "client": "SuperGIG (Patel Web Solutions Ecosystem)",
+        "year": "2026",
+        "country": "India",
+        "role": "UI/UX Product Designer",
+        "duration": "390px Mobile + 1280px Ops",
+        "card": {
+          "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
+          "image": "",
+          "imageAlt": "SuperGIG presentation mockup slot",
+          "urlBar": "supergig.in/case-study",
+          "roleLabel": "UI/UX Product Designer",
+          "impactLabel": "Ecosystem",
+          "impactValue": "390px Mobile + 1280px Ops",
+          "stack": [
+            "Figma Systems",
+            "FigJam Flows",
+            "Interaction Design",
+            "Usability Audit"
+          ],
+          "hudType": "none",
+          "mockupPlaceholder": true,
+          "placeholderLabel": "SuperGIG presentation mockup",
+          "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."
+        },
+        "hero": {
+          "layout": "mockup-placeholder",
+          "backdropImage": "",
+          "accentColor": "#7D39EB",
+          "urlBar": "supergig.in/case-study",
+          "ctaLabel": "Explore Core Screens",
+          "ctaUrl": "#ui-designs",
+          "placeholderTitle": "SuperGIG presentation mockup",
+          "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 9 chapters and 27 visuals appear below.",
+          "slotDimensions": "1740 × 960 px (16:9)",
+          "captureSummary": "9 chapters • 27 visuals below",
+          "frames": [
+            {
+              "image": "",
+              "caption": "Reserved presentation mockup slot",
+              "deviceLabel": "Mockup slot"
+            }
+          ]
+        },
+        "sections": [
+          {
+            "id": "tldr",
+            "navLabel": "1. Overview",
+            "eyebrow": "01 / OVERVIEW",
+            "heading": "Designing a more trusted way to find, manage, and work gig shifts",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "sg-ov-p1",
+                "type": "paragraph",
+                "text": "SuperGIG is a mobile-first gig marketplace designed to connect job seekers with businesses and agencies hiring for short-term shifts across India. The platform brings discovery, eligibility checks, rate negotiation, worker coordination, and payment tracking into one connected experience. My focus was to create a seamless, role-adaptive experience for Seekers, Creators, and Operations Admins—making every shift easier to discover, manage, and complete with greater clarity and trust."
+              },
+              {
+                "id": "sg-meta",
+                "type": "metadata-grid",
+                "items": [
+                  {
+                    "label": "My Role",
+                    "values": [
+                      "Product Designer",
+                      "( End-to-end Product Discovery & Information Architecture )"
+                    ]
+                  },
+                  {
+                    "label": "Tooling",
+                    "values": [
+                      "Figma",
+                      "Claude code",
+                      "Antigravity CLI",
+                      "Supabase",
+                      "Netlify"
+                    ]
+                  },
+                  {
+                    "label": "Ecosystem",
+                    "values": [
+                      "Mobile web (390px)",
+                      "Desktop ops (1280px+)"
+                    ]
+                  },
+                  {
+                    "label": "Core Scope",
+                    "values": [
+                      "A multi-role gig platform for job discovery",
+                      "applications",
+                      "pay negotiation",
+                      "shift management",
+                      "verification",
+                      "and payments."
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "sg-hero-roles",
+                "type": "media-grid",
+                "title": "Role home screens",
+                "columns": 3,
+                "aspect": "direct",
+                "items": [
+                  {
+                    "image": "images/supergig/hero-seeker-dashboard.png",
+                    "title": "Job Seeker",
+                    "caption": "Status counters, 40% profile prompt & matched shifts."
+                  },
+                  {
+                    "image": "images/supergig/hero-creator-dashboard.png",
+                    "title": "Job Creator",
+                    "caption": "Active (5), pending (2), applicants (9) & hired (8)."
+                  },
+                  {
+                    "image": "images/supergig/hero-admin-dashboard.png",
+                    "title": "Operations Admin",
+                    "caption": "Users (6), review queue (2), live jobs (5) & bids (9)."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "problem",
+            "navLabel": "2. Problem & Strategy",
+            "eyebrow": "02 / PROBLEM & UX STRATEGY",
+            "heading": "Short-term shift staffing breaks across eligibility, pay trust, and screen density",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "sg-prob-p",
+                "type": "paragraph",
+                "text": "Job seekers struggle to find shifts that match their eligibility, availability, and expected pay, while job creators face challenges coordinating reliable workers, managing last-minute changes, and ensuring fair payouts. Without a connected system for shift scheduling, transparent negotiations, and worker verification, both sides experience unnecessary friction and uncertainty. SuperGIG aims to bridge this gap through a more structured, transparent, and trustworthy gig-work experience."
+              },
+              {
+                "id": "sg-prob-metrics",
+                "type": "metrics-row",
+                "metrics": [
+                  {
+                    "value": "7.7M -> 23.5M",
+                    "label": "India Gig Workforce",
+                    "context": "2020–21 to 2029–30 growth (NITI Aayog, 2022)."
+                  },
+                  {
+                    "value": "3 Core Gaps",
+                    "label": "Staffing Friction",
+                    "context": "Blind bids, opaque pay/KYC, and narrow desktop layout."
+                  },
+                  {
+                    "value": "3 Roles",
+                    "label": "UX Strategy",
+                    "context": "Pre-gating, Work Bros, Rate Negotiate & adaptive width."
+                  }
+                ]
+              },
+              {
+                "id": "sg-prob-cards",
+                "type": "step-cards-grid",
+                "columns": 3,
+                "cards": [
+                  {
+                    "label": "GAP 01 -> PRE-GATING",
+                    "title": "Prevent ineligible & double-booked bids",
+                    "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
+                  },
+                  {
+                    "label": "GAP 02 -> PAY & TRUST",
+                    "title": "Fair pay negotiation & honest copy",
+                    "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
+                  },
+                  {
+                    "label": "GAP 03 -> ADAPTIVE DENSITY",
+                    "title": "Match width to each user context",
+                    "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
+                  }
+                ]
+              },
+              {
+                "id": "blk-mx9hg7pr-cvcp",
+                "type": "subheading",
+                "title": "Gig hiring still runs through WhatsApp groups",
+                "text": "Many local gig opportunities are shared and coordinated through informal WhatsApp groups. While this makes job discovery accessible, the process lacks structure, transparency, and reliable application tracking."
+              },
+              {
+                "id": "blk-mx9hij7b-4wii",
+                "type": "subheading",
+                "title": "Key UX Problems",
+                "text": "Scattered Listings: Job details are spread across multiple group conversations.\nManual Applications: Candidates apply through messages and direct calls.\nLimited Visibility: No clear application status or hiring updates.\nUnclear Payments: Rates, payment terms, and confirmations are difficult to track.\nCoordination Gaps: Scheduling conflicts and last-minute replacements are handled manually."
+              },
+              {
+                "id": "blk-mx9hkhtj-h2tf",
+                "type": "image-showcase",
+                "title": "",
+                "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
+                "frame": "browser",
+                "fit": "cover",
+                "caption": "Full-width product showcase visual with subtle editorial framing."
+              }
+            ]
+          },
+          {
+            "id": "users",
+            "navLabel": "3. Users",
+            "eyebrow": "03 / TARGET USERS",
+            "heading": "Three user roles. Three different needs. One connected gig marketplace.",
+            "variant": "callout-band",
+            "blocks": [
+              {
+                "id": "blk-mx97bsnv-j7ka",
+                "type": "paragraph",
+                "text": "To understand the different needs across SuperGIG, I mapped three hypothesis-based proto-personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
+              },
+              {
+                "id": "sg-personas",
+                "type": "step-cards-grid",
+                "columns": 3,
+                "cards": [
+                  {
+                    "label": "JOB SEEKER • HYPOTHESIS",
+                    "title": "Rohan Sharma, 25 — Event Crew Member, Mumbai",
+                    "body": "Rohan looks for flexible weekend shifts while commuting. He needs to quickly identify eligible opportunities, avoid scheduling conflicts, apply with a trusted buddy, negotiate fair rates, and keep track of his earnings."
+                  },
+                  {
+                    "label": "JOB CREATOR • HYPOTHESIS",
+                    "title": "Priya Patel — Agency Founder, Patel Web Solutions",
+                    "body": "Priya manages event staffing across multiple locations. She needs a faster way to publish shifts, define crew requirements and pay rates, compare applicants, coordinate hiring, and fill vacant positions when workers drop out."
+                  },
+                  {
+                    "label": "OPERATIONS ADMIN • HYPOTHESIS",
+                    "title": "Moderation Lead — SuperGIG Operations",
+                    "body": "The moderation lead oversees marketplace quality and trust. They need a clear view of job submissions, creator details, shift requirements, and payment terms to review listings, provide rejection feedback, and manage account restrictions efficiently."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "discovery",
+            "navLabel": "4. Audit & Market",
+            "eyebrow": "04 / BENCHMARK & UX AUDIT",
+            "heading": "Identifying the gaps in existing gig platforms and the experience SuperGIG could improve.",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "sg-disc-p",
+                "type": "paragraph",
+                "text": "I benchmarked Awign, Taskmo (Quess), Urban Company, and Apna to understand how existing platforms approach gig discovery, workforce management, verification, and payments. I then audited SuperGIG's existing screens to identify usability, consistency, and responsive-design issues."
+              },
+              {
+                "id": "sg-comp-sub",
+                "type": "subheading",
+                "title": "COMPETITIVE BENCHMARK",
+                "text": "Understanding the market to identify opportunities for differentiation."
+              },
+              {
+                "id": "sg-competitor-table",
+                "type": "table",
+                "columns": [
+                  "Platform",
+                  "What works well",
+                  "Identified gap",
+                  "Opportunity for SuperGIG"
+                ],
+                "rows": [
+                  [
+                    "Awign & Taskmo",
+                    "Enterprise task fulfilment and milestone-based payments",
+                    "Limited flexibility in rate negotiation",
+                    "Combine structured shift management with direct rate negotiation and IST conflict prevention"
+                  ],
+                  [
+                    "Urban Company",
+                    "Structured KYC, predictable payout cycles, and insurance",
+                    "More involved, centre-based onboarding",
+                    "Make verification transparent while keeping crew onboarding simple"
+                  ],
+                  [
+                    "Apna",
+                    "Fast OTP onboarding, regional reach, and easy job posting",
+                    "Limited shift-level scheduling and conflict prevention",
+                    "Introduce eligibility-based discovery, Work Bros, and shift coordination"
+                  ]
+                ]
+              },
+              {
+                "id": "sg-market-insight",
+                "type": "callout",
+                "eyebrow": "Key Market Insight",
+                "text": "Existing platforms address individual parts of the gig-work journey. SuperGIG's opportunity was to connect shift discovery, worker eligibility, coordination, flexible pay discussions, and payment visibility in one experience."
+              },
+              {
+                "id": "sg-audit-sub",
+                "type": "subheading",
+                "title": "PRODUCT & UX AUDIT",
+                "text": "Five usability and consistency issues identified across existing Figma and product screens."
+              },
+              {
+                "id": "sg-audit-table",
+                "type": "table",
+                "columns": [
+                  "Finding",
+                  "What I observed",
+                  "Design direction"
+                ],
+                "rows": [
+                  [
+                    "Inconsistent Measurement Units",
+                    "Job cards displayed height in feet (5.5FT–6.5FT), while the rules screen incorrectly displayed centimetres.",
+                    "Standardize measurement units and validation copy across the experience."
+                  ],
+                  [
+                    "Visual Token Inconsistency",
+                    "Blue feed CTAs and bright mint badges deviated from the established brand palette.",
+                    "Reinforce the Black, Electric Violet, and Acid Lime colour system."
+                  ],
+                  [
+                    "Poor Mobile Readability",
+                    "Badges and table headers used 8–11px text, while the mobile STATUS column was clipped.",
+                    "Establish a 13px minimum text size and improve responsive layouts."
+                  ],
+                  [
+                    "Inefficient Desktop Layouts",
+                    "A narrow 430px layout left approximately 66% of desktop space unused. The job creation form also required one long, eight-section scroll.",
+                    "Introduce a four-step publishing flow and desktop split-pane layouts."
+                  ],
+                  [
+                    "Inconsistent Financial Data",
+                    "The Payments screen displayed ₹30,000 across five paid gigs, while the Profile overview showed a static ₹24,500.",
+                    "Connect financial summaries to a consistent payment data source."
+                  ]
+                ]
+              },
+              {
+                "id": "sg-audit-takeaway",
+                "type": "callout",
+                "eyebrow": "DESIGN TAKEAWAY",
+                "text": "The audit revealed that improving SuperGIG wasn't just about visual polish. It required stronger consistency, clearer information hierarchy, responsive role-based layouts, and reliable financial communication."
+              }
+            ]
+          },
+          {
+            "id": "ia",
+            "navLabel": "5. IA & Flows",
+            "eyebrow": "05 / ARCHITECTURE & FLOWS",
+            "heading": "A role-based architecture built around seamless marketplace journeys",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "blk-mx97kiz4-nbwg",
+                "type": "paragraph",
+                "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation."
+              },
+              {
+                "id": "sg-ia-img",
+                "type": "image-showcase",
+                "title": "Information Architecture & Role-Based Navigation",
+                "image": "images/supergig/ia-diagram.png",
+                "frame": "none",
+                "fit": "contain",
+                "caption": "Users enter through phone OTP (+91) or Google authentication, select their preferred role, and complete a guided profile setup. A role switcher enables movement between Seeker and Creator experiences, while Admin approval ensures every published gig meets platform requirements."
+              },
+              {
+                "id": "sg-ia-zones",
+                "type": "step-cards-grid",
+                "columns": 2,
+                "cards": [
+                  {
+                    "label": "ZONE 01 • ENTRY & ONBOARDING",
+                    "title": "A guided entry into the marketplace",
+                    "body": "Landing Page → Public Feed Preview → OTP / Google Authentication → Role Selection → Profile Setup (18+ verification, gender, height, location)."
+                  },
+                  {
+                    "label": "ZONE 02 • SEEKER (4 TABS)",
+                    "title": "Discover opportunities. Manage applications. Track earnings.",
+                    "body": "Home: Recommendations and activity overview.\nBrowse: Search, filters, and matched gigs.\nApplied: Application status and payment tracking.\nProfile: Personal details, KYC, and settings."
+                  },
+                  {
+                    "label": "ZONE 03 • CREATOR WORKSPACE",
+                    "title": "Create gigs. Find talent. Manage hiring.",
+                    "body": "• Dashboard: Active, pending, applicants & hired\n• Post Job: Publish or duplicate gigs\n• My Jobs: Candidate rosters & checkout\n• Profile: Company info & Seeker switcher"
+                  },
+                  {
+                    "label": "ZONE 04 • ADMIN (3 TABS)",
+                    "title": "Maintain quality, trust, and marketplace governance.",
+                    "body": "• Stats: KPIs (Users, Pending, Live, Bids)\n• Queue: Pending, Reviewing, Approved, Rejected\n• Users: Search, KYC check, bans & global ledger"
+                  }
+                ]
+              },
+              {
+                "id": "sg-blueprint-table",
+                "type": "table",
+                "title": "Service Blueprint — Connecting Experience with System Logic",
+                "columns": [
+                  "Stage",
+                  "Frontstage Flow",
+                  "System Rules"
+                ],
+                "rows": [
+                  [
+                    "Onboarding",
+                    "OTP / Google → Role Selection → Profile Setup",
+                    "Supabase authentication, phone verification, 18+ eligibility, and dual-role support."
+                  ],
+                  [
+                    "Publishing",
+                    "\tCreate Gig → Define Requirements & Rates → Submit for Approval",
+                    "IST scheduling, gender-based pay slots, maximum three tags, and mandatory Admin approval before publishing."
+                  ],
+                  [
+                    "Hiring",
+                    "\tDiscover Gigs → Apply → Negotiate Rates → Confirm Hiring",
+                    "Eligibility matching, gender-based slot limits, height requirements, and automatic withdrawal for scheduling conflicts."
+                  ],
+                  [
+                    "Settlement",
+                    "\tCheckout → Track Payments → Withdraw Earnings",
+                    "Two-step withdrawal, transaction ledger, cancellation rules, waitlist handling, and future prorated payouts and replacement hiring."
+                  ]
+                ]
+              },
+              {
+                "id": "blk-mx97u4jc-ch5w",
+                "type": "paragraph",
+                "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system."
+              }
+            ]
+          },
+          {
+            "id": "wireframes",
+            "navLabel": "6. Wireframes",
+            "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
+            "heading": "From early UI explorations to a structured gig discovery experience",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "blk-mx9emay8-5g56",
+                "type": "paragraph",
+                "text": "Explored and refined key Seeker screens to improve information hierarchy, simplify gig discovery, and make application tracking easier."
+              },
+              {
+                "id": "sg-wf-grid",
+                "type": "media-grid",
+                "title": "Wireframe Explorations of four key UI design explorations",
+                "columns": 2,
+                "aspect": "wide",
+                "items": [
+                  {
+                    "image": "images/supergig/wf-job-card-evolution.jpg",
+                    "title": "JOB CARD EVOLUTION",
+                    "caption": "Explored multiple card layouts to improve content hierarchy, making job details, payment, requirements, availability, and Work Bros easier to scan."
+                  },
+                  {
+                    "image": "images/supergig/wf-home-discovery.jpg",
+                    "title": "HOME & DISCOVERY",
+                    "caption": "Designed the home experience around profile completion, recommended opportunities, and quick access to relevant gigs."
+                  },
+                  {
+                    "image": "images/supergig/wf-gig-browsing-details.jpg",
+                    "title": " GIG BROWSING & DETAILS",
+                    "caption": "Structured gig listings with clear information on location, schedule, pay, eligibility, required documents, and application actions."
+                  },
+                  {
+                    "image": "images/supergig/wf-application-tracking.jpg",
+                    "title": "APPLICATION TRACKING",
+                    "caption": "Designed separate application states for Active, Completed, and Rejected gigs, helping users understand their application progress and access relevant opportunities."
+                  }
+                ]
+              },
+              {
+                "id": "blk-mx9epgr3-tt8u",
+                "type": "subheading",
+                "title": "Design Focus",
+                "text": "Clearer information → Easier discovery → Confident applications → Better status visibility"
+              }
+            ]
+          },
+          {
+            "id": "ui-designs",
+            "navLabel": "7. Core Screens",
+            "eyebrow": "07 / CORE UI SCREENS",
+            "heading": "Core UI screens covering the complete SuperGIG experience.",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "sg-ui-group-a",
+                "type": "media-grid",
+                "title": "Guest Entry, +91 OTP & Role Onboarding (01–04)",
+                "columns": 4,
+                "aspect": "direct",
+                "items": [
+                  {
+                    "image": "images/supergig/ui-01-landing.png",
+                    "title": "01 / Landing",
+                    "caption": "Role-based entry points for hiring and finding work."
+                  },
+                  {
+                    "image": "images/supergig/ui-02-public-feed.png",
+                    "title": "02 / Public Feed",
+                    "caption": "Preview available gigs before signing in."
+                  },
+                  {
+                    "image": "images/supergig/ui-03-signin.png",
+                    "title": "03 / Authentication",
+                    "caption": "Phone OTP and Google sign-in."
+                  },
+                  {
+                    "image": "images/supergig/ui-04-role-picker.png",
+                    "title": "04 / Role Selection",
+                    "caption": "Choose between Seeker and Creator."
+                  }
+                ]
+              },
+              {
+                "id": "sg-ui-group-b",
+                "type": "media-grid",
+                "title": "Seeker Profile, Matched Feeds, Negotiation & Payouts (05–10)",
+                "columns": 3,
+                "aspect": "direct",
+                "items": [
+                  {
+                    "image": "images/supergig/ui-05-core-profile.png",
+                    "title": "05 / Core Profile",
+                    "caption": "Essential details and eligibility setup."
+                  },
+                  {
+                    "image": "images/supergig/ui-06-male-feed.png",
+                    "title": "06 / Male Feed",
+                    "caption": "Matched shifts, filters, and Work Bros."
+                  },
+                  {
+                    "image": "images/supergig/ui-07-female-feed.png",
+                    "title": "07 / Female Feed",
+                    "caption": "Gender-eligible gig recommendations."
+                  },
+                  {
+                    "image": "images/supergig/ui-08-gig-detail.png",
+                    "title": "08 / Gig Detail",
+                    "caption": "Shift information, requirements, and payment details."
+                  },
+                  {
+                    "image": "images/supergig/ui-09-rate-negotiate.png",
+                    "title": "09 / Rate Negotiation",
+                    "caption": "In-app pay negotiation with offer guidance."
+                  },
+                  {
+                    "image": "images/supergig/ui-10-seeker-payouts.png",
+                    "title": "10 / Seeker Payments",
+                    "caption": "Earnings and payout tracking."
+                  }
+                ]
+              },
+              {
+                "id": "sg-ui-group-c",
+                "type": "media-grid",
+                "title": "Creator Dashboard, Authoring & Roster (11–14)",
+                "columns": 4,
+                "aspect": "direct",
+                "items": [
+                  {
+                    "image": "images/supergig/ui-11-creator-dashboard.png",
+                    "title": "11 / Creator Home",
+                    "caption": "Hiring overview and approval status."
+                  },
+                  {
+                    "image": "images/supergig/ui-12-creator-jobs.png",
+                    "title": "12 / My Jobs",
+                    "caption": "Manage active and completed postings."
+                  },
+                  {
+                    "image": "images/supergig/ui-13-creator-post-job.png",
+                    "title": "13 / Post Opportunity",
+                    "caption": "Structured gig creation with requirement fields."
+                  },
+                  {
+                    "image": "images/supergig/ui-14-creator-candidates.png",
+                    "title": "14 / Roster",
+                    "caption": "Review applicants, bids, and hired candidates."
+                  }
+                ]
+              },
+              {
+                "id": "sg-ui-group-d",
+                "type": "media-grid",
+                "title": "Admin Queue, Rejection & Governance (15–18)",
+                "columns": 4,
+                "aspect": "direct",
+                "items": [
+                  {
+                    "image": "images/supergig/ui-15-admin-queue.png",
+                    "title": "15 / Review Queue",
+                    "caption": "Review and approve gig submissions."
+                  },
+                  {
+                    "image": "images/supergig/ui-16-admin-reject.png",
+                    "title": "16 / Reject Modal",
+                    "caption": "Provide clear rejection reasons."
+                  },
+                  {
+                    "image": "images/supergig/ui-17-admin-users.png",
+                    "title": "17 / User Bans",
+                    "caption": "Manage user accounts, suspensions, and bans."
+                  },
+                  {
+                    "image": "images/supergig/ui-18-admin-ledger.png",
+                    "title": "18 / Global Bids",
+                    "caption": "Monitor applications and marketplace activity."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "decisions",
+            "navLabel": "8. Decisions & Edge Cases",
+            "eyebrow": "08 / DECISIONS, EDGE CASES & TECH",
+            "heading": "Key UX trade-offs, failure recovery and engineering constraints",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "blk-mx9gl5fx-b4ge",
+                "type": "paragraph",
+                "text": "Six key UX decisions for a more reliable gig marketplace"
+              },
+              {
+                "id": "sg-dec-list",
+                "type": "step-cards-grid",
+                "columns": 3,
+                "cards": [
+                  {
+                    "label": "DECISION 01 • SWITCHER",
+                    "title": "One account, two roles",
+                    "body": "A simple header switcher enables users to switch between hiring and job-seeking without separate logins."
+                  },
+                  {
+                    "label": "DECISION 02 • ONBOARDING",
+                    "title": "Essential details first",
+                    "body": "A four-field profile gate (DOB, gender, height, and city) reduces onboarding friction."
+                  },
+                  {
+                    "label": "DECISION 03 • SCREENING",
+                    "title": "Prevent mismatches before applying",
+                    "body": "Profile-based matching, IST scheduling, and eligibility filters reduce irrelevant applications."
+                  },
+                  {
+                    "label": "DECISION 04 • TRUST",
+                    "title": "Clear actions, honest status",
+                    "body": "Two-step cancellation and transparent KYC and checkout labels build user confidence."
+                  },
+                  {
+                    "label": "DECISION 05 • RESPONSIVE",
+                    "title": "Mobile-first, desktop-ready",
+                    "body": "Optimised the 390px Seeker experience and redesigned the 1200px Admin workspace to improve usability and information visibility."
+                  },
+                  {
+                    "label": "EDGE & GOVERNANCE",
+                    "title": "Conflict prevention",
+                    "body": "IST-based scheduling prevents overlapping shifts and automatically withdraws conflicting applications."
+                  }
+                ]
+              },
+              {
+                "id": "blk-mxacs33g-tpac",
+                "type": "subheading",
+                "title": "Balancing user flexibility, operational control, and marketplace trust.",
+                "text": "Every design decision involved balancing user convenience with platform reliability. These trade-offs shaped how SuperGIG handles onboarding, job discovery, hiring, payments, and shift management."
+              },
+              {
+                "id": "blk-mx9hpl5w-wzn1",
+                "type": "step-cards-grid",
+                "columns": 3,
+                "cards": [
+                  {
+                    "label": "DECISION 01",
+                    "title": "Role Flexibility vs. Navigation Complexity",
+                    "body": "One account supports both Seeker and Creator roles through a shared login and role switcher, avoiding duplicate accounts while keeping each workspace task-focused."
+                  },
+                  {
+                    "label": "DECISION 02",
+                    "title": "Faster Onboarding vs. Profile Completeness",
+                    "body": "A four-field profile gate reduces initial friction, while profile-completion prompts encourage users to add skills, experience, and other details later."
+                  },
+                  {
+                    "label": "DECISION 03",
+                    "title": "Open Discovery vs. Eligibility Control",
+                    "body": "Gender, height, and IST schedule rules filter unsuitable gigs before application, reducing mismatches but limiting unrestricted browsing."
+                  },
+                  {
+                    "label": "DECISION 04",
+                    "title": "Quick Posting vs. Hiring Quality",
+                    "body": "A guided four-step job creation flow simplifies posting, while mandatory Admin approval adds a review step before gigs go live."
+                  },
+                  {
+                    "label": "DECISION 05 ",
+                    "title": " Flexible Negotiation vs. Payment Clarity",
+                    "body": "Creator-defined rates and rate negotiation offer flexibility, but require clear pay breakdowns and confirmed rates before hiring."
+                  },
+                  {
+                    "label": "DECISION 06",
+                    "title": "Cancellation Flexibility vs. Marketplace Stability",
+                    "body": "A 24-hour cancellation restriction protects confirmed shifts, while waitlists and replacement hiring help maintain staffing continuity."
+                  }
+                ]
+              },
+              {
+                "id": "blk-mx9gy8d2-u2o0",
+                "type": "table",
+                "title": "Designing for situations where normal journeys break down",
+                "columns": [
+                  "UX Scenario",
+                  "UX Response"
+                ],
+                "rows": [
+                  [
+                    "Schedule conflict",
+                    "\n\nDetect overlapping shifts and prevent conflicting applications."
+                  ],
+                  [
+                    "\n\nFull gig capacity",
+                    "Replace Apply with Waitlist and communicate availability."
+                  ],
+                  [
+                    "Incomplete profile",
+                    "\n\nHighlight missing details and guide users to profile completion."
+                  ],
+                  [
+                    "Rejected job posting",
+                    "Show Admin feedback and allow the Creator to revise and resubmit."
+                  ],
+                  [
+                    "Failed or pending payment",
+                    "\n\nDisplay Failed or pending paymenttransaction status and avoid showing unconfirmed payments as completed."
+                  ],
+                  [
+                    "Manual KYC pending",
+                    "\n\nClearly communicate verification status and next steps."
+                  ],
+                  [
+                    "Empty applications",
+                    "\n\nProvide contextual empty states with a route back to Browse."
+                  ],
+                  [
+                    "Account restriction",
+                    "\n\nBlock banned accounts; keep suspended accounts read-only."
+                  ],
+                  [
+                    "Missing page",
+                    "Provide a recovery action that redirects users to available gigs."
+                  ]
+                ],
+                "caption": ""
+              },
+              {
+                "id": "sg-tech-callout",
+                "type": "callout",
+                "eyebrow": "Supporting Tech Context",
+                "title": "Technical requirements shaping the experience",
+                "text": "\n\n01 / Authentication & Security: Supabase Auth, OTP, Google OAuth, and role-based access.\n02 / Scheduling: IST-based scheduling and shift-conflict prevention.\n03 / Concurrency: Atomic slot allocation and buddy bookings.\n04 / Payments: Cashfree checkout, slot-based rates, and Seeker payouts.\n05 / Notifications: In-app, email, and WhatsApp updates.\n06 / Responsive UI: 390px mobile, 1200px desktop, and accessible layouts."
+              },
+              {
+                "id": "blk-mx9he0pt-3f49",
+                "type": "subheading",
+                "title": "Design Principle",
+                "text": "Every decision balances user convenience with marketplace integrity. The goal is to make gig discovery, hiring, scheduling, and payments predictable—even when things don't go as planned."
+              }
+            ]
+          },
+          {
+            "id": "outcomes",
+            "navLabel": "9. Outcomes",
+            "eyebrow": "09 / OUTCOMES & NEXT PLAN",
+            "heading": "From design decisions to measurable product improvements",
+            "variant": "default",
+            "blocks": [
+              {
+                "id": "sg-truth-callout",
+                "type": "callout",
+                "eyebrow": "PROJECT OUTCOMES",
+                "title": "A complete, role-based marketplace experience",
+                "text": "No live analytics or user testing ran yet, separating shipped design specs from V2 targets."
+              },
+              {
+                "id": "blk-mxadrv7s-cnyx",
+                "type": "subheading",
+                "title": "Verified Deliverables",
+                "text": "Multi-Role Experience — Seeker, Creator, and Admin workflows.\nSimplified Onboarding — Role-based registration and profile setup.\nSmarter Shift Discovery — Eligibility-based job matching and conflict prevention.\nTransparent Payments — Rate negotiation, payout flows, and payment tracking.\nTrust & Safety — Verification, application controls, and status visibility.\nOperations Dashboard — Job approvals, candidate management, and platform oversight.\nConsistent Design System — Reusable components, responsive layouts, and interaction patterns."
+              },
+              {
+                "id": "sg-closing-quote",
+                "type": "quote",
+                "quote": "A complete, interconnected SuperGIG MVP experience bringing Seeker, Creator and Admin workflows together through a unified design system, consistent interactions, transparent shift management, and trust-focused user journeys—ready for end-to-end product demonstration and usability testing.",
+                "attribution": "Abey Paul, UI/UX Product Designer"
+              }
+            ]
+          }
+        ],
+        "status": "published",
+        "updatedAt": "2026-12-05T13:18:21.093Z",
+        "revision": 12,
+        "attachments": []
+      }
+    },
+    {
       "revId": "rev-mxafue1q-ecda78",
       "studyId": "supergig",
       "timestamp": "2026-12-05T13:18:21.086Z",

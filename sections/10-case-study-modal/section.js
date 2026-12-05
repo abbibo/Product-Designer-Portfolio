@@ -16,18 +16,60 @@ export function mount(modalOverlay, ctx) {
   const studioDrawer = modalOverlay.querySelector('#cs-studio-drawer');
   const lightbox = modalOverlay.querySelector('#cs-lightbox');
   const lightboxImg = modalOverlay.querySelector('#cs-lightbox-img');
+  const lightboxTitle = modalOverlay.querySelector('#cs-lightbox-title');
   const lightboxCap = modalOverlay.querySelector('#cs-lightbox-caption');
   const lightboxClose = modalOverlay.querySelector('#cs-lightbox-close');
 
   if (!modalContent || !readerScroll) return;
 
+  const baseDocTitle = document.title;
   let activeStudyId = null;
   let studioOpen = false;
   let inlineEditing = false;
   let isTypingInline = false;
   let lastFocusedEl = null;
   let scrollSpyCleanup = null;
+  let pendingTargetSection = null;
+  let userManuallyScrolled = false;
   const carouselIndexMap = new Map();
+
+  function blurFocusedDescendant(container) {
+    if (!container) return;
+    const active = document.activeElement;
+    if (active && container.contains(active) && typeof active.blur === 'function') {
+      active.blur();
+    }
+  }
+
+  function updateModalDocumentTitle(study, secId = null) {
+    if (!study) {
+      document.title = baseDocTitle;
+      return;
+    }
+    const sec = secId ? (study.sections || []).find((s) => s.id === secId) : null;
+    const secLabel = sec ? (sec.navLabel || sec.eyebrow || '').replace(/^\d+\.\s*/, '').trim() : '';
+    document.title = secLabel
+      ? `${study.title} — ${secLabel} | Abey Paul`
+      : `${study.title} | Abey Paul`;
+  }
+
+  function scrollToSectionInstant(secId) {
+    if (!secId) {
+      readerScroll.scrollTop = 0;
+      return false;
+    }
+    const targetEl = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId)}"]`);
+    if (!targetEl) {
+      readerScroll.scrollTop = 0;
+      return false;
+    }
+    const topOffset = targetEl.getBoundingClientRect().top - readerScroll.getBoundingClientRect().top + readerScroll.scrollTop;
+    const prevBehavior = readerScroll.style.scrollBehavior;
+    readerScroll.style.scrollBehavior = 'auto';
+    readerScroll.scrollTop = Math.max(0, topOffset - 24);
+    readerScroll.style.scrollBehavior = prevBehavior;
+    return true;
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -47,7 +89,11 @@ export function mount(modalOverlay, ctx) {
     if (!rawSrc) {
       return `<div class="cs-missing-asset"><span>No image assigned</span></div>`;
     }
-    return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${extraAttrs} />`;
+    const assetMeta = ctx.caseStudies?.getAssetMeta?.(rawSrc);
+    const dimAttrs = (assetMeta?.width && assetMeta?.height && !/\bwidth=/.test(extraAttrs))
+      ? `width="${assetMeta.width}" height="${assetMeta.height}" `
+      : '';
+    return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${dimAttrs}${extraAttrs} />`;
   }
 
   const studio = typeof ctx.createStudio === 'function'
@@ -85,6 +131,7 @@ export function mount(modalOverlay, ctx) {
 
   function setStudioOpen(open, tab = null) {
     studioOpen = Boolean(open);
+    if (!studioOpen) blurFocusedDescendant(studioDrawer);
     shell?.classList.toggle('has-studio', studioOpen);
     studioDrawer?.setAttribute('aria-hidden', studioOpen ? 'false' : 'true');
     if (studioOpen && studio && activeStudyId) {
@@ -136,8 +183,8 @@ export function mount(modalOverlay, ctx) {
       return `
         <div class="cs-hero-triple">
           ${displayFrames.map((f) => `
-            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-              ${renderImgTag(f.image, f.caption || study.title)}
+            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
+              ${renderImgTag(f.image, f.caption || f.deviceLabel || study.title)}
             </div>
           `).join('')}
         </div>
@@ -147,7 +194,7 @@ export function mount(modalOverlay, ctx) {
     if (layout === 'single-frame') {
       const f = frames[0];
       return `
-        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
           ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
@@ -156,7 +203,7 @@ export function mount(modalOverlay, ctx) {
     if (layout === 'editorial-banner') {
       const f = frames[0];
       return `
-        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
           ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
@@ -169,7 +216,7 @@ export function mount(modalOverlay, ctx) {
           <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
         </div>
-        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}"`)}
+        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}"`)}
       </div>
     `;
   }
@@ -251,7 +298,7 @@ export function mount(modalOverlay, ctx) {
             <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
               ${(blk.items || []).map((item, mIdx) => `
                 <figure class="cs-media-card">
-                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
+                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-title="${esc(item.title || '')}" data-zoom-cap="${esc(item.caption || '')}">
                     ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
                   </div>
                   ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
@@ -278,7 +325,7 @@ export function mount(modalOverlay, ctx) {
                   const frameClass = rawFrame === 'phone' ? 'is-phone' : rawFrame === 'none' ? 'is-none' : 'is-browser';
                   return `
                     <div class="cs-carousel-slide">
-                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
+                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-title="${esc(sl.title || '')}" data-zoom-cap="${esc(sl.caption || '')}">
                         ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
                       </div>
                       <div class="cs-slide-meta">
@@ -313,7 +360,7 @@ export function mount(modalOverlay, ctx) {
         innerHtml = `
           <figure class="cs-image-showcase">
             ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption || blk.title)}">
+            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-title="${esc(blk.title || '')}" data-zoom-cap="${esc(blk.caption || '')}">
               ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
             </div>
             ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
@@ -452,7 +499,7 @@ export function mount(modalOverlay, ctx) {
     `;
   }
 
-  function setupScrollSpy() {
+  function setupScrollSpy(study, initialSectionId = null) {
     if (scrollSpyCleanup) {
       scrollSpyCleanup();
       scrollSpyCleanup = null;
@@ -468,6 +515,9 @@ export function mount(modalOverlay, ctx) {
         btn.classList.toggle('is-active', isMatch);
         btn.setAttribute('aria-current', isMatch ? 'true' : 'false');
       });
+      if (study && modalOverlay.classList.contains('open')) {
+        updateModalDocumentTitle(study, secId);
+      }
     }
 
     const observer = new IntersectionObserver(
@@ -481,7 +531,10 @@ export function mount(modalOverlay, ctx) {
     );
 
     sections.forEach((s) => observer.observe(s));
-    setActiveSection(sections[0].getAttribute('data-cs-section-id'));
+    const initialMatch = initialSectionId && sections.some((s) => s.getAttribute('data-cs-section-id') === initialSectionId)
+      ? initialSectionId
+      : sections[0].getAttribute('data-cs-section-id');
+    setActiveSection(initialMatch);
 
     scrollSpyCleanup = () => observer.disconnect();
   }
@@ -702,14 +755,13 @@ export function mount(modalOverlay, ctx) {
     `;
 
     bindViewInteractions(study);
-    setupScrollSpy();
+    setupScrollSpy(study, targetSection);
+    updateModalDocumentTitle(study, targetSection);
 
     if (preserveScroll) {
       readerScroll.scrollTop = prevScroll;
     } else if (targetSection) {
-      const targetEl = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(targetSection)}"]`);
-      if (targetEl) targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-      else readerScroll.scrollTop = 0;
+      scrollToSectionInstant(targetSection);
     } else {
       readerScroll.scrollTop = 0;
     }
@@ -780,8 +832,11 @@ export function mount(modalOverlay, ctx) {
         const secId = btn.getAttribute('data-toc-target');
         const target = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId)}"]`);
         if (target) {
+          userManuallyScrolled = true;
+          pendingTargetSection = null;
           ctx.audio?.click();
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          updateModalDocumentTitle(study, secId);
           try {
             history.replaceState(null, '', `#case/${study.id}/${secId}`);
           } catch (_) {}
@@ -848,11 +903,13 @@ export function mount(modalOverlay, ctx) {
       el.addEventListener('click', (e) => {
         if (inlineEditing && e.target.closest('[contenteditable="true"], .cs-inline-blk-bar')) return;
         const src = el.getAttribute('data-zoom-src');
+        const title = el.getAttribute('data-zoom-title') || '';
         const cap = el.getAttribute('data-zoom-cap') || '';
         if (!src || !lightbox || !lightboxImg) return;
         lightboxImg.src = src;
-        lightboxImg.alt = cap;
-        if (lightboxCap) lightboxCap.textContent = cap;
+        lightboxImg.alt = title || cap;
+        if (lightboxTitle) lightboxTitle.textContent = title;
+        if (lightboxCap) lightboxCap.textContent = (cap && cap !== title) ? cap : '';
         lightbox.classList.add('is-open');
         lightbox.setAttribute('aria-hidden', 'false');
       });
@@ -913,6 +970,7 @@ export function mount(modalOverlay, ctx) {
 
   function closeLightbox() {
     if (!lightbox) return;
+    blurFocusedDescendant(lightbox);
     lightbox.classList.remove('is-open');
     lightbox.setAttribute('aria-hidden', 'true');
     lightboxImg?.removeAttribute('src');
@@ -924,11 +982,22 @@ export function mount(modalOverlay, ctx) {
     if (!targetId) return;
 
     lastFocusedEl = options.returnFocusEl || lastFocusedEl || document.activeElement;
-    renderCaseStudyView(targetId, { targetSection: options.targetSection || null });
+    pendingTargetSection = options.targetSection || null;
+    userManuallyScrolled = false;
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+
+    renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+
+    if (pendingTargetSection) {
+      requestAnimationFrame(() => {
+        if (!userManuallyScrolled && pendingTargetSection) {
+          scrollToSectionInstant(pendingTargetSection);
+        }
+      });
+    }
 
     if (options.openStudio || options.keepStudio) {
       setStudioOpen(true, options.studioTab || null);
@@ -942,7 +1011,8 @@ export function mount(modalOverlay, ctx) {
     } catch (_) {}
 
     ctx.audio?.chime(true);
-    readerScroll.focus();
+    if (!pendingTargetSection) readerScroll.focus();
+    else readerScroll.focus({ preventScroll: true });
     ctx.cursor?.rebind();
   }
 
@@ -951,10 +1021,13 @@ export function mount(modalOverlay, ctx) {
     closeLightbox();
     setStudioOpen(false);
     inlineEditing = false;
+    pendingTargetSection = null;
+    blurFocusedDescendant(modalOverlay);
     modalOverlay.classList.remove('is-inline-editing');
     modalOverlay.classList.remove('open');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    document.title = baseDocTitle;
     if (scrollSpyCleanup) {
       scrollSpyCleanup();
       scrollSpyCleanup = null;
@@ -985,13 +1058,24 @@ export function mount(modalOverlay, ctx) {
     if (modalOverlay.classList.contains('open') && activeStudyId && !isTypingInline) {
       const skipReasons = new Set(['update-case-study', 'update-section', 'update-block', 'inline-edit', 'update-asset-ref']);
       if (!skipReasons.has(payload.reason) || !studioOpen) {
-        renderCaseStudyView(activeStudyId, { preserveScroll: true });
+        const useTarget = payload.reason === 'hydrate' && pendingTargetSection && !userManuallyScrolled;
+        renderCaseStudyView(activeStudyId, useTarget ? { targetSection: pendingTargetSection } : { preserveScroll: true });
+        if (useTarget) {
+          requestAnimationFrame(() => {
+            if (!userManuallyScrolled && pendingTargetSection) {
+              scrollToSectionInstant(pendingTargetSection);
+            }
+          });
+        }
       }
       if (studioOpen && studio && payload.reason === 'hydrate') {
         studio.render(studioDrawer, activeStudyId);
       }
     }
   });
+
+  readerScroll.addEventListener('wheel', () => { userManuallyScrolled = true; }, { passive: true });
+  readerScroll.addEventListener('touchstart', () => { userManuallyScrolled = true; }, { passive: true });
 
   ctx.events.on('theme:change', () => {
     if (modalOverlay.classList.contains('open') && activeStudyId) {

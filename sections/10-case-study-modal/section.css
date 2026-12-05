@@ -118,7 +118,7 @@
   .cs-browser-dots span:nth-child(2) { background: #D97706; }
   .cs-browser-dots span:nth-child(3) { background: #15803D; }
   .cs-browser-url { font-family: var(--font-utility); font-size: 11px; color: rgba(255, 255, 255, 0.72); }
-  .cs-hero-browser img { width: 100%; max-height: 490px; object-fit: cover; cursor: zoom-in; }
+  .cs-hero-browser img { width: 100%; height: auto; max-height: 490px; object-fit: cover; cursor: zoom-in; }
 
   /* Hero Variant: Triple Phone Mockups */
   .cs-hero-triple {
@@ -143,7 +143,7 @@
     border: 1px solid rgba(255, 255, 255, 0.2); cursor: zoom-in;
   }
   .cs-hero-single img,
-  .cs-hero-banner img { width: 100%; max-height: 500px; object-fit: cover; }
+  .cs-hero-banner img { width: 100%; height: auto; max-height: 500px; object-fit: cover; }
 
   /* Reserved Presentation Mockup Slot (No auto-generated mockup) */
   .cs-hero-mockup-slot {
@@ -426,10 +426,10 @@
   .cs-carousel-slide { flex: 0 0 100%; min-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .cs-slide-frame { width: 100%; display: flex; justify-content: center; cursor: zoom-in; }
   .cs-slide-frame.is-browser { border-radius: 0px; overflow: hidden; border: 1px solid var(--cs-border); }
-  .cs-slide-frame.is-browser img { width: 100%; max-height: 410px; object-fit: cover; }
+  .cs-slide-frame.is-browser img { width: 100%; height: auto; max-height: 410px; object-fit: cover; }
   .cs-slide-frame.is-phone { width: 220px; aspect-ratio: 9 / 17.5; border-radius: 24px; padding: 7px; background: #141414; border: 2px solid rgba(255, 255, 255, 0.18); }
   .cs-slide-frame.is-phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
-  .cs-slide-frame.is-none img { width: 100%; max-height: 420px; object-fit: cover; border-radius: 0px; }
+  .cs-slide-frame.is-none img { width: 100%; height: auto; max-height: 420px; object-fit: cover; border-radius: 0px; }
   .cs-slide-meta { text-align: center; max-width: 58ch; }
   .cs-slide-title { font-size: 18px; font-weight: 500; color: var(--cs-ink-strong); margin-bottom: 4px; }
   .cs-slide-caption { font-size: 14px; line-height: 150%; color: var(--cs-muted); }
@@ -454,9 +454,9 @@
     border-radius: 0px; overflow: hidden; border: 1px solid var(--cs-border);
     background: var(--cs-card); cursor: zoom-in;
   }
-  .cs-image-wrap img { width: 100%; max-height: 480px; object-fit: cover; }
+  .cs-image-wrap img { width: 100%; height: auto; max-height: 480px; object-fit: cover; }
   .cs-image-wrap.is-contain { background: #14161A; padding: 12px; }
-  .cs-image-wrap.is-contain img { max-height: 620px; object-fit: contain; margin: 0 auto; display: block; }
+  .cs-image-wrap.is-contain img { width: auto; max-width: 100%; height: auto; max-height: 620px; object-fit: contain; margin: 0 auto; display: block; }
   .cs-image-caption { font-size: 14px; color: var(--cs-muted); line-height: 150%; }
 
   /* Editorial Comparison & Audit Tables */
@@ -844,9 +844,15 @@
     position: absolute; top: 20px; right: 24px; width: 44px; height: 44px; border-radius: 50%;
     background: rgba(255, 255, 255, 0.14); color: #FFFFFF; font-size: 24px; display: grid; place-items: center;
   }
-  .cs-lightbox-figure { max-width: min(1100px, 92vw); max-height: 86vh; display: flex; flex-direction: column; gap: 12px; align-items: center; }
-  .cs-lightbox-img { max-width: 100%; max-height: 76vh; border-radius: 0px; object-fit: contain; }
-  .cs-lightbox-caption { color: rgba(255, 255, 255, 0.85); font-size: 14px; text-align: center; }
+  .cs-lightbox-figure { max-width: min(1100px, 92vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .cs-lightbox-img { max-width: 100%; max-height: 74vh; border-radius: 0px; object-fit: contain; }
+  .cs-lightbox-title {
+    font-family: var(--font-primary); font-size: 18px; font-weight: 500;
+    letter-spacing: -0.02em; color: #FFFFFF; text-align: center;
+  }
+  .cs-lightbox-title:empty { display: none; }
+  .cs-lightbox-caption { color: rgba(255, 255, 255, 0.82); font-size: 14px; text-align: center; max-width: 62ch; }
+  .cs-lightbox-caption:empty { display: none; }
 
   @media (max-width: 1024px) {
     .cs-mobile-sticky-bar { display: flex; }

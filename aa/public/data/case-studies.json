@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-05T13:18:21.095Z",
+  "updatedAt": "2026-12-05T17:18:46.025Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -56,13 +56,13 @@
           "id": "tldr",
           "navLabel": "1. Overview",
           "eyebrow": "01 / OVERVIEW",
-          "heading": "Designing a more trusted way to find, manage, and work gig shifts",
+          "heading": "SuperGIG — Designing a Better Shift-Based Gig Marketplace",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-ov-p1",
               "type": "paragraph",
-              "text": "SuperGIG is a mobile-first gig marketplace designed to connect job seekers with businesses and agencies hiring for short-term shifts across India. The platform brings discovery, eligibility checks, rate negotiation, worker coordination, and payment tracking into one connected experience. My focus was to create a seamless, role-adaptive experience for Seekers, Creators, and Operations Admins—making every shift easier to discover, manage, and complete with greater clarity and trust."
+              "text": "SuperGIG is a mobile-first gig marketplace that connects job seekers with businesses looking for short-term and shift-based workers across events, hospitality, logistics and field promotions.\nI designed a three-role experience for Job Seekers, Job Creators and Operations Admins, focusing on simpler job discovery, clearer eligibility, reliable shift scheduling and transparent hiring workflows.\nThe project explores how a single marketplace can support different user needs while keeping the experience consistent, accessible and easy to navigate."
             },
             {
               "id": "sg-meta",
@@ -86,10 +86,9 @@
                   ]
                 },
                 {
-                  "label": "Ecosystem",
+                  "label": "Platform",
                   "values": [
-                    "Mobile web (390px)",
-                    "Desktop ops (1280px+)"
+                    "Mobile-first web application and desktop operations dashboard"
                   ]
                 },
                 {
@@ -135,13 +134,13 @@
           "id": "problem",
           "navLabel": "2. Problem & Strategy",
           "eyebrow": "02 / PROBLEM & UX STRATEGY",
-          "heading": "Short-term shift staffing breaks across eligibility, pay trust, and screen density",
+          "heading": "Making Shift-Based Gig Work Easier to Find, Manage and Trust",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-prob-p",
               "type": "paragraph",
-              "text": "Job seekers struggle to find shifts that match their eligibility, availability, and expected pay, while job creators face challenges coordinating reliable workers, managing last-minute changes, and ensuring fair payouts. Without a connected system for shift scheduling, transparent negotiations, and worker verification, both sides experience unnecessary friction and uncertainty. SuperGIG aims to bridge this gap through a more structured, transparent, and trustworthy gig-work experience."
+              "text": "Finding temporary work should be straightforward, but shift-based marketplaces introduce challenges for both workers and businesses.\nJob Seekers need to understand whether a shift matches their availability and requirements before applying. Job Creators need a simpler way to publish jobs, review applicants and manage hiring. Operations teams need clear controls to review listings and maintain marketplace quality.\nI focused the design around three core problems:"
             },
             {
               "id": "sg-prob-metrics",
@@ -171,6 +170,34 @@
               "cards": [
                 {
                   "label": "GAP 01 -> PRE-GATING",
+                  "title": "Unclear Job Eligibility",
+                  "body": "Workers need clear information about job requirements, availability and shift timings before applying. Inconsistent information can create confusion and unsuitable applications."
+                },
+                {
+                  "label": "GAP 02 -> PAY & TRUST",
+                  "title": "Fragmented Hiring Workflows",
+                  "body": "Creators need a structured way to publish shifts, manage applicants and track hiring without navigating disconnected processes."
+                },
+                {
+                  "label": "GAP 03 -> ADAPTIVE DENSITY",
+                  "title": "Limited Operational Visibility",
+                  "body": "Marketplace operations require consistent job review, approval and user-management workflows to maintain quality across the platform."
+                }
+              ]
+            },
+            {
+              "id": "blk-mx9hg7pr-cvcp",
+              "type": "subheading",
+              "title": "Gig hiring still runs through WhatsApp groups",
+              "text": "Many local gig opportunities are shared and coordinated through informal WhatsApp groups. While this makes job discovery accessible, the process lacks structure, transparency, and reliable application tracking."
+            },
+            {
+              "id": "blk-mxak0qmr-oxz2",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "GAP 01 -> PRE-GATING",
                   "title": "Prevent ineligible & double-booked bids",
                   "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
                 },
@@ -187,18 +214,6 @@
               ]
             },
             {
-              "id": "blk-mx9hg7pr-cvcp",
-              "type": "subheading",
-              "title": "Gig hiring still runs through WhatsApp groups",
-              "text": "Many local gig opportunities are shared and coordinated through informal WhatsApp groups. While this makes job discovery accessible, the process lacks structure, transparency, and reliable application tracking."
-            },
-            {
-              "id": "blk-mx9hij7b-4wii",
-              "type": "subheading",
-              "title": "Key UX Problems",
-              "text": "Scattered Listings: Job details are spread across multiple group conversations.\nManual Applications: Candidates apply through messages and direct calls.\nLimited Visibility: No clear application status or hiring updates.\nUnclear Payments: Rates, payment terms, and confirmations are difficult to track.\nCoordination Gaps: Scheduling conflicts and last-minute replacements are handled manually."
-            },
-            {
               "id": "blk-mx9hkhtj-h2tf",
               "type": "image-showcase",
               "title": "",
@@ -206,6 +221,34 @@
               "frame": "browser",
               "fit": "cover",
               "caption": "Full-width product showcase visual with subtle editorial framing."
+            },
+            {
+              "id": "blk-mxak9sp6-dcdq",
+              "type": "subheading",
+              "title": "Design Challenge",
+              "text": "How might we create one connected marketplace experience that makes shift discovery easier for workers, hiring simpler for businesses and operations more manageable for administrators?"
+            },
+            {
+              "id": "blk-mxakla3t-5ryf",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "GAP 01 -> PRE-GATING",
+                  "title": "Prevent ineligible & double-booked bids",
+                  "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
+                },
+                {
+                  "label": "GAP 02 -> PAY & TRUST",
+                  "title": "Fair pay negotiation & honest copy",
+                  "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
+                },
+                {
+                  "label": "GAP 03 -> ADAPTIVE DENSITY",
+                  "title": "Match width to each user context",
+                  "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
+                }
+              ]
             }
           ]
         },
@@ -213,13 +256,13 @@
           "id": "users",
           "navLabel": "3. Users",
           "eyebrow": "03 / TARGET USERS",
-          "heading": "Three user roles. Three different needs. One connected gig marketplace.",
+          "heading": "Understanding the Needs of a Three-Sided Marketplace",
           "variant": "callout-band",
           "blocks": [
             {
               "id": "blk-mx97bsnv-j7ka",
               "type": "paragraph",
-              "text": "To understand the different needs across SuperGIG, I mapped three hypothesis-based proto-personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
+              "text": "To understand the different needs across SuperGIG, I mapped three personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
             },
             {
               "id": "sg-personas",
@@ -242,6 +285,12 @@
                   "body": "The moderation lead oversees marketplace quality and trust. They need a clear view of job submissions, creator details, shift requirements, and payment terms to review listings, provide rejection feedback, and manage account restrictions efficiently."
                 }
               ]
+            },
+            {
+              "id": "blk-mxakfc4h-yg69",
+              "type": "subheading",
+              "title": "Design Implication",
+              "text": "Each role requires a focused workspace, while shared patterns and components maintain consistency across the platform."
             }
           ]
         },
@@ -249,7 +298,7 @@
           "id": "discovery",
           "navLabel": "4. Audit & Market",
           "eyebrow": "04 / BENCHMARK & UX AUDIT",
-          "heading": "Identifying the gaps in existing gig platforms and the experience SuperGIG could improve.",
+          "heading": "Learning from Existing Platforms and Identifying UX Gaps",
           "variant": "default",
           "blocks": [
             {
@@ -261,7 +310,7 @@
               "id": "sg-comp-sub",
               "type": "subheading",
               "title": "COMPETITIVE BENCHMARK",
-              "text": "Understanding the market to identify opportunities for differentiation."
+              "text": "The review helped identify opportunities for SuperGIG to create a more connected shift-based experience."
             },
             {
               "id": "sg-competitor-table",
@@ -342,9 +391,8 @@
               ]
             },
             {
-              "id": "sg-audit-takeaway",
-              "type": "callout",
-              "eyebrow": "DESIGN TAKEAWAY",
+              "id": "blk-mxakj7mg-mlo7",
+              "type": "paragraph",
               "text": "The audit revealed that improving SuperGIG wasn't just about visual polish. It required stronger consistency, clearer information hierarchy, responsive role-based layouts, and reliable financial communication."
             }
           ]
@@ -353,13 +401,13 @@
           "id": "ia",
           "navLabel": "5. IA & Flows",
           "eyebrow": "05 / ARCHITECTURE & FLOWS",
-          "heading": "A role-based architecture built around seamless marketplace journeys",
+          "heading": "Structuring the Marketplace Around Three User Roles",
           "variant": "default",
           "blocks": [
             {
               "id": "blk-mx97kiz4-nbwg",
               "type": "paragraph",
-              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation."
+              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation.\n\n01/ Job Seeker - Discover jobs, manage profile information, check eligibility, apply for shifts and track applications.\n02/ Job Creator - Create job postings, manage published jobs, review applicants and track hiring activity.\n03/ Operations Admin - Review job submissions, manage users, monitor marketplace activity and maintain platform standards.\n\nShared Foundation: Authentication, account management, notifications and consistent design patterns support all three workspaces. The information architecture aims to keep navigation focused while allowing users to access the right tools for their role."
             },
             {
               "id": "sg-ia-img",
@@ -371,29 +419,35 @@
               "caption": "Users enter through phone OTP (+91) or Google authentication, select their preferred role, and complete a guided profile setup. A role switcher enables movement between Seeker and Creator experiences, while Admin approval ensures every published gig meets platform requirements."
             },
             {
+              "id": "blk-mxalj6y0-ft6j",
+              "type": "subheading",
+              "title": "Connecting Every Step of the Gig Marketplace",
+              "text": "I mapped the main user journeys to understand how each role moves through the marketplace and where important decisions take place."
+            },
+            {
               "id": "sg-ia-zones",
               "type": "step-cards-grid",
               "columns": 2,
               "cards": [
                 {
-                  "label": "ZONE 01 • ENTRY & ONBOARDING",
+                  "label": "ZONE 01 • ENTRY & ONBOARDING",
                   "title": "A guided entry into the marketplace",
                   "body": "Landing Page → Public Feed Preview → OTP / Google Authentication → Role Selection → Profile Setup (18+ verification, gender, height, location)."
                 },
                 {
-                  "label": "ZONE 02 • SEEKER (4 TABS)",
+                  "label": "ZONE 02 • SEEKER JOURNEY",
                   "title": "Discover opportunities. Manage applications. Track earnings.",
-                  "body": "Home: Recommendations and activity overview.\nBrowse: Search, filters, and matched gigs.\nApplied: Application status and payment tracking.\nProfile: Personal details, KYC, and settings."
+                  "body": "Sign in → Complete Profile → Discover Jobs → Check Eligibility → View Job Details → Apply → Track Application."
                 },
                 {
-                  "label": "ZONE 03 • CREATOR WORKSPACE",
+                  "label": "ZONE 03 • JOB CREATOR JOURNEY",
                   "title": "Create gigs. Find talent. Manage hiring.",
-                  "body": "• Dashboard: Active, pending, applicants & hired\n• Post Job: Publish or duplicate gigs\n• My Jobs: Candidate rosters & checkout\n• Profile: Company info & Seeker switcher"
+                  "body": "Sign in → Create Job → Review Posting → Submit for Approval → Manage Job → Review Applicants → Manage Hiring."
                 },
                 {
-                  "label": "ZONE 04 • ADMIN (3 TABS)",
+                  "label": "ZONE 04 • OPERATIONS ADMIN JOURNEY",
                   "title": "Maintain quality, trust, and marketplace governance.",
-                  "body": "• Stats: KPIs (Users, Pending, Live, Bids)\n• Queue: Pending, Reviewing, Approved, Rejected\n• Users: Search, KYC check, bans & global ledger"
+                  "body": "Sign in → Review Pending Jobs → Inspect Job Details → Approve or Reject → Manage Users → Monitor Marketplace Activity."
                 }
               ]
             },
@@ -414,17 +468,17 @@
                 ],
                 [
                   "Publishing",
-                  "\tCreate Gig → Define Requirements & Rates → Submit for Approval",
+                  "Create Gig → Define Requirements & Rates → Submit for Approval",
                   "IST scheduling, gender-based pay slots, maximum three tags, and mandatory Admin approval before publishing."
                 ],
                 [
                   "Hiring",
-                  "\tDiscover Gigs → Apply → Negotiate Rates → Confirm Hiring",
+                  "Discover Gigs → Apply → Confirm Hiring",
                   "Eligibility matching, gender-based slot limits, height requirements, and automatic withdrawal for scheduling conflicts."
                 ],
                 [
                   "Settlement",
-                  "\tCheckout → Track Payments → Withdraw Earnings",
+                  "Checkout → Track Payments → Withdraw Earnings",
                   "Two-step withdrawal, transaction ledger, cancellation rules, waitlist handling, and future prorated payouts and replacement hiring."
                 ]
               ]
@@ -432,7 +486,7 @@
             {
               "id": "blk-mx97u4jc-ch5w",
               "type": "paragraph",
-              "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system."
+              "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system.\nException states such as rejected applications, unavailable slots and failed submissions were considered separately within the interaction design."
             }
           ]
         },
@@ -440,7 +494,7 @@
           "id": "wireframes",
           "navLabel": "6. Wireframes",
           "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
-          "heading": "From early UI explorations to a structured gig discovery experience",
+          "heading": "Exploring Layouts Before Defining the Final Experience",
           "variant": "default",
           "blocks": [
             {
@@ -467,7 +521,7 @@
                 },
                 {
                   "image": "images/supergig/wf-gig-browsing-details.jpg",
-                  "title": " GIG BROWSING & DETAILS",
+                  "title": "GIG BROWSING & DETAILS",
                   "caption": "Structured gig listings with clear information on location, schedule, pay, eligibility, required documents, and application actions."
                 },
                 {
@@ -481,7 +535,7 @@
               "id": "blk-mx9epgr3-tt8u",
               "type": "subheading",
               "title": "Design Focus",
-              "text": "Clearer information → Easier discovery → Confident applications → Better status visibility"
+              "text": "These explorations helped establish the layout direction and interaction patterns for the subsequent design work. Not every exploration represents a shipped or implemented feature."
             }
           ]
         },
@@ -489,9 +543,14 @@
           "id": "ui-designs",
           "navLabel": "7. Core Screens",
           "eyebrow": "07 / CORE UI SCREENS",
-          "heading": "Core UI screens covering the complete SuperGIG experience.",
+          "heading": "Building a Consistent Design Language Across Three Roles",
           "variant": "default",
           "blocks": [
+            {
+              "id": "blk-mxalsanr-2y26",
+              "type": "paragraph",
+              "text": "I developed a shared design system to maintain visual consistency and make the experience easier to scale across the Seeker, Creator and Admin workspaces."
+            },
             {
               "id": "sg-ui-group-a",
               "type": "media-grid",
@@ -511,12 +570,12 @@
                 },
                 {
                   "image": "images/supergig/ui-03-signin.png",
-                  "title": "03 / Authentication",
+                  "title": "03 / Authentication",
                   "caption": "Phone OTP and Google sign-in."
                 },
                 {
                   "image": "images/supergig/ui-04-role-picker.png",
-                  "title": "04 / Role Selection",
+                  "title": "04 / Role Selection",
                   "caption": "Choose between Seeker and Creator."
                 }
               ]
@@ -617,6 +676,12 @@
                   "caption": "Monitor applications and marketplace activity."
                 }
               ]
+            },
+            {
+              "id": "blk-mxalssji-npsn",
+              "type": "subheading",
+              "title": "Design Goal",
+              "text": "Create reusable interface patterns that maintain clarity, consistency and predictable behaviour across the marketplace."
             }
           ]
         },
@@ -630,7 +695,7 @@
             {
               "id": "blk-mx9gl5fx-b4ge",
               "type": "paragraph",
-              "text": "Six key UX decisions for a more reliable gig marketplace"
+              "text": "Six key UX decisions for a more reliable gig marketplace\n\nThe design decisions focused on reducing complexity, improving visibility and making important marketplace actions easier to understand."
             },
             {
               "id": "sg-dec-list",
@@ -639,28 +704,28 @@
               "cards": [
                 {
                   "label": "DECISION 01 • SWITCHER",
-                  "title": "One account, two roles",
-                  "body": "A simple header switcher enables users to switch between hiring and job-seeking without separate logins."
+                  "title": "One Account, Multiple Roles",
+                  "body": "A shared account with Seeker and Creator role switching avoids the need for separate account experiences while maintaining role-specific workspaces."
                 },
                 {
                   "label": "DECISION 02 • ONBOARDING",
-                  "title": "Essential details first",
-                  "body": "A four-field profile gate (DOB, gender, height, and city) reduces onboarding friction."
+                  "title": "Profile-First Onboarding",
+                  "body": "Essential profile information is collected before job discovery so that eligibility and matching can use relevant user details."
                 },
                 {
                   "label": "DECISION 03 • SCREENING",
-                  "title": "Prevent mismatches before applying",
-                  "body": "Profile-based matching, IST scheduling, and eligibility filters reduce irrelevant applications."
+                  "title": "Eligibility Before Application",
+                  "body": "Job requirements and scheduling conflicts are considered before users proceed with an application, helping prevent unsuitable applications."
                 },
                 {
                   "label": "DECISION 04 • TRUST",
-                  "title": "Clear actions, honest status",
-                  "body": "Two-step cancellation and transparent KYC and checkout labels build user confidence."
+                  "title": "Structured Job Creation",
+                  "body": "Progressive job-posting steps organise creator inputs into manageable sections and make the process easier to follow."
                 },
                 {
                   "label": "DECISION 05 • RESPONSIVE",
-                  "title": "Mobile-first, desktop-ready",
-                  "body": "Optimised the 390px Seeker experience and redesigned the 1200px Admin workspace to improve usability and information visibility."
+                  "title": "Responsive Role-Based Layouts",
+                  "body": "Mobile and desktop layouts are adapted to the needs of each role instead of forcing one interface pattern across every workspace."
                 },
                 {
                   "label": "EDGE & GOVERNANCE",
@@ -672,7 +737,7 @@
             {
               "id": "blk-mxacs33g-tpac",
               "type": "subheading",
-              "title": "Balancing user flexibility, operational control, and marketplace trust.",
+              "title": "Balancing user flexibility, operational control and marketplace trust.",
               "text": "Every design decision involved balancing user convenience with platform reliability. These trade-offs shaped how SuperGIG handles onboarding, job discovery, hiring, payments, and shift management."
             },
             {
@@ -701,8 +766,8 @@
                   "body": "A guided four-step job creation flow simplifies posting, while mandatory Admin approval adds a review step before gigs go live."
                 },
                 {
-                  "label": "DECISION 05 ",
-                  "title": " Flexible Negotiation vs. Payment Clarity",
+                  "label": "DECISION 05",
+                  "title": "Flexible Negotiation vs. Payment Clarity",
                   "body": "Creator-defined rates and rate negotiation offer flexibility, but require clear pay breakdowns and confirmed rates before hiring."
                 },
                 {
@@ -739,7 +804,7 @@
                 ],
                 [
                   "Failed or pending payment",
-                  "\n\nDisplay Failed or pending paymenttransaction status and avoid showing unconfirmed payments as completed."
+                  "\n\nDisplay Failed or pending payment transaction status and avoid showing unconfirmed payments as completed."
                 ],
                 [
                   "Manual KYC pending",
@@ -779,21 +844,19 @@
           "id": "outcomes",
           "navLabel": "9. Outcomes",
           "eyebrow": "09 / OUTCOMES & NEXT PLAN",
-          "heading": "From design decisions to measurable product improvements",
+          "heading": "Bringing Three Marketplace Roles Into One Connected Experience",
           "variant": "default",
           "blocks": [
             {
-              "id": "sg-truth-callout",
-              "type": "callout",
-              "eyebrow": "PROJECT OUTCOMES",
-              "title": "A complete, role-based marketplace experience",
-              "text": "No live analytics or user testing ran yet, separating shipped design specs from V2 targets."
+              "id": "blk-mxam1qzz-qipx",
+              "type": "paragraph",
+              "text": "The project resulted in a complete three-role Figma design system and interactive demo experience, bringing the core Seeker, Creator and Admin workflows into one connected marketplace."
             },
             {
               "id": "blk-mxadrv7s-cnyx",
               "type": "subheading",
-              "title": "Verified Deliverables",
-              "text": "Multi-Role Experience — Seeker, Creator, and Admin workflows.\nSimplified Onboarding — Role-based registration and profile setup.\nSmarter Shift Discovery — Eligibility-based job matching and conflict prevention.\nTransparent Payments — Rate negotiation, payout flows, and payment tracking.\nTrust & Safety — Verification, application controls, and status visibility.\nOperations Dashboard — Job approvals, candidate management, and platform oversight.\nConsistent Design System — Reusable components, responsive layouts, and interaction patterns."
+              "title": "Verified Design Deliverables",
+              "text": "01 — Three Role-Based Experiences\nDesigned dedicated interfaces for Job Seekers, Job Creators and Operations Admins.\n\n02 — Connected User Journeys\nMapped the primary marketplace workflows, from job discovery and posting to application management and operations review.\n\n03 — Reusable Design System\nEstablished shared visual foundations, reusable components and consistent interface patterns.\n\n04 — Responsive Interface Design\nDesigned mobile-first Seeker screens and wider desktop experiences for Creator and Admin workflows.\n\n05 — Interaction & UX Specifications\nDocumented key interactions, interface states, microcopy and important marketplace edge cases"
             },
             {
               "id": "sg-closing-quote",
@@ -805,8 +868,8 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-05T13:18:21.093Z",
-      "revision": 12,
+      "updatedAt": "2026-12-05T17:18:46.021Z",
+      "revision": 21,
       "attachments": []
     },
     {

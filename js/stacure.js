@@ -1144,6 +1144,14 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     return trimmed;
   }
 
+  function getAssetMeta(url) {
+    if (!url || typeof url !== 'string') return null;
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    const normalized = trimmed.replace(/^\.\//, '');
+    return assetRecords.get(normalized) || assetRecords.get(trimmed) || null;
+  }
+
   // Canonical state
   let publishedStudies = clone(defaultStudies);
   let studies = clone(defaultStudies);
@@ -1408,7 +1416,10 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
             if (idx !== -1) studies[idx] = norm;
             else studies.push(norm);
             appliedCurrentSeedDrafts = true;
-          } else if (!pub || computeHash(pub) !== computeHash(norm)) {
+          } else if (
+            !pub ||
+            computeHash({ ...pub, revision: 0, updatedAt: '' }) !== computeHash({ ...norm, revision: 0, updatedAt: '' })
+          ) {
             // Seed changed since last edit (new deployment!): preserve safely in recovery queue without breaking deployed content!
             pendingRecoveries.push({
               id,
@@ -2161,9 +2172,46 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     }
 
     await createSnapshot('_workspace', summary, 'publish');
+    const nowIso = new Date().toISOString();
+    const defaultById = new Map(defaultStudies.map((s) => [s.id, s]));
+    const isDiffFromSeed = (study) => {
+      const def = defaultById.get(study.id);
+      return !def || computeHash({ ...def, revision: 0, updatedAt: '' }) !== computeHash({ ...study, revision: 0, updatedAt: '' });
+    };
+    studies = studies.map((s) => (
+      isDiffFromSeed(s)
+        ? { ...s, revision: Number(s.revision || 1) + 1, updatedAt: nowIso }
+        : s
+    ));
     publishedStudies = clone(studies);
-    await flushDraftToPersistence(studies.map((s) => s.id));
-    saveState.lastPublishedAt = new Date().toISOString();
+    for (const s of studies) {
+      if (isDiffFromSeed(s)) {
+        await storage?.saveDraft(s.id, {
+          id: s.id,
+          seedHash,
+          savedAt: nowIso,
+          baseRevision: s.revision,
+          contentHash: computeHash(s),
+          study: clone(s)
+        });
+      } else {
+        await storage?.deleteDraft(s.id);
+      }
+    }
+    const defOrder = defaultStudies.map((s) => s.id).join(',');
+    const curOrder = studies.map((s) => s.id).join(',');
+    if (defOrder !== curOrder || defaultStudies.length !== studies.length) {
+      await storage?.saveDraft('_order', {
+        id: '_order',
+        seedHash,
+        savedAt: nowIso,
+        order: studies.map((s) => s.id)
+      });
+    } else {
+      await storage?.deleteDraft('_order');
+    }
+    saveState.lastPublishedAt = nowIso;
+    saveState.lastSavedAt = nowIso;
     saveState.status = 'published';
     emitChange('publish-all-local');
     return { ok: true, savedToDisk: false, count: studies.length };
@@ -2583,6 +2631,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     getById,
     getNext,
     resolveAssetUrl,
+    getAssetMeta,
     isCustomized,
 
     // Status & Recovery
@@ -2747,8 +2796,8 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       const savedTime = st.lastSavedAt ? ` &bull; ${formatDateTime(st.lastSavedAt)}` : '';
       return `<span class="studio-save-pill is-draft" title="Draft autosaved locally; publish to commit">Draft Saved${savedTime}</span>`;
     }
-    const modeLabel = st.serverConnected ? 'Published to Disk' : 'Published (Local)';
-    return `<span class="studio-save-pill is-published">&#10003; ${modeLabel}</span>`;
+    const modeLabel = st.serverConnected ? 'Published to Disk' : 'Browser Only (Local)';
+    return `<span class="studio-save-pill is-published" title="${st.serverConnected ? 'Synced with local repository files' : 'Saved only in this browser — Export JSON or use local dev server to push to GitHub'}">&#10003; ${modeLabel}</span>`;
   }
 
   function updateSaveStatusInDom(drawerEl, studyId) {
@@ -2763,7 +2812,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       pubBtn.classList.toggle('is-dirty', dirty);
       pubBtn.textContent = st.serverConnected
         ? (dirty ? 'Save & Publish' : 'Published ✓')
-        : (dirty ? 'Save Snapshot' : 'Saved ✓');
+        : (dirty ? 'Save Browser Copy' : 'Saved in Browser ✓');
     }
 
     const undoBtn = drawerEl.querySelector('[data-act="studio-undo"]');
@@ -3016,8 +3065,14 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
             </div>
           </div>
           ${renderMediaPickerField('Image', m.image, { attrStr: `data-arr="items" data-idx="${i}" data-k="image" ${prefix}` }, { kind: 'image' })}
-          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(m.title)}" placeholder="Card title" />
-          <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(m.caption)}" placeholder="Caption" />
+          <div class="studio-field">
+            <label class="studio-label">Screen / Card Title</label>
+            <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="title" ${prefix} value="${esc(m.title)}" placeholder="Screen / Card title" />
+          </div>
+          <div class="studio-field">
+            <label class="studio-label">Caption</label>
+            <input type="text" class="studio-input" data-arr="items" data-idx="${i}" data-k="caption" ${prefix} value="${esc(m.caption)}" placeholder="Caption" />
+          </div>
         </div>
       `).join('');
       fieldsHtml = `
@@ -3715,14 +3770,16 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
 
         <div class="studio-card-box">
           <h4 class="studio-box-title">Backup, Export &amp; Sync</h4>
-          <p class="studio-help-text">Edits autosave continuously to IndexedDB${ctx.caseStudies.isServerConnected() ? ' &amp; local disk drafts' : ''}. Publish commits changes and creates a restore point.</p>
+          <p class="studio-help-text">${ctx.caseStudies.isServerConnected()
+            ? 'Edits autosave continuously to IndexedDB &amp; local disk drafts. Publish commits changes to project files and creates a restore point.'
+            : 'Live static site mode: edits save only in this browser (IndexedDB). Use Export JSON or the local dev server to commit changes to GitHub.'}</p>
           <div class="studio-export-row">
             <button type="button" class="studio-btn studio-btn-sm" data-act="json-export">Export JSON</button>
             <label class="studio-btn studio-btn-sm studio-upload-btn">
               Import JSON
               <input type="file" accept="application/json,.json" id="studio-import-json-file" hidden />
             </label>
-            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">Publish Workspace</button>
+            <button type="button" class="studio-btn studio-btn-sm" data-act="json-disk">${ctx.caseStudies.isServerConnected() ? 'Publish Workspace' : 'Save Browser Snapshot'}</button>
             <button type="button" class="studio-btn studio-btn-sm danger" data-act="json-reset">Reset Defaults</button>
           </div>
         </div>
@@ -3903,8 +3960,8 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
           <button type="button" class="studio-icon-btn" data-act="studio-redo" ${ctx.caseStudies.canRedo() ? '' : 'disabled'} title="Redo (Ctrl+Shift+Z)">&#8631;</button>
           <button type="button" class="studio-btn studio-btn-xs ${inlineActive ? 'is-inline-on' : ''}" data-act="toggle-inline-edit" title="Edit text & blocks directly inside the case study reader">Inline</button>
           <button type="button" class="studio-icon-btn" data-act="toggle-wide" title="${wideMode ? 'Dock Studio Sidebar' : 'Expand Workspace'}">${wideMode ? '&#8690;' : '&#8689;'}</button>
-          <button type="button" class="studio-btn studio-btn-xs studio-btn-primary ${isDirty ? 'is-dirty' : ''}" data-act="study-publish" title="Publish & save to disk (Ctrl+S)">
-            ${st.serverConnected ? (isDirty ? 'Save &amp; Publish' : 'Published ✓') : (isDirty ? 'Save Snapshot' : 'Saved ✓')}
+          <button type="button" class="studio-btn studio-btn-xs studio-btn-primary ${isDirty ? 'is-dirty' : ''}" data-act="study-publish" title="${st.serverConnected ? 'Publish & save to disk (Ctrl+S)' : 'Save snapshot in this browser (Ctrl+S) — Export JSON to push to GitHub'}">
+            ${st.serverConnected ? (isDirty ? 'Save &amp; Publish' : 'Published ✓') : (isDirty ? 'Save Browser Copy' : 'Saved in Browser ✓')}
           </button>
           <button type="button" class="studio-icon-btn studio-close-btn" data-act="studio-close" aria-label="Close Studio">&times;</button>
         </div>
@@ -4202,7 +4259,12 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
           const res = await ctx.caseStudies.publishStudy(studyId);
           if (res?.ok) {
             historyLoadedFor = null;
-            setStatus(res.savedToDisk ? 'Published & rebuilt portfolio files on disk!' : 'Saved published snapshot in browser.', 'success');
+            setStatus(
+              res.savedToDisk
+                ? 'Published & rebuilt portfolio files on disk!'
+                : 'Saved in this browser only — Export JSON or use local dev server to publish to GitHub.',
+              'success'
+            );
           } else {
             setStatus(res?.error || 'Publish failed.', 'error');
           }
@@ -4596,7 +4658,12 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         }
         if (act === 'json-disk') {
           const res = await ctx.caseStudies.publishAll('Published workspace from Studio');
-          setStatus(res?.savedToDisk ? 'Published all case studies to disk & rebuilt portfolio!' : (res?.error || 'Saved snapshot locally.'), res?.ok ? 'success' : 'error');
+          setStatus(
+            res?.savedToDisk
+              ? 'Published all case studies to disk & rebuilt portfolio!'
+              : (res?.error || 'Saved snapshot in this browser only — Export JSON to sync to GitHub.'),
+            res?.ok ? 'success' : 'error'
+          );
           refreshLive();
           return;
         }
@@ -4989,7 +5056,7 @@ return { initCaseStudyStudio };
 })();
   const CASE_STUDIES_SEED = {
   "version": "1.0.0",
-  "updatedAt": "2026-12-05T13:18:21.095Z",
+  "updatedAt": "2026-12-05T17:18:46.025Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -5045,13 +5112,13 @@ return { initCaseStudyStudio };
           "id": "tldr",
           "navLabel": "1. Overview",
           "eyebrow": "01 / OVERVIEW",
-          "heading": "Designing a more trusted way to find, manage, and work gig shifts",
+          "heading": "SuperGIG — Designing a Better Shift-Based Gig Marketplace",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-ov-p1",
               "type": "paragraph",
-              "text": "SuperGIG is a mobile-first gig marketplace designed to connect job seekers with businesses and agencies hiring for short-term shifts across India. The platform brings discovery, eligibility checks, rate negotiation, worker coordination, and payment tracking into one connected experience. My focus was to create a seamless, role-adaptive experience for Seekers, Creators, and Operations Admins—making every shift easier to discover, manage, and complete with greater clarity and trust."
+              "text": "SuperGIG is a mobile-first gig marketplace that connects job seekers with businesses looking for short-term and shift-based workers across events, hospitality, logistics and field promotions.\nI designed a three-role experience for Job Seekers, Job Creators and Operations Admins, focusing on simpler job discovery, clearer eligibility, reliable shift scheduling and transparent hiring workflows.\nThe project explores how a single marketplace can support different user needs while keeping the experience consistent, accessible and easy to navigate."
             },
             {
               "id": "sg-meta",
@@ -5075,10 +5142,9 @@ return { initCaseStudyStudio };
                   ]
                 },
                 {
-                  "label": "Ecosystem",
+                  "label": "Platform",
                   "values": [
-                    "Mobile web (390px)",
-                    "Desktop ops (1280px+)"
+                    "Mobile-first web application and desktop operations dashboard"
                   ]
                 },
                 {
@@ -5124,13 +5190,13 @@ return { initCaseStudyStudio };
           "id": "problem",
           "navLabel": "2. Problem & Strategy",
           "eyebrow": "02 / PROBLEM & UX STRATEGY",
-          "heading": "Short-term shift staffing breaks across eligibility, pay trust, and screen density",
+          "heading": "Making Shift-Based Gig Work Easier to Find, Manage and Trust",
           "variant": "default",
           "blocks": [
             {
               "id": "sg-prob-p",
               "type": "paragraph",
-              "text": "Job seekers struggle to find shifts that match their eligibility, availability, and expected pay, while job creators face challenges coordinating reliable workers, managing last-minute changes, and ensuring fair payouts. Without a connected system for shift scheduling, transparent negotiations, and worker verification, both sides experience unnecessary friction and uncertainty. SuperGIG aims to bridge this gap through a more structured, transparent, and trustworthy gig-work experience."
+              "text": "Finding temporary work should be straightforward, but shift-based marketplaces introduce challenges for both workers and businesses.\nJob Seekers need to understand whether a shift matches their availability and requirements before applying. Job Creators need a simpler way to publish jobs, review applicants and manage hiring. Operations teams need clear controls to review listings and maintain marketplace quality.\nI focused the design around three core problems:"
             },
             {
               "id": "sg-prob-metrics",
@@ -5160,6 +5226,34 @@ return { initCaseStudyStudio };
               "cards": [
                 {
                   "label": "GAP 01 -> PRE-GATING",
+                  "title": "Unclear Job Eligibility",
+                  "body": "Workers need clear information about job requirements, availability and shift timings before applying. Inconsistent information can create confusion and unsuitable applications."
+                },
+                {
+                  "label": "GAP 02 -> PAY & TRUST",
+                  "title": "Fragmented Hiring Workflows",
+                  "body": "Creators need a structured way to publish shifts, manage applicants and track hiring without navigating disconnected processes."
+                },
+                {
+                  "label": "GAP 03 -> ADAPTIVE DENSITY",
+                  "title": "Limited Operational Visibility",
+                  "body": "Marketplace operations require consistent job review, approval and user-management workflows to maintain quality across the platform."
+                }
+              ]
+            },
+            {
+              "id": "blk-mx9hg7pr-cvcp",
+              "type": "subheading",
+              "title": "Gig hiring still runs through WhatsApp groups",
+              "text": "Many local gig opportunities are shared and coordinated through informal WhatsApp groups. While this makes job discovery accessible, the process lacks structure, transparency, and reliable application tracking."
+            },
+            {
+              "id": "blk-mxak0qmr-oxz2",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "GAP 01 -> PRE-GATING",
                   "title": "Prevent ineligible & double-booked bids",
                   "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
                 },
@@ -5176,18 +5270,6 @@ return { initCaseStudyStudio };
               ]
             },
             {
-              "id": "blk-mx9hg7pr-cvcp",
-              "type": "subheading",
-              "title": "Gig hiring still runs through WhatsApp groups",
-              "text": "Many local gig opportunities are shared and coordinated through informal WhatsApp groups. While this makes job discovery accessible, the process lacks structure, transparency, and reliable application tracking."
-            },
-            {
-              "id": "blk-mx9hij7b-4wii",
-              "type": "subheading",
-              "title": "Key UX Problems",
-              "text": "Scattered Listings: Job details are spread across multiple group conversations.\nManual Applications: Candidates apply through messages and direct calls.\nLimited Visibility: No clear application status or hiring updates.\nUnclear Payments: Rates, payment terms, and confirmations are difficult to track.\nCoordination Gaps: Scheduling conflicts and last-minute replacements are handled manually."
-            },
-            {
               "id": "blk-mx9hkhtj-h2tf",
               "type": "image-showcase",
               "title": "",
@@ -5195,6 +5277,34 @@ return { initCaseStudyStudio };
               "frame": "browser",
               "fit": "cover",
               "caption": "Full-width product showcase visual with subtle editorial framing."
+            },
+            {
+              "id": "blk-mxak9sp6-dcdq",
+              "type": "subheading",
+              "title": "Design Challenge",
+              "text": "How might we create one connected marketplace experience that makes shift discovery easier for workers, hiring simpler for businesses and operations more manageable for administrators?"
+            },
+            {
+              "id": "blk-mxakla3t-5ryf",
+              "type": "step-cards-grid",
+              "columns": 3,
+              "cards": [
+                {
+                  "label": "GAP 01 -> PRE-GATING",
+                  "title": "Prevent ineligible & double-booked bids",
+                  "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
+                },
+                {
+                  "label": "GAP 02 -> PAY & TRUST",
+                  "title": "Fair pay negotiation & honest copy",
+                  "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
+                },
+                {
+                  "label": "GAP 03 -> ADAPTIVE DENSITY",
+                  "title": "Match width to each user context",
+                  "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
+                }
+              ]
             }
           ]
         },
@@ -5202,13 +5312,13 @@ return { initCaseStudyStudio };
           "id": "users",
           "navLabel": "3. Users",
           "eyebrow": "03 / TARGET USERS",
-          "heading": "Three user roles. Three different needs. One connected gig marketplace.",
+          "heading": "Understanding the Needs of a Three-Sided Marketplace",
           "variant": "callout-band",
           "blocks": [
             {
               "id": "blk-mx97bsnv-j7ka",
               "type": "paragraph",
-              "text": "To understand the different needs across SuperGIG, I mapped three hypothesis-based proto-personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
+              "text": "To understand the different needs across SuperGIG, I mapped three personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
             },
             {
               "id": "sg-personas",
@@ -5231,6 +5341,12 @@ return { initCaseStudyStudio };
                   "body": "The moderation lead oversees marketplace quality and trust. They need a clear view of job submissions, creator details, shift requirements, and payment terms to review listings, provide rejection feedback, and manage account restrictions efficiently."
                 }
               ]
+            },
+            {
+              "id": "blk-mxakfc4h-yg69",
+              "type": "subheading",
+              "title": "Design Implication",
+              "text": "Each role requires a focused workspace, while shared patterns and components maintain consistency across the platform."
             }
           ]
         },
@@ -5238,7 +5354,7 @@ return { initCaseStudyStudio };
           "id": "discovery",
           "navLabel": "4. Audit & Market",
           "eyebrow": "04 / BENCHMARK & UX AUDIT",
-          "heading": "Identifying the gaps in existing gig platforms and the experience SuperGIG could improve.",
+          "heading": "Learning from Existing Platforms and Identifying UX Gaps",
           "variant": "default",
           "blocks": [
             {
@@ -5250,7 +5366,7 @@ return { initCaseStudyStudio };
               "id": "sg-comp-sub",
               "type": "subheading",
               "title": "COMPETITIVE BENCHMARK",
-              "text": "Understanding the market to identify opportunities for differentiation."
+              "text": "The review helped identify opportunities for SuperGIG to create a more connected shift-based experience."
             },
             {
               "id": "sg-competitor-table",
@@ -5331,9 +5447,8 @@ return { initCaseStudyStudio };
               ]
             },
             {
-              "id": "sg-audit-takeaway",
-              "type": "callout",
-              "eyebrow": "DESIGN TAKEAWAY",
+              "id": "blk-mxakj7mg-mlo7",
+              "type": "paragraph",
               "text": "The audit revealed that improving SuperGIG wasn't just about visual polish. It required stronger consistency, clearer information hierarchy, responsive role-based layouts, and reliable financial communication."
             }
           ]
@@ -5342,13 +5457,13 @@ return { initCaseStudyStudio };
           "id": "ia",
           "navLabel": "5. IA & Flows",
           "eyebrow": "05 / ARCHITECTURE & FLOWS",
-          "heading": "A role-based architecture built around seamless marketplace journeys",
+          "heading": "Structuring the Marketplace Around Three User Roles",
           "variant": "default",
           "blocks": [
             {
               "id": "blk-mx97kiz4-nbwg",
               "type": "paragraph",
-              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation."
+              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation.\n\n01/ Job Seeker - Discover jobs, manage profile information, check eligibility, apply for shifts and track applications.\n02/ Job Creator - Create job postings, manage published jobs, review applicants and track hiring activity.\n03/ Operations Admin - Review job submissions, manage users, monitor marketplace activity and maintain platform standards.\n\nShared Foundation: Authentication, account management, notifications and consistent design patterns support all three workspaces. The information architecture aims to keep navigation focused while allowing users to access the right tools for their role."
             },
             {
               "id": "sg-ia-img",
@@ -5360,29 +5475,35 @@ return { initCaseStudyStudio };
               "caption": "Users enter through phone OTP (+91) or Google authentication, select their preferred role, and complete a guided profile setup. A role switcher enables movement between Seeker and Creator experiences, while Admin approval ensures every published gig meets platform requirements."
             },
             {
+              "id": "blk-mxalj6y0-ft6j",
+              "type": "subheading",
+              "title": "Connecting Every Step of the Gig Marketplace",
+              "text": "I mapped the main user journeys to understand how each role moves through the marketplace and where important decisions take place."
+            },
+            {
               "id": "sg-ia-zones",
               "type": "step-cards-grid",
               "columns": 2,
               "cards": [
                 {
-                  "label": "ZONE 01 • ENTRY & ONBOARDING",
+                  "label": "ZONE 01 • ENTRY & ONBOARDING",
                   "title": "A guided entry into the marketplace",
                   "body": "Landing Page → Public Feed Preview → OTP / Google Authentication → Role Selection → Profile Setup (18+ verification, gender, height, location)."
                 },
                 {
-                  "label": "ZONE 02 • SEEKER (4 TABS)",
+                  "label": "ZONE 02 • SEEKER JOURNEY",
                   "title": "Discover opportunities. Manage applications. Track earnings.",
-                  "body": "Home: Recommendations and activity overview.\nBrowse: Search, filters, and matched gigs.\nApplied: Application status and payment tracking.\nProfile: Personal details, KYC, and settings."
+                  "body": "Sign in → Complete Profile → Discover Jobs → Check Eligibility → View Job Details → Apply → Track Application."
                 },
                 {
-                  "label": "ZONE 03 • CREATOR WORKSPACE",
+                  "label": "ZONE 03 • JOB CREATOR JOURNEY",
                   "title": "Create gigs. Find talent. Manage hiring.",
-                  "body": "• Dashboard: Active, pending, applicants & hired\n• Post Job: Publish or duplicate gigs\n• My Jobs: Candidate rosters & checkout\n• Profile: Company info & Seeker switcher"
+                  "body": "Sign in → Create Job → Review Posting → Submit for Approval → Manage Job → Review Applicants → Manage Hiring."
                 },
                 {
-                  "label": "ZONE 04 • ADMIN (3 TABS)",
+                  "label": "ZONE 04 • OPERATIONS ADMIN JOURNEY",
                   "title": "Maintain quality, trust, and marketplace governance.",
-                  "body": "• Stats: KPIs (Users, Pending, Live, Bids)\n• Queue: Pending, Reviewing, Approved, Rejected\n• Users: Search, KYC check, bans & global ledger"
+                  "body": "Sign in → Review Pending Jobs → Inspect Job Details → Approve or Reject → Manage Users → Monitor Marketplace Activity."
                 }
               ]
             },
@@ -5403,17 +5524,17 @@ return { initCaseStudyStudio };
                 ],
                 [
                   "Publishing",
-                  "\tCreate Gig → Define Requirements & Rates → Submit for Approval",
+                  "Create Gig → Define Requirements & Rates → Submit for Approval",
                   "IST scheduling, gender-based pay slots, maximum three tags, and mandatory Admin approval before publishing."
                 ],
                 [
                   "Hiring",
-                  "\tDiscover Gigs → Apply → Negotiate Rates → Confirm Hiring",
+                  "Discover Gigs → Apply → Confirm Hiring",
                   "Eligibility matching, gender-based slot limits, height requirements, and automatic withdrawal for scheduling conflicts."
                 ],
                 [
                   "Settlement",
-                  "\tCheckout → Track Payments → Withdraw Earnings",
+                  "Checkout → Track Payments → Withdraw Earnings",
                   "Two-step withdrawal, transaction ledger, cancellation rules, waitlist handling, and future prorated payouts and replacement hiring."
                 ]
               ]
@@ -5421,7 +5542,7 @@ return { initCaseStudyStudio };
             {
               "id": "blk-mx97u4jc-ch5w",
               "type": "paragraph",
-              "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system."
+              "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system.\nException states such as rejected applications, unavailable slots and failed submissions were considered separately within the interaction design."
             }
           ]
         },
@@ -5429,7 +5550,7 @@ return { initCaseStudyStudio };
           "id": "wireframes",
           "navLabel": "6. Wireframes",
           "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
-          "heading": "From early UI explorations to a structured gig discovery experience",
+          "heading": "Exploring Layouts Before Defining the Final Experience",
           "variant": "default",
           "blocks": [
             {
@@ -5456,7 +5577,7 @@ return { initCaseStudyStudio };
                 },
                 {
                   "image": "images/supergig/wf-gig-browsing-details.jpg",
-                  "title": " GIG BROWSING & DETAILS",
+                  "title": "GIG BROWSING & DETAILS",
                   "caption": "Structured gig listings with clear information on location, schedule, pay, eligibility, required documents, and application actions."
                 },
                 {
@@ -5470,7 +5591,7 @@ return { initCaseStudyStudio };
               "id": "blk-mx9epgr3-tt8u",
               "type": "subheading",
               "title": "Design Focus",
-              "text": "Clearer information → Easier discovery → Confident applications → Better status visibility"
+              "text": "These explorations helped establish the layout direction and interaction patterns for the subsequent design work. Not every exploration represents a shipped or implemented feature."
             }
           ]
         },
@@ -5478,9 +5599,14 @@ return { initCaseStudyStudio };
           "id": "ui-designs",
           "navLabel": "7. Core Screens",
           "eyebrow": "07 / CORE UI SCREENS",
-          "heading": "Core UI screens covering the complete SuperGIG experience.",
+          "heading": "Building a Consistent Design Language Across Three Roles",
           "variant": "default",
           "blocks": [
+            {
+              "id": "blk-mxalsanr-2y26",
+              "type": "paragraph",
+              "text": "I developed a shared design system to maintain visual consistency and make the experience easier to scale across the Seeker, Creator and Admin workspaces."
+            },
             {
               "id": "sg-ui-group-a",
               "type": "media-grid",
@@ -5500,12 +5626,12 @@ return { initCaseStudyStudio };
                 },
                 {
                   "image": "images/supergig/ui-03-signin.png",
-                  "title": "03 / Authentication",
+                  "title": "03 / Authentication",
                   "caption": "Phone OTP and Google sign-in."
                 },
                 {
                   "image": "images/supergig/ui-04-role-picker.png",
-                  "title": "04 / Role Selection",
+                  "title": "04 / Role Selection",
                   "caption": "Choose between Seeker and Creator."
                 }
               ]
@@ -5606,6 +5732,12 @@ return { initCaseStudyStudio };
                   "caption": "Monitor applications and marketplace activity."
                 }
               ]
+            },
+            {
+              "id": "blk-mxalssji-npsn",
+              "type": "subheading",
+              "title": "Design Goal",
+              "text": "Create reusable interface patterns that maintain clarity, consistency and predictable behaviour across the marketplace."
             }
           ]
         },
@@ -5619,7 +5751,7 @@ return { initCaseStudyStudio };
             {
               "id": "blk-mx9gl5fx-b4ge",
               "type": "paragraph",
-              "text": "Six key UX decisions for a more reliable gig marketplace"
+              "text": "Six key UX decisions for a more reliable gig marketplace\n\nThe design decisions focused on reducing complexity, improving visibility and making important marketplace actions easier to understand."
             },
             {
               "id": "sg-dec-list",
@@ -5628,28 +5760,28 @@ return { initCaseStudyStudio };
               "cards": [
                 {
                   "label": "DECISION 01 • SWITCHER",
-                  "title": "One account, two roles",
-                  "body": "A simple header switcher enables users to switch between hiring and job-seeking without separate logins."
+                  "title": "One Account, Multiple Roles",
+                  "body": "A shared account with Seeker and Creator role switching avoids the need for separate account experiences while maintaining role-specific workspaces."
                 },
                 {
                   "label": "DECISION 02 • ONBOARDING",
-                  "title": "Essential details first",
-                  "body": "A four-field profile gate (DOB, gender, height, and city) reduces onboarding friction."
+                  "title": "Profile-First Onboarding",
+                  "body": "Essential profile information is collected before job discovery so that eligibility and matching can use relevant user details."
                 },
                 {
                   "label": "DECISION 03 • SCREENING",
-                  "title": "Prevent mismatches before applying",
-                  "body": "Profile-based matching, IST scheduling, and eligibility filters reduce irrelevant applications."
+                  "title": "Eligibility Before Application",
+                  "body": "Job requirements and scheduling conflicts are considered before users proceed with an application, helping prevent unsuitable applications."
                 },
                 {
                   "label": "DECISION 04 • TRUST",
-                  "title": "Clear actions, honest status",
-                  "body": "Two-step cancellation and transparent KYC and checkout labels build user confidence."
+                  "title": "Structured Job Creation",
+                  "body": "Progressive job-posting steps organise creator inputs into manageable sections and make the process easier to follow."
                 },
                 {
                   "label": "DECISION 05 • RESPONSIVE",
-                  "title": "Mobile-first, desktop-ready",
-                  "body": "Optimised the 390px Seeker experience and redesigned the 1200px Admin workspace to improve usability and information visibility."
+                  "title": "Responsive Role-Based Layouts",
+                  "body": "Mobile and desktop layouts are adapted to the needs of each role instead of forcing one interface pattern across every workspace."
                 },
                 {
                   "label": "EDGE & GOVERNANCE",
@@ -5661,7 +5793,7 @@ return { initCaseStudyStudio };
             {
               "id": "blk-mxacs33g-tpac",
               "type": "subheading",
-              "title": "Balancing user flexibility, operational control, and marketplace trust.",
+              "title": "Balancing user flexibility, operational control and marketplace trust.",
               "text": "Every design decision involved balancing user convenience with platform reliability. These trade-offs shaped how SuperGIG handles onboarding, job discovery, hiring, payments, and shift management."
             },
             {
@@ -5690,8 +5822,8 @@ return { initCaseStudyStudio };
                   "body": "A guided four-step job creation flow simplifies posting, while mandatory Admin approval adds a review step before gigs go live."
                 },
                 {
-                  "label": "DECISION 05 ",
-                  "title": " Flexible Negotiation vs. Payment Clarity",
+                  "label": "DECISION 05",
+                  "title": "Flexible Negotiation vs. Payment Clarity",
                   "body": "Creator-defined rates and rate negotiation offer flexibility, but require clear pay breakdowns and confirmed rates before hiring."
                 },
                 {
@@ -5728,7 +5860,7 @@ return { initCaseStudyStudio };
                 ],
                 [
                   "Failed or pending payment",
-                  "\n\nDisplay Failed or pending paymenttransaction status and avoid showing unconfirmed payments as completed."
+                  "\n\nDisplay Failed or pending payment transaction status and avoid showing unconfirmed payments as completed."
                 ],
                 [
                   "Manual KYC pending",
@@ -5768,21 +5900,19 @@ return { initCaseStudyStudio };
           "id": "outcomes",
           "navLabel": "9. Outcomes",
           "eyebrow": "09 / OUTCOMES & NEXT PLAN",
-          "heading": "From design decisions to measurable product improvements",
+          "heading": "Bringing Three Marketplace Roles Into One Connected Experience",
           "variant": "default",
           "blocks": [
             {
-              "id": "sg-truth-callout",
-              "type": "callout",
-              "eyebrow": "PROJECT OUTCOMES",
-              "title": "A complete, role-based marketplace experience",
-              "text": "No live analytics or user testing ran yet, separating shipped design specs from V2 targets."
+              "id": "blk-mxam1qzz-qipx",
+              "type": "paragraph",
+              "text": "The project resulted in a complete three-role Figma design system and interactive demo experience, bringing the core Seeker, Creator and Admin workflows into one connected marketplace."
             },
             {
               "id": "blk-mxadrv7s-cnyx",
               "type": "subheading",
-              "title": "Verified Deliverables",
-              "text": "Multi-Role Experience — Seeker, Creator, and Admin workflows.\nSimplified Onboarding — Role-based registration and profile setup.\nSmarter Shift Discovery — Eligibility-based job matching and conflict prevention.\nTransparent Payments — Rate negotiation, payout flows, and payment tracking.\nTrust & Safety — Verification, application controls, and status visibility.\nOperations Dashboard — Job approvals, candidate management, and platform oversight.\nConsistent Design System — Reusable components, responsive layouts, and interaction patterns."
+              "title": "Verified Design Deliverables",
+              "text": "01 — Three Role-Based Experiences\nDesigned dedicated interfaces for Job Seekers, Job Creators and Operations Admins.\n\n02 — Connected User Journeys\nMapped the primary marketplace workflows, from job discovery and posting to application management and operations review.\n\n03 — Reusable Design System\nEstablished shared visual foundations, reusable components and consistent interface patterns.\n\n04 — Responsive Interface Design\nDesigned mobile-first Seeker screens and wider desktop experiences for Creator and Admin workflows.\n\n05 — Interaction & UX Specifications\nDocumented key interactions, interface states, microcopy and important marketplace edge cases"
             },
             {
               "id": "sg-closing-quote",
@@ -5794,8 +5924,8 @@ return { initCaseStudyStudio };
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-05T13:18:21.093Z",
-      "revision": 12,
+      "updatedAt": "2026-12-05T17:18:46.021Z",
+      "revision": 21,
       "attachments": []
     },
     {
@@ -6670,7 +6800,7 @@ return { initCaseStudyStudio };
     }
   ]
 };
-  const CMS_BOOTSTRAP_SEED = {"version":"1.0.0","seedHash":"c57345b38ac5","updatedAt":"2026-12-05T13:18:21.095Z","index":{"version":"1.0.0","updatedAt":"2026-12-05T13:18:21.095Z","order":["supergig","wowra-ring","realistic-green","ese-agency","dark-redone"],"studies":{"supergig":{"id":"supergig","title":"SuperGIG","category":"Gig Marketplace • 3-Role Staffing","year":"2026","status":"published","updatedAt":"2026-12-05T13:18:21.093Z","revision":12},"wowra-ring":{"id":"wowra-ring","title":"Wowra Ring","category":"HealthTech • Wearable IoT","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.846Z","revision":1},"realistic-green":{"id":"realistic-green","title":"Realistic Green","category":"EdTech • Enterprise LMS","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.864Z","revision":1},"ese-agency":{"id":"ese-agency","title":"Ese Agency","category":"Creative Studio • Web","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.881Z","revision":1},"dark-redone":{"id":"dark-redone","title":"Dark RedOne","category":"Enterprise B2B • Hardware Portal","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.901Z","revision":1}}},"assets":[{"id":"ast-04a236e1f7f0","path":"images/cdn/69bd734798c067ce7bccf662_Pl.svg","filename":"69bd734798c067ce7bccf662_Pl.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":355,"width":20,"height":20,"alt":"69bd734798c067ce7bccf662 Pl","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:20.920Z","updatedAt":"2026-11-24T15:29:20.920Z","usedBy":[],"usageCount":0},{"id":"ast-ddb61889ec3d","path":"images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg","filename":"69bd734798c067ce7bccf667_Expertise_Img_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":78138,"width":375,"height":255,"alt":"69bd734798c067ce7bccf667 Expertise Img 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.517Z","updatedAt":"2026-11-24T15:29:21.517Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-f8322c541550","path":"images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg","filename":"69bd734798c067ce7bccf66b_Group_1597884573.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22989,"width":120,"height":120,"alt":"69bd734798c067ce7bccf66b Group 1597884573","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.720Z","updatedAt":"2026-11-24T15:29:21.720Z","usedBy":[],"usageCount":0},{"id":"ast-81d37f66fbd6","path":"images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg","filename":"69bd734798c067ce7bccf67d_Aro_d.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":2915,"width":24,"height":24,"alt":"69bd734798c067ce7bccf67d Aro d","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:22.338Z","updatedAt":"2026-11-24T15:29:22.338Z","usedBy":[],"usageCount":0},{"id":"ast-8070dc99e947","path":"images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg","filename":"69bd734798c067ce7bccf67e_x_Bg.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":3018828,"width":2880,"height":1350,"alt":"69bd734798c067ce7bccf67e x Bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.252Z","updatedAt":"2026-11-24T15:29:23.254Z","usedBy":[],"usageCount":0},{"id":"ast-46c3a6b23f8d","path":"images/cdn/69bd734798c067ce7bccf67f_Border.png","filename":"69bd734798c067ce7bccf67f_Border.png","folder":"images/cdn","kind":"image","mimeType":"image/png","size":304,"width":420,"height":10,"alt":"69bd734798c067ce7bccf67f Border","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.358Z","updatedAt":"2026-11-24T15:29:23.358Z","usedBy":[],"usageCount":0},{"id":"ast-f194c5988327","path":"images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg","filename":"69bf8d1f273121e5d57e8a84_Menue_Author.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":4053,"width":54,"height":54,"alt":"69bf8d1f273121e5d57e8a84 Menue Author","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.462Z","updatedAt":"2026-11-24T15:29:23.463Z","usedBy":[],"usageCount":0},{"id":"ast-31693c1f31c7","path":"images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg","filename":"69c00c7f28e003e2f87c7d0b_Ico_1.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":903,"width":80,"height":80,"alt":"69c00c7f28e003e2f87c7d0b Ico 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.618Z","updatedAt":"2026-11-24T15:29:23.619Z","usedBy":[],"usageCount":0},{"id":"ast-0742a7afbc5e","path":"images/cdn/69c00c7f99dbab006142a497_Ico_3.svg","filename":"69c00c7f99dbab006142a497_Ico_3.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":5347,"width":80,"height":80,"alt":"69c00c7f99dbab006142a497 Ico 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.713Z","updatedAt":"2026-11-24T15:29:23.713Z","usedBy":[],"usageCount":0},{"id":"ast-3a52799fdab5","path":"images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg","filename":"69c00c85f6eb1083e1ef57ea_Ico_2.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":824,"width":80,"height":80,"alt":"69c00c85f6eb1083e1ef57ea Ico 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.867Z","updatedAt":"2026-11-24T15:29:23.867Z","usedBy":[],"usageCount":0},{"id":"ast-0f365d53d1af","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":99809,"width":1080,"height":712,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.201Z","updatedAt":"2026-11-24T15:29:31.202Z","usedBy":[],"usageCount":0},{"id":"ast-c05f29dc6a57","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":181896,"width":1600,"height":1055,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.412Z","updatedAt":"2026-11-24T15:29:31.412Z","usedBy":[],"usageCount":0},{"id":"ast-d74a09738238","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24383,"width":500,"height":330,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.053Z","updatedAt":"2026-11-24T15:29:32.054Z","usedBy":[],"usageCount":0},{"id":"ast-daa55c2849b6","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":59342,"width":800,"height":527,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.207Z","updatedAt":"2026-11-24T15:29:32.207Z","usedBy":[],"usageCount":0},{"id":"ast-d9d74e67f201","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":1086473,"width":1760,"height":1160,"alt":"69c01cb2ee5bc0f674a7adbb Work 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.670Z","updatedAt":"2026-11-24T15:29:32.671Z","usedBy":["dark-redone"],"usageCount":1},{"id":"ast-817ff2a47654","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1080.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":48757,"width":1080,"height":712,"alt":"69c0210857a69405e891472b Work 4 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.157Z","updatedAt":"2026-11-24T15:29:33.158Z","usedBy":[],"usageCount":0},{"id":"ast-61ca4e6ac1b4","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1600.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":90524,"width":1600,"height":1055,"alt":"69c0210857a69405e891472b Work 4 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.282Z","updatedAt":"2026-11-24T15:29:33.283Z","usedBy":[],"usageCount":0},{"id":"ast-108df43b219a","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-500.jpg","filename":"69c0210857a69405e891472b_Work_4-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":13203,"width":500,"height":330,"alt":"69c0210857a69405e891472b Work 4 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.794Z","updatedAt":"2026-11-24T15:29:33.794Z","usedBy":[],"usageCount":0},{"id":"ast-335e237cdb7f","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-800.jpg","filename":"69c0210857a69405e891472b_Work_4-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":29433,"width":800,"height":527,"alt":"69c0210857a69405e891472b Work 4 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.128Z","updatedAt":"2026-11-24T15:29:34.129Z","usedBy":[],"usageCount":0},{"id":"ast-84a65db13eff","path":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","filename":"69c0210857a69405e891472b_Work_4.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":723403,"width":1760,"height":1160,"alt":"69c0210857a69405e891472b Work 4","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.386Z","updatedAt":"2026-11-24T15:29:34.387Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-49be82a108cd","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-500.jpg","filename":"69c38391264106c67f216d92_Services_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":26307,"width":500,"height":340,"alt":"69c38391264106c67f216d92 Services 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:24.357Z","updatedAt":"2026-11-24T15:29:24.358Z","usedBy":[],"usageCount":0},{"id":"ast-10234d3110eb","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-800.jpg","filename":"69c38391264106c67f216d92_Services_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":53804,"width":800,"height":544,"alt":"69c38391264106c67f216d92 Services 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.080Z","updatedAt":"2026-11-24T15:29:25.080Z","usedBy":[],"usageCount":0},{"id":"ast-3c0b9ded6f02","path":"images/cdn/69c38391264106c67f216d92_Services_2.jpg","filename":"69c38391264106c67f216d92_Services_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":300429,"width":1000,"height":680,"alt":"69c38391264106c67f216d92 Services 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.733Z","updatedAt":"2026-11-24T15:29:25.733Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-cab82b9927cd","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-500.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":22726,"width":500,"height":340,"alt":"69c383913b738fa3d035a294 Services 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.268Z","updatedAt":"2026-11-24T15:29:26.268Z","usedBy":[],"usageCount":0},{"id":"ast-a5f730774888","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-800.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":47262,"width":800,"height":544,"alt":"69c383913b738fa3d035a294 Services 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.787Z","updatedAt":"2026-11-24T15:29:26.788Z","usedBy":[],"usageCount":0},{"id":"ast-1c39ff198748","path":"images/cdn/69c383913b738fa3d035a294_Services_3.jpg","filename":"69c383913b738fa3d035a294_Services_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":339133,"width":1000,"height":680,"alt":"69c383913b738fa3d035a294 Services 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:27.579Z","updatedAt":"2026-11-24T15:29:27.580Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-87ed724550dd","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-500.jpg","filename":"69c38392274fd9935823338b_Services_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24416,"width":500,"height":340,"alt":"69c38392274fd9935823338b Services 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.092Z","updatedAt":"2026-11-24T15:29:28.092Z","usedBy":[],"usageCount":0},{"id":"ast-8aa64e5934d6","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-800.jpg","filename":"69c38392274fd9935823338b_Services_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":51172,"width":800,"height":544,"alt":"69c38392274fd9935823338b Services 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.677Z","updatedAt":"2026-11-24T15:29:28.677Z","usedBy":[],"usageCount":0},{"id":"ast-c728732c20b4","path":"images/cdn/69c38392274fd9935823338b_Services_1.jpg","filename":"69c38392274fd9935823338b_Services_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":435502,"width":1000,"height":680,"alt":"69c38392274fd9935823338b Services 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.476Z","updatedAt":"2026-11-24T15:29:29.476Z","usedBy":[],"usageCount":0},{"id":"ast-5c9269909e8e","path":"images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg","filename":"69c76dc529e24dc02fb53b4b_Icon_6.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22644,"width":60,"height":60,"alt":"69c76dc529e24dc02fb53b4b Icon 6","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.629Z","updatedAt":"2026-11-24T15:29:29.629Z","usedBy":[],"usageCount":0},{"id":"ast-9c73b794360b","path":"images/cdn/69c76dc59997305a139881f4_Icon_5.svg","filename":"69c76dc59997305a139881f4_Icon_5.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":8112,"width":59,"height":60,"alt":"69c76dc59997305a139881f4 Icon 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.805Z","updatedAt":"2026-11-24T15:29:29.805Z","usedBy":[],"usageCount":0},{"id":"ast-64829cff4a6f","path":"images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg","filename":"69c76dc5b1861e43352ae353_Icon_7.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":19072,"width":60,"height":60,"alt":"69c76dc5b1861e43352ae353 Icon 7","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.579Z","updatedAt":"2026-11-24T15:29:30.580Z","usedBy":[],"usageCount":0},{"id":"ast-4cc4c91d892a","path":"images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg","filename":"69c76eb56ccd84651b1805a3_Icon_8.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":13517,"width":60,"height":60,"alt":"69c76eb56ccd84651b1805a3 Icon 8","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.755Z","updatedAt":"2026-11-24T15:29:30.755Z","usedBy":[],"usageCount":0},{"id":"ast-29190cbc2604","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-500.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":23974,"width":500,"height":500,"alt":"69c76fe56a27450e9081c899 Work 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.358Z","updatedAt":"2026-11-24T15:29:35.358Z","usedBy":[],"usageCount":0},{"id":"ast-92ad7137ddb8","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-800.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":55328,"width":800,"height":800,"alt":"69c76fe56a27450e9081c899 Work 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.464Z","updatedAt":"2026-11-24T15:29:35.466Z","usedBy":[],"usageCount":0},{"id":"ast-24fe0409b5b6","path":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","filename":"69c76fe56a27450e9081c899_Work_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":309647,"width":870,"height":870,"alt":"69c76fe56a27450e9081c899 Work 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.651Z","updatedAt":"2026-11-24T15:29:35.651Z","usedBy":["realistic-green"],"usageCount":1},{"id":"ast-dd10bef5f910","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":33042,"width":500,"height":500,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.268Z","updatedAt":"2026-11-24T15:29:36.269Z","usedBy":[],"usageCount":0},{"id":"ast-3ae69ddb34cb","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":69177,"width":800,"height":800,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.409Z","updatedAt":"2026-11-24T15:29:36.409Z","usedBy":[],"usageCount":0},{"id":"ast-212b33652bb3","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":330093,"width":870,"height":870,"alt":"69c770d5c2abd7bc03bd4690 Work 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.538Z","updatedAt":"2026-11-24T15:29:36.538Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28df5b135dd6","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-500.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":37983,"width":500,"height":500,"alt":"69c77127995ee9fc116ac7df Work 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.026Z","updatedAt":"2026-11-24T15:29:37.026Z","usedBy":[],"usageCount":0},{"id":"ast-dc3281ed1dd4","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-800.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":80478,"width":800,"height":800,"alt":"69c77127995ee9fc116ac7df Work 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.205Z","updatedAt":"2026-11-24T15:29:37.205Z","usedBy":[],"usageCount":0},{"id":"ast-2c3c82447c85","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","filename":"69c77127995ee9fc116ac7df_Work_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":505461,"width":870,"height":870,"alt":"69c77127995ee9fc116ac7df Work 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.349Z","updatedAt":"2026-11-24T15:29:37.350Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-2d91ad6e94a8","path":"images/hero-bg.jpg","filename":"hero-bg.jpg","folder":"images","kind":"image","mimeType":"image/jpeg","size":61033,"width":1024,"height":571,"alt":"hero bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-18T06:45:32.656Z","updatedAt":"2026-08-02T18:33:32.000Z","usedBy":[],"usageCount":0},{"id":"ast-18e3a18ead95","path":"images/life/beyond-screens.jpg","filename":"beyond-screens.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":258602,"width":1024,"height":670,"alt":"beyond screens","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-28T14:32:48.938Z","updatedAt":"2026-11-28T14:29:58.735Z","usedBy":[],"usageCount":0},{"id":"ast-5e792352283a","path":"images/life/camera.jpg","filename":"camera.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":758313,"width":1024,"height":1024,"alt":"camera","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.915Z","updatedAt":"2026-11-27T20:20:16.616Z","usedBy":[],"usageCount":0},{"id":"ast-080405081bba","path":"images/life/crochet.jpg","filename":"crochet.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1161657,"width":1024,"height":1024,"alt":"crochet","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.954Z","updatedAt":"2026-11-27T20:20:19.585Z","usedBy":[],"usageCount":0},{"id":"ast-b4a0bbc1bc5b","path":"images/life/friends-cozy.jpg","filename":"friends-cozy.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":804863,"width":896,"height":1200,"alt":"friends cozy","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.961Z","updatedAt":"2026-11-27T20:20:30.029Z","usedBy":[],"usageCount":0},{"id":"ast-55d7c6456432","path":"images/life/mountains-1.jpg","filename":"mountains-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":726097,"width":1200,"height":896,"alt":"mountains 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.948Z","updatedAt":"2026-11-27T20:20:24.822Z","usedBy":[],"usageCount":0},{"id":"ast-039bce24334f","path":"images/life/mountains-2.jpg","filename":"mountains-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1128107,"width":1200,"height":896,"alt":"mountains 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.941Z","updatedAt":"2026-11-27T20:21:00.372Z","usedBy":[],"usageCount":0},{"id":"ast-b56119555a02","path":"images/life/sketchbook.jpg","filename":"sketchbook.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":918321,"width":1200,"height":896,"alt":"sketchbook","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.928Z","updatedAt":"2026-11-27T20:20:18.438Z","usedBy":[],"usageCount":0},{"id":"ast-0c49881b27b6","path":"images/life/travel-1.jpg","filename":"travel-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1119557,"width":1024,"height":1024,"alt":"travel 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.935Z","updatedAt":"2026-11-27T20:20:21.384Z","usedBy":[],"usageCount":0},{"id":"ast-6354c4496693","path":"images/life/travel-2.jpg","filename":"travel-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":923727,"width":1024,"height":1024,"alt":"travel 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.923Z","updatedAt":"2026-11-27T20:20:35.990Z","usedBy":[],"usageCount":0},{"id":"ast-c09383f3c405","path":"images/logos/biarmor.svg","filename":"biarmor.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2945,"width":123,"height":24,"alt":"biarmor","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.360Z","updatedAt":"2026-11-27T19:46:09.360Z","usedBy":[],"usageCount":0},{"id":"ast-95b418064db3","path":"images/logos/cryptorock.svg","filename":"cryptorock.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4685,"width":136,"height":24,"alt":"cryptorock","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.377Z","updatedAt":"2026-11-27T19:46:09.377Z","usedBy":[],"usageCount":0},{"id":"ast-8ec5bcd35261","path":"images/logos/eminent.svg","filename":"eminent.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2600,"width":108,"height":24,"alt":"eminent","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.373Z","updatedAt":"2026-11-27T19:46:09.373Z","usedBy":[],"usageCount":0},{"id":"ast-440a06baee45","path":"images/logos/epicminds.svg","filename":"epicminds.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4065,"width":130,"height":24,"alt":"epicminds","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.371Z","updatedAt":"2026-11-27T19:46:09.371Z","usedBy":[],"usageCount":0},{"id":"ast-59515a928255","path":"images/logos/hyperfin.svg","filename":"hyperfin.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3070,"width":109,"height":24,"alt":"hyperfin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.367Z","updatedAt":"2026-11-27T19:46:09.367Z","usedBy":[],"usageCount":0},{"id":"ast-28405a973355","path":"images/logos/iit-roorkee.svg","filename":"iit-roorkee.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3548,"width":130,"height":24,"alt":"iit roorkee","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.374Z","updatedAt":"2026-11-27T19:46:09.374Z","usedBy":[],"usageCount":0},{"id":"ast-1a6fb8dbec94","path":"images/logos/internify.svg","filename":"internify.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3109,"width":105,"height":24,"alt":"internify","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.369Z","updatedAt":"2026-11-27T19:46:09.370Z","usedBy":[],"usageCount":0},{"id":"ast-d7f198d3e5f9","path":"images/logos/supergig.svg","filename":"supergig.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":622,"width":118,"height":24,"alt":"supergig","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:30:39.143Z","updatedAt":"2026-12-02T16:30:39.144Z","usedBy":[],"usageCount":0},{"id":"ast-3a0eedef84c7","path":"images/supergig/decision-after-v2.png","filename":"decision-after-v2.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52593,"width":1160,"height":400,"alt":"decision after v2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.620Z","updatedAt":"2026-12-02T16:22:47.633Z","usedBy":[],"usageCount":0},{"id":"ast-d492cdefee6c","path":"images/supergig/decision-before-live.png","filename":"decision-before-live.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52324,"width":1160,"height":400,"alt":"decision before live","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.594Z","updatedAt":"2026-12-02T16:22:47.606Z","usedBy":[],"usageCount":0},{"id":"ast-7afddb8c9d5f","path":"images/supergig/design-system-colors.png","filename":"design-system-colors.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":42450,"width":1168,"height":470,"alt":"design system colors","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.539Z","updatedAt":"2026-12-02T16:22:47.554Z","usedBy":[],"usageCount":0},{"id":"ast-a6c9b03b8ab9","path":"images/supergig/design-system-typography.png","filename":"design-system-typography.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":53259,"width":1160,"height":370,"alt":"design system typography","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.568Z","updatedAt":"2026-12-02T16:22:47.579Z","usedBy":[],"usageCount":0},{"id":"ast-38f6d26b28e3","path":"images/supergig/edge-04-copy-bug.png","filename":"edge-04-copy-bug.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49770,"width":370,"height":444,"alt":"edge 04 copy bug","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.648Z","updatedAt":"2026-12-02T16:23:55.569Z","usedBy":[],"usageCount":0},{"id":"ast-d38066abc310","path":"images/supergig/edge-05-404.png","filename":"edge-05-404.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":102357,"width":716,"height":1506,"alt":"edge 05 404","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.197Z","updatedAt":"2026-12-02T13:46:42.323Z","usedBy":[],"usageCount":0},{"id":"ast-b963e0f54d75","path":"images/supergig/edge-13-empty-submissions.png","filename":"edge-13-empty-submissions.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":166498,"width":718,"height":1506,"alt":"edge 13 empty submissions","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.276Z","updatedAt":"2026-12-02T13:47:25.775Z","usedBy":[],"usageCount":0},{"id":"ast-d6759ef1f893","path":"images/supergig/edge-15-profile-43.png","filename":"edge-15-profile-43.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":211518,"width":718,"height":1506,"alt":"edge 15 profile 43","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.220Z","updatedAt":"2026-12-02T13:49:19.993Z","usedBy":[],"usageCount":0},{"id":"ast-dd193360a9c2","path":"images/supergig/edge-16-kyc-boundary.png","filename":"edge-16-kyc-boundary.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":188258,"width":716,"height":1506,"alt":"edge 16 kyc boundary","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.200Z","updatedAt":"2026-12-02T13:49:56.685Z","usedBy":[],"usageCount":0},{"id":"ast-611433e41559","path":"images/supergig/edge-22-empty-ledger.png","filename":"edge-22-empty-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":133284,"width":718,"height":1506,"alt":"edge 22 empty ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.285Z","updatedAt":"2026-12-02T13:50:30.908Z","usedBy":[],"usageCount":0},{"id":"ast-2cf6590e9293","path":"images/supergig/hero-admin-dashboard.png","filename":"hero-admin-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":74145,"width":352,"height":716,"alt":"hero admin dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.209Z","updatedAt":"2026-12-02T13:08:22.095Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c05e529bab12","path":"images/supergig/hero-creator-dashboard.png","filename":"hero-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":85233,"width":352,"height":716,"alt":"hero creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.194Z","updatedAt":"2026-12-02T13:13:41.634Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0c7df9e5abb9","path":"images/supergig/hero-overview.png","filename":"hero-overview.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":371144,"width":1440,"height":832,"alt":"hero overview","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.377Z","updatedAt":"2026-12-02T16:22:47.427Z","usedBy":[],"usageCount":0},{"id":"ast-2a52c6237d9a","path":"images/supergig/hero-seeker-dashboard.png","filename":"hero-seeker-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":88750,"width":352,"height":716,"alt":"hero seeker dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.279Z","updatedAt":"2026-12-02T13:13:12.950Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3982a885d93b","path":"images/supergig/ia-diagram.png","filename":"ia-diagram.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":80601,"width":1070,"height":372,"alt":"ia diagram","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.235Z","updatedAt":"2026-12-02T12:39:04.727Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-606f95ac7c2b","path":"images/supergig/prototype-proration-backfill.png","filename":"prototype-proration-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":122956,"width":2300,"height":830,"alt":"prototype proration backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.473Z","updatedAt":"2026-12-02T16:22:47.522Z","usedBy":[],"usageCount":0},{"id":"ast-a61eb78c90f1","path":"images/supergig/responsive-desktop-admin.png","filename":"responsive-desktop-admin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":39280,"width":548,"height":380,"alt":"responsive desktop admin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.273Z","updatedAt":"2026-12-02T12:35:13.435Z","usedBy":[],"usageCount":0},{"id":"ast-832bf6172861","path":"images/supergig/responsive-desktop-landing.png","filename":"responsive-desktop-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49276,"width":548,"height":380,"alt":"responsive desktop landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.237Z","updatedAt":"2026-12-02T12:57:13.492Z","usedBy":[],"usageCount":0},{"id":"ast-3ba0beebf9b8","path":"images/supergig/ui-01-landing.png","filename":"ui-01-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":178371,"width":534,"height":1106,"alt":"ui 01 landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.242Z","updatedAt":"2026-12-02T13:18:44.061Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-06438b7672dc","path":"images/supergig/ui-02-public-feed.png","filename":"ui-02-public-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":165735,"width":532,"height":1106,"alt":"ui 02 public feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.189Z","updatedAt":"2026-12-02T13:22:13.916Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9763fe6447db","path":"images/supergig/ui-03-signin.png","filename":"ui-03-signin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":149795,"width":534,"height":1106,"alt":"ui 03 signin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.215Z","updatedAt":"2026-12-02T13:22:41.818Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-685c4ba6f9d5","path":"images/supergig/ui-04-role-picker.png","filename":"ui-04-role-picker.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":147183,"width":532,"height":1106,"alt":"ui 04 role picker","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.270Z","updatedAt":"2026-12-02T13:23:14.340Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3b027c8dd37e","path":"images/supergig/ui-05-core-profile.png","filename":"ui-05-core-profile.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":207013,"width":718,"height":1506,"alt":"ui 05 core profile","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.262Z","updatedAt":"2026-12-02T13:24:12.921Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9d41702abf39","path":"images/supergig/ui-06-male-feed.png","filename":"ui-06-male-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":213697,"width":716,"height":1506,"alt":"ui 06 male feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.206Z","updatedAt":"2026-12-02T13:25:05.988Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c2dceed8b269","path":"images/supergig/ui-07-female-feed.png","filename":"ui-07-female-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":267762,"width":718,"height":1508,"alt":"ui 07 female feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.247Z","updatedAt":"2026-12-02T13:25:34.165Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0288f3d5088","path":"images/supergig/ui-08-gig-detail.png","filename":"ui-08-gig-detail.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":218481,"width":718,"height":1506,"alt":"ui 08 gig detail","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.250Z","updatedAt":"2026-12-02T13:27:28.172Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-30686f132ca2","path":"images/supergig/ui-09-rate-negotiate.png","filename":"ui-09-rate-negotiate.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":215464,"width":716,"height":1506,"alt":"ui 09 rate negotiate","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.185Z","updatedAt":"2026-12-02T13:27:55.413Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0837de55d23","path":"images/supergig/ui-10-seeker-payouts.png","filename":"ui-10-seeker-payouts.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":269099,"width":718,"height":1506,"alt":"ui 10 seeker payouts","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.283Z","updatedAt":"2026-12-02T13:28:25.431Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-edd889601f8b","path":"images/supergig/ui-11-creator-dashboard.png","filename":"ui-11-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":150677,"width":534,"height":1106,"alt":"ui 11 creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.226Z","updatedAt":"2026-12-02T13:28:27.855Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-32f8b44d25c0","path":"images/supergig/ui-12-creator-jobs.png","filename":"ui-12-creator-jobs.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":152845,"width":532,"height":1106,"alt":"ui 12 creator jobs","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.232Z","updatedAt":"2026-12-02T13:30:48.259Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-7b07f199d1ae","path":"images/supergig/ui-13-creator-post-job.png","filename":"ui-13-creator-post-job.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":126739,"width":534,"height":1106,"alt":"ui 13 creator post job","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.229Z","updatedAt":"2026-12-02T13:29:39.129Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a1a7fa2de201","path":"images/supergig/ui-14-creator-candidates.png","filename":"ui-14-creator-candidates.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":95900,"width":532,"height":1106,"alt":"ui 14 creator candidates","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.223Z","updatedAt":"2026-12-02T13:32:41.828Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4bc8d877b655","path":"images/supergig/ui-15-admin-queue.png","filename":"ui-15-admin-queue.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":160781,"width":532,"height":1108,"alt":"ui 15 admin queue","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.218Z","updatedAt":"2026-12-02T13:33:46.749Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0bc65704f0c3","path":"images/supergig/ui-16-admin-reject.png","filename":"ui-16-admin-reject.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":118619,"width":534,"height":1108,"alt":"ui 16 admin reject","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.258Z","updatedAt":"2026-12-02T13:34:25.887Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28f77b3f77bf","path":"images/supergig/ui-17-admin-users.png","filename":"ui-17-admin-users.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":161911,"width":532,"height":1108,"alt":"ui 17 admin users","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.244Z","updatedAt":"2026-12-02T13:34:58.990Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4757a1a52253","path":"images/supergig/ui-18-admin-ledger.png","filename":"ui-18-admin-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":181289,"width":532,"height":1108,"alt":"ui 18 admin ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.255Z","updatedAt":"2026-12-02T13:42:50.556Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a56a03b7f78a","path":"images/supergig/wf-a-card-tags.png","filename":"wf-a-card-tags.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":25006,"width":506,"height":278,"alt":"wf a card tags","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.266Z","updatedAt":"2026-12-02T12:42:37.339Z","usedBy":[],"usageCount":0},{"id":"ast-f6f9f2878c25","path":"images/supergig/wf-application-tracking.jpg","filename":"wf-application-tracking.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":112338,"width":1024,"height":601,"alt":"wf application tracking","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.577Z","updatedAt":"2026-12-04T20:27:56.600Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-5ca35c2e5e85","path":"images/supergig/wf-b-4step-wizard.png","filename":"wf-b-4step-wizard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22347,"width":506,"height":278,"alt":"wf b 4step wizard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.193Z","updatedAt":"2026-12-02T12:32:10.352Z","usedBy":[],"usageCount":0},{"id":"ast-8820900e9fb9","path":"images/supergig/wf-c-admin-split.png","filename":"wf-c-admin-split.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22895,"width":506,"height":278,"alt":"wf c admin split","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.203Z","updatedAt":"2026-12-02T12:47:28.104Z","usedBy":[],"usageCount":0},{"id":"ast-d7ef690cc284","path":"images/supergig/wf-d-partial-backfill.png","filename":"wf-d-partial-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":34751,"width":506,"height":278,"alt":"wf d partial backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.213Z","updatedAt":"2026-12-02T12:51:48.029Z","usedBy":[],"usageCount":0},{"id":"ast-522a86af23a9","path":"images/supergig/wf-gig-browsing-details.jpg","filename":"wf-gig-browsing-details.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":110189,"width":1024,"height":519,"alt":"wf gig browsing details","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.575Z","updatedAt":"2026-12-04T20:27:56.602Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3760e9d4a0d8","path":"images/supergig/wf-home-discovery.jpg","filename":"wf-home-discovery.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":70172,"width":1024,"height":390,"alt":"wf home discovery","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.574Z","updatedAt":"2026-12-04T20:27:56.604Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-97d25527af3c","path":"images/supergig/wf-job-card-evolution.jpg","filename":"wf-job-card-evolution.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":49921,"width":1024,"height":321,"alt":"wf job card evolution","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.571Z","updatedAt":"2026-12-04T20:27:56.598Z","usedBy":["supergig"],"usageCount":1}],"missingReferences":[]};
+  const CMS_BOOTSTRAP_SEED = {"version":"1.0.0","seedHash":"a9eb202e3fb5","updatedAt":"2026-12-05T17:18:46.025Z","index":{"version":"1.0.0","updatedAt":"2026-12-05T17:18:46.025Z","order":["supergig","wowra-ring","realistic-green","ese-agency","dark-redone"],"studies":{"supergig":{"id":"supergig","title":"SuperGIG","category":"Gig Marketplace • 3-Role Staffing","year":"2026","status":"published","updatedAt":"2026-12-05T17:18:46.021Z","revision":21},"wowra-ring":{"id":"wowra-ring","title":"Wowra Ring","category":"HealthTech • Wearable IoT","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.846Z","revision":1},"realistic-green":{"id":"realistic-green","title":"Realistic Green","category":"EdTech • Enterprise LMS","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.864Z","revision":1},"ese-agency":{"id":"ese-agency","title":"Ese Agency","category":"Creative Studio • Web","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.881Z","revision":1},"dark-redone":{"id":"dark-redone","title":"Dark RedOne","category":"Enterprise B2B • Hardware Portal","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.901Z","revision":1}}},"assets":[{"id":"ast-04a236e1f7f0","path":"images/cdn/69bd734798c067ce7bccf662_Pl.svg","filename":"69bd734798c067ce7bccf662_Pl.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":355,"width":20,"height":20,"alt":"69bd734798c067ce7bccf662 Pl","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:20.920Z","updatedAt":"2026-11-24T15:29:20.920Z","usedBy":[],"usageCount":0},{"id":"ast-ddb61889ec3d","path":"images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg","filename":"69bd734798c067ce7bccf667_Expertise_Img_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":78138,"width":375,"height":255,"alt":"69bd734798c067ce7bccf667 Expertise Img 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.517Z","updatedAt":"2026-11-24T15:29:21.517Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-f8322c541550","path":"images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg","filename":"69bd734798c067ce7bccf66b_Group_1597884573.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22989,"width":120,"height":120,"alt":"69bd734798c067ce7bccf66b Group 1597884573","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.720Z","updatedAt":"2026-11-24T15:29:21.720Z","usedBy":[],"usageCount":0},{"id":"ast-81d37f66fbd6","path":"images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg","filename":"69bd734798c067ce7bccf67d_Aro_d.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":2915,"width":24,"height":24,"alt":"69bd734798c067ce7bccf67d Aro d","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:22.338Z","updatedAt":"2026-11-24T15:29:22.338Z","usedBy":[],"usageCount":0},{"id":"ast-8070dc99e947","path":"images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg","filename":"69bd734798c067ce7bccf67e_x_Bg.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":3018828,"width":2880,"height":1350,"alt":"69bd734798c067ce7bccf67e x Bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.252Z","updatedAt":"2026-11-24T15:29:23.254Z","usedBy":[],"usageCount":0},{"id":"ast-46c3a6b23f8d","path":"images/cdn/69bd734798c067ce7bccf67f_Border.png","filename":"69bd734798c067ce7bccf67f_Border.png","folder":"images/cdn","kind":"image","mimeType":"image/png","size":304,"width":420,"height":10,"alt":"69bd734798c067ce7bccf67f Border","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.358Z","updatedAt":"2026-11-24T15:29:23.358Z","usedBy":[],"usageCount":0},{"id":"ast-f194c5988327","path":"images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg","filename":"69bf8d1f273121e5d57e8a84_Menue_Author.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":4053,"width":54,"height":54,"alt":"69bf8d1f273121e5d57e8a84 Menue Author","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.462Z","updatedAt":"2026-11-24T15:29:23.463Z","usedBy":[],"usageCount":0},{"id":"ast-31693c1f31c7","path":"images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg","filename":"69c00c7f28e003e2f87c7d0b_Ico_1.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":903,"width":80,"height":80,"alt":"69c00c7f28e003e2f87c7d0b Ico 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.618Z","updatedAt":"2026-11-24T15:29:23.619Z","usedBy":[],"usageCount":0},{"id":"ast-0742a7afbc5e","path":"images/cdn/69c00c7f99dbab006142a497_Ico_3.svg","filename":"69c00c7f99dbab006142a497_Ico_3.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":5347,"width":80,"height":80,"alt":"69c00c7f99dbab006142a497 Ico 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.713Z","updatedAt":"2026-11-24T15:29:23.713Z","usedBy":[],"usageCount":0},{"id":"ast-3a52799fdab5","path":"images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg","filename":"69c00c85f6eb1083e1ef57ea_Ico_2.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":824,"width":80,"height":80,"alt":"69c00c85f6eb1083e1ef57ea Ico 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.867Z","updatedAt":"2026-11-24T15:29:23.867Z","usedBy":[],"usageCount":0},{"id":"ast-0f365d53d1af","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":99809,"width":1080,"height":712,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.201Z","updatedAt":"2026-11-24T15:29:31.202Z","usedBy":[],"usageCount":0},{"id":"ast-c05f29dc6a57","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":181896,"width":1600,"height":1055,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.412Z","updatedAt":"2026-11-24T15:29:31.412Z","usedBy":[],"usageCount":0},{"id":"ast-d74a09738238","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24383,"width":500,"height":330,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.053Z","updatedAt":"2026-11-24T15:29:32.054Z","usedBy":[],"usageCount":0},{"id":"ast-daa55c2849b6","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":59342,"width":800,"height":527,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.207Z","updatedAt":"2026-11-24T15:29:32.207Z","usedBy":[],"usageCount":0},{"id":"ast-d9d74e67f201","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":1086473,"width":1760,"height":1160,"alt":"69c01cb2ee5bc0f674a7adbb Work 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.670Z","updatedAt":"2026-11-24T15:29:32.671Z","usedBy":["dark-redone"],"usageCount":1},{"id":"ast-817ff2a47654","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1080.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":48757,"width":1080,"height":712,"alt":"69c0210857a69405e891472b Work 4 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.157Z","updatedAt":"2026-11-24T15:29:33.158Z","usedBy":[],"usageCount":0},{"id":"ast-61ca4e6ac1b4","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1600.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":90524,"width":1600,"height":1055,"alt":"69c0210857a69405e891472b Work 4 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.282Z","updatedAt":"2026-11-24T15:29:33.283Z","usedBy":[],"usageCount":0},{"id":"ast-108df43b219a","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-500.jpg","filename":"69c0210857a69405e891472b_Work_4-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":13203,"width":500,"height":330,"alt":"69c0210857a69405e891472b Work 4 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.794Z","updatedAt":"2026-11-24T15:29:33.794Z","usedBy":[],"usageCount":0},{"id":"ast-335e237cdb7f","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-800.jpg","filename":"69c0210857a69405e891472b_Work_4-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":29433,"width":800,"height":527,"alt":"69c0210857a69405e891472b Work 4 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.128Z","updatedAt":"2026-11-24T15:29:34.129Z","usedBy":[],"usageCount":0},{"id":"ast-84a65db13eff","path":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","filename":"69c0210857a69405e891472b_Work_4.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":723403,"width":1760,"height":1160,"alt":"69c0210857a69405e891472b Work 4","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.386Z","updatedAt":"2026-11-24T15:29:34.387Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-49be82a108cd","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-500.jpg","filename":"69c38391264106c67f216d92_Services_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":26307,"width":500,"height":340,"alt":"69c38391264106c67f216d92 Services 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:24.357Z","updatedAt":"2026-11-24T15:29:24.358Z","usedBy":[],"usageCount":0},{"id":"ast-10234d3110eb","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-800.jpg","filename":"69c38391264106c67f216d92_Services_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":53804,"width":800,"height":544,"alt":"69c38391264106c67f216d92 Services 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.080Z","updatedAt":"2026-11-24T15:29:25.080Z","usedBy":[],"usageCount":0},{"id":"ast-3c0b9ded6f02","path":"images/cdn/69c38391264106c67f216d92_Services_2.jpg","filename":"69c38391264106c67f216d92_Services_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":300429,"width":1000,"height":680,"alt":"69c38391264106c67f216d92 Services 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.733Z","updatedAt":"2026-11-24T15:29:25.733Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-cab82b9927cd","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-500.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":22726,"width":500,"height":340,"alt":"69c383913b738fa3d035a294 Services 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.268Z","updatedAt":"2026-11-24T15:29:26.268Z","usedBy":[],"usageCount":0},{"id":"ast-a5f730774888","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-800.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":47262,"width":800,"height":544,"alt":"69c383913b738fa3d035a294 Services 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.787Z","updatedAt":"2026-11-24T15:29:26.788Z","usedBy":[],"usageCount":0},{"id":"ast-1c39ff198748","path":"images/cdn/69c383913b738fa3d035a294_Services_3.jpg","filename":"69c383913b738fa3d035a294_Services_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":339133,"width":1000,"height":680,"alt":"69c383913b738fa3d035a294 Services 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:27.579Z","updatedAt":"2026-11-24T15:29:27.580Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-87ed724550dd","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-500.jpg","filename":"69c38392274fd9935823338b_Services_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24416,"width":500,"height":340,"alt":"69c38392274fd9935823338b Services 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.092Z","updatedAt":"2026-11-24T15:29:28.092Z","usedBy":[],"usageCount":0},{"id":"ast-8aa64e5934d6","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-800.jpg","filename":"69c38392274fd9935823338b_Services_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":51172,"width":800,"height":544,"alt":"69c38392274fd9935823338b Services 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.677Z","updatedAt":"2026-11-24T15:29:28.677Z","usedBy":[],"usageCount":0},{"id":"ast-c728732c20b4","path":"images/cdn/69c38392274fd9935823338b_Services_1.jpg","filename":"69c38392274fd9935823338b_Services_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":435502,"width":1000,"height":680,"alt":"69c38392274fd9935823338b Services 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.476Z","updatedAt":"2026-11-24T15:29:29.476Z","usedBy":[],"usageCount":0},{"id":"ast-5c9269909e8e","path":"images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg","filename":"69c76dc529e24dc02fb53b4b_Icon_6.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22644,"width":60,"height":60,"alt":"69c76dc529e24dc02fb53b4b Icon 6","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.629Z","updatedAt":"2026-11-24T15:29:29.629Z","usedBy":[],"usageCount":0},{"id":"ast-9c73b794360b","path":"images/cdn/69c76dc59997305a139881f4_Icon_5.svg","filename":"69c76dc59997305a139881f4_Icon_5.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":8112,"width":59,"height":60,"alt":"69c76dc59997305a139881f4 Icon 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.805Z","updatedAt":"2026-11-24T15:29:29.805Z","usedBy":[],"usageCount":0},{"id":"ast-64829cff4a6f","path":"images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg","filename":"69c76dc5b1861e43352ae353_Icon_7.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":19072,"width":60,"height":60,"alt":"69c76dc5b1861e43352ae353 Icon 7","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.579Z","updatedAt":"2026-11-24T15:29:30.580Z","usedBy":[],"usageCount":0},{"id":"ast-4cc4c91d892a","path":"images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg","filename":"69c76eb56ccd84651b1805a3_Icon_8.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":13517,"width":60,"height":60,"alt":"69c76eb56ccd84651b1805a3 Icon 8","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.755Z","updatedAt":"2026-11-24T15:29:30.755Z","usedBy":[],"usageCount":0},{"id":"ast-29190cbc2604","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-500.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":23974,"width":500,"height":500,"alt":"69c76fe56a27450e9081c899 Work 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.358Z","updatedAt":"2026-11-24T15:29:35.358Z","usedBy":[],"usageCount":0},{"id":"ast-92ad7137ddb8","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-800.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":55328,"width":800,"height":800,"alt":"69c76fe56a27450e9081c899 Work 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.464Z","updatedAt":"2026-11-24T15:29:35.466Z","usedBy":[],"usageCount":0},{"id":"ast-24fe0409b5b6","path":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","filename":"69c76fe56a27450e9081c899_Work_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":309647,"width":870,"height":870,"alt":"69c76fe56a27450e9081c899 Work 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.651Z","updatedAt":"2026-11-24T15:29:35.651Z","usedBy":["realistic-green"],"usageCount":1},{"id":"ast-dd10bef5f910","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":33042,"width":500,"height":500,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.268Z","updatedAt":"2026-11-24T15:29:36.269Z","usedBy":[],"usageCount":0},{"id":"ast-3ae69ddb34cb","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":69177,"width":800,"height":800,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.409Z","updatedAt":"2026-11-24T15:29:36.409Z","usedBy":[],"usageCount":0},{"id":"ast-212b33652bb3","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":330093,"width":870,"height":870,"alt":"69c770d5c2abd7bc03bd4690 Work 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.538Z","updatedAt":"2026-11-24T15:29:36.538Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28df5b135dd6","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-500.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":37983,"width":500,"height":500,"alt":"69c77127995ee9fc116ac7df Work 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.026Z","updatedAt":"2026-11-24T15:29:37.026Z","usedBy":[],"usageCount":0},{"id":"ast-dc3281ed1dd4","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-800.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":80478,"width":800,"height":800,"alt":"69c77127995ee9fc116ac7df Work 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.205Z","updatedAt":"2026-11-24T15:29:37.205Z","usedBy":[],"usageCount":0},{"id":"ast-2c3c82447c85","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","filename":"69c77127995ee9fc116ac7df_Work_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":505461,"width":870,"height":870,"alt":"69c77127995ee9fc116ac7df Work 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.349Z","updatedAt":"2026-11-24T15:29:37.350Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-2d91ad6e94a8","path":"images/hero-bg.jpg","filename":"hero-bg.jpg","folder":"images","kind":"image","mimeType":"image/jpeg","size":61033,"width":1024,"height":571,"alt":"hero bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-18T06:45:32.656Z","updatedAt":"2026-08-02T18:33:32.000Z","usedBy":[],"usageCount":0},{"id":"ast-18e3a18ead95","path":"images/life/beyond-screens.jpg","filename":"beyond-screens.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":258602,"width":1024,"height":670,"alt":"beyond screens","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-28T14:32:48.938Z","updatedAt":"2026-11-28T14:29:58.735Z","usedBy":[],"usageCount":0},{"id":"ast-5e792352283a","path":"images/life/camera.jpg","filename":"camera.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":758313,"width":1024,"height":1024,"alt":"camera","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.915Z","updatedAt":"2026-11-27T20:20:16.616Z","usedBy":[],"usageCount":0},{"id":"ast-080405081bba","path":"images/life/crochet.jpg","filename":"crochet.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1161657,"width":1024,"height":1024,"alt":"crochet","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.954Z","updatedAt":"2026-11-27T20:20:19.585Z","usedBy":[],"usageCount":0},{"id":"ast-b4a0bbc1bc5b","path":"images/life/friends-cozy.jpg","filename":"friends-cozy.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":804863,"width":896,"height":1200,"alt":"friends cozy","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.961Z","updatedAt":"2026-11-27T20:20:30.029Z","usedBy":[],"usageCount":0},{"id":"ast-55d7c6456432","path":"images/life/mountains-1.jpg","filename":"mountains-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":726097,"width":1200,"height":896,"alt":"mountains 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.948Z","updatedAt":"2026-11-27T20:20:24.822Z","usedBy":[],"usageCount":0},{"id":"ast-039bce24334f","path":"images/life/mountains-2.jpg","filename":"mountains-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1128107,"width":1200,"height":896,"alt":"mountains 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.941Z","updatedAt":"2026-11-27T20:21:00.372Z","usedBy":[],"usageCount":0},{"id":"ast-b56119555a02","path":"images/life/sketchbook.jpg","filename":"sketchbook.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":918321,"width":1200,"height":896,"alt":"sketchbook","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.928Z","updatedAt":"2026-11-27T20:20:18.438Z","usedBy":[],"usageCount":0},{"id":"ast-0c49881b27b6","path":"images/life/travel-1.jpg","filename":"travel-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1119557,"width":1024,"height":1024,"alt":"travel 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.935Z","updatedAt":"2026-11-27T20:20:21.384Z","usedBy":[],"usageCount":0},{"id":"ast-6354c4496693","path":"images/life/travel-2.jpg","filename":"travel-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":923727,"width":1024,"height":1024,"alt":"travel 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.923Z","updatedAt":"2026-11-27T20:20:35.990Z","usedBy":[],"usageCount":0},{"id":"ast-c09383f3c405","path":"images/logos/biarmor.svg","filename":"biarmor.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2945,"width":123,"height":24,"alt":"biarmor","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.360Z","updatedAt":"2026-11-27T19:46:09.360Z","usedBy":[],"usageCount":0},{"id":"ast-95b418064db3","path":"images/logos/cryptorock.svg","filename":"cryptorock.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4685,"width":136,"height":24,"alt":"cryptorock","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.377Z","updatedAt":"2026-11-27T19:46:09.377Z","usedBy":[],"usageCount":0},{"id":"ast-8ec5bcd35261","path":"images/logos/eminent.svg","filename":"eminent.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2600,"width":108,"height":24,"alt":"eminent","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.373Z","updatedAt":"2026-11-27T19:46:09.373Z","usedBy":[],"usageCount":0},{"id":"ast-440a06baee45","path":"images/logos/epicminds.svg","filename":"epicminds.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4065,"width":130,"height":24,"alt":"epicminds","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.371Z","updatedAt":"2026-11-27T19:46:09.371Z","usedBy":[],"usageCount":0},{"id":"ast-59515a928255","path":"images/logos/hyperfin.svg","filename":"hyperfin.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3070,"width":109,"height":24,"alt":"hyperfin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.367Z","updatedAt":"2026-11-27T19:46:09.367Z","usedBy":[],"usageCount":0},{"id":"ast-28405a973355","path":"images/logos/iit-roorkee.svg","filename":"iit-roorkee.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3548,"width":130,"height":24,"alt":"iit roorkee","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.374Z","updatedAt":"2026-11-27T19:46:09.374Z","usedBy":[],"usageCount":0},{"id":"ast-1a6fb8dbec94","path":"images/logos/internify.svg","filename":"internify.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3109,"width":105,"height":24,"alt":"internify","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.369Z","updatedAt":"2026-11-27T19:46:09.370Z","usedBy":[],"usageCount":0},{"id":"ast-d7f198d3e5f9","path":"images/logos/supergig.svg","filename":"supergig.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":622,"width":118,"height":24,"alt":"supergig","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:30:39.143Z","updatedAt":"2026-12-02T16:30:39.144Z","usedBy":[],"usageCount":0},{"id":"ast-3a0eedef84c7","path":"images/supergig/decision-after-v2.png","filename":"decision-after-v2.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52593,"width":1160,"height":400,"alt":"decision after v2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.620Z","updatedAt":"2026-12-02T16:22:47.633Z","usedBy":[],"usageCount":0},{"id":"ast-d492cdefee6c","path":"images/supergig/decision-before-live.png","filename":"decision-before-live.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52324,"width":1160,"height":400,"alt":"decision before live","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.594Z","updatedAt":"2026-12-02T16:22:47.606Z","usedBy":[],"usageCount":0},{"id":"ast-7afddb8c9d5f","path":"images/supergig/design-system-colors.png","filename":"design-system-colors.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":42450,"width":1168,"height":470,"alt":"design system colors","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.539Z","updatedAt":"2026-12-02T16:22:47.554Z","usedBy":[],"usageCount":0},{"id":"ast-a6c9b03b8ab9","path":"images/supergig/design-system-typography.png","filename":"design-system-typography.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":53259,"width":1160,"height":370,"alt":"design system typography","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.568Z","updatedAt":"2026-12-02T16:22:47.579Z","usedBy":[],"usageCount":0},{"id":"ast-38f6d26b28e3","path":"images/supergig/edge-04-copy-bug.png","filename":"edge-04-copy-bug.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49770,"width":370,"height":444,"alt":"edge 04 copy bug","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.648Z","updatedAt":"2026-12-02T16:23:55.569Z","usedBy":[],"usageCount":0},{"id":"ast-d38066abc310","path":"images/supergig/edge-05-404.png","filename":"edge-05-404.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":102357,"width":716,"height":1506,"alt":"edge 05 404","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.197Z","updatedAt":"2026-12-02T13:46:42.323Z","usedBy":[],"usageCount":0},{"id":"ast-b963e0f54d75","path":"images/supergig/edge-13-empty-submissions.png","filename":"edge-13-empty-submissions.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":166498,"width":718,"height":1506,"alt":"edge 13 empty submissions","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.276Z","updatedAt":"2026-12-02T13:47:25.775Z","usedBy":[],"usageCount":0},{"id":"ast-d6759ef1f893","path":"images/supergig/edge-15-profile-43.png","filename":"edge-15-profile-43.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":211518,"width":718,"height":1506,"alt":"edge 15 profile 43","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.220Z","updatedAt":"2026-12-02T13:49:19.993Z","usedBy":[],"usageCount":0},{"id":"ast-dd193360a9c2","path":"images/supergig/edge-16-kyc-boundary.png","filename":"edge-16-kyc-boundary.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":188258,"width":716,"height":1506,"alt":"edge 16 kyc boundary","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.200Z","updatedAt":"2026-12-02T13:49:56.685Z","usedBy":[],"usageCount":0},{"id":"ast-611433e41559","path":"images/supergig/edge-22-empty-ledger.png","filename":"edge-22-empty-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":133284,"width":718,"height":1506,"alt":"edge 22 empty ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.285Z","updatedAt":"2026-12-02T13:50:30.908Z","usedBy":[],"usageCount":0},{"id":"ast-2cf6590e9293","path":"images/supergig/hero-admin-dashboard.png","filename":"hero-admin-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":74145,"width":352,"height":716,"alt":"hero admin dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.209Z","updatedAt":"2026-12-02T13:08:22.095Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c05e529bab12","path":"images/supergig/hero-creator-dashboard.png","filename":"hero-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":85233,"width":352,"height":716,"alt":"hero creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.194Z","updatedAt":"2026-12-02T13:13:41.634Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0c7df9e5abb9","path":"images/supergig/hero-overview.png","filename":"hero-overview.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":371144,"width":1440,"height":832,"alt":"hero overview","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.377Z","updatedAt":"2026-12-02T16:22:47.427Z","usedBy":[],"usageCount":0},{"id":"ast-2a52c6237d9a","path":"images/supergig/hero-seeker-dashboard.png","filename":"hero-seeker-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":88750,"width":352,"height":716,"alt":"hero seeker dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.279Z","updatedAt":"2026-12-02T13:13:12.950Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3982a885d93b","path":"images/supergig/ia-diagram.png","filename":"ia-diagram.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":80601,"width":1070,"height":372,"alt":"ia diagram","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.235Z","updatedAt":"2026-12-02T12:39:04.727Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-606f95ac7c2b","path":"images/supergig/prototype-proration-backfill.png","filename":"prototype-proration-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":122956,"width":2300,"height":830,"alt":"prototype proration backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.473Z","updatedAt":"2026-12-02T16:22:47.522Z","usedBy":[],"usageCount":0},{"id":"ast-a61eb78c90f1","path":"images/supergig/responsive-desktop-admin.png","filename":"responsive-desktop-admin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":39280,"width":548,"height":380,"alt":"responsive desktop admin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.273Z","updatedAt":"2026-12-02T12:35:13.435Z","usedBy":[],"usageCount":0},{"id":"ast-832bf6172861","path":"images/supergig/responsive-desktop-landing.png","filename":"responsive-desktop-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49276,"width":548,"height":380,"alt":"responsive desktop landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.237Z","updatedAt":"2026-12-02T12:57:13.492Z","usedBy":[],"usageCount":0},{"id":"ast-3ba0beebf9b8","path":"images/supergig/ui-01-landing.png","filename":"ui-01-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":178371,"width":534,"height":1106,"alt":"ui 01 landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.242Z","updatedAt":"2026-12-02T13:18:44.061Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-06438b7672dc","path":"images/supergig/ui-02-public-feed.png","filename":"ui-02-public-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":165735,"width":532,"height":1106,"alt":"ui 02 public feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.189Z","updatedAt":"2026-12-02T13:22:13.916Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9763fe6447db","path":"images/supergig/ui-03-signin.png","filename":"ui-03-signin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":149795,"width":534,"height":1106,"alt":"ui 03 signin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.215Z","updatedAt":"2026-12-02T13:22:41.818Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-685c4ba6f9d5","path":"images/supergig/ui-04-role-picker.png","filename":"ui-04-role-picker.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":147183,"width":532,"height":1106,"alt":"ui 04 role picker","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.270Z","updatedAt":"2026-12-02T13:23:14.340Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3b027c8dd37e","path":"images/supergig/ui-05-core-profile.png","filename":"ui-05-core-profile.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":207013,"width":718,"height":1506,"alt":"ui 05 core profile","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.262Z","updatedAt":"2026-12-02T13:24:12.921Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9d41702abf39","path":"images/supergig/ui-06-male-feed.png","filename":"ui-06-male-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":213697,"width":716,"height":1506,"alt":"ui 06 male feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.206Z","updatedAt":"2026-12-02T13:25:05.988Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c2dceed8b269","path":"images/supergig/ui-07-female-feed.png","filename":"ui-07-female-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":267762,"width":718,"height":1508,"alt":"ui 07 female feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.247Z","updatedAt":"2026-12-02T13:25:34.165Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0288f3d5088","path":"images/supergig/ui-08-gig-detail.png","filename":"ui-08-gig-detail.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":218481,"width":718,"height":1506,"alt":"ui 08 gig detail","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.250Z","updatedAt":"2026-12-02T13:27:28.172Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-30686f132ca2","path":"images/supergig/ui-09-rate-negotiate.png","filename":"ui-09-rate-negotiate.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":215464,"width":716,"height":1506,"alt":"ui 09 rate negotiate","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.185Z","updatedAt":"2026-12-02T13:27:55.413Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0837de55d23","path":"images/supergig/ui-10-seeker-payouts.png","filename":"ui-10-seeker-payouts.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":269099,"width":718,"height":1506,"alt":"ui 10 seeker payouts","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.283Z","updatedAt":"2026-12-02T13:28:25.431Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-edd889601f8b","path":"images/supergig/ui-11-creator-dashboard.png","filename":"ui-11-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":150677,"width":534,"height":1106,"alt":"ui 11 creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.226Z","updatedAt":"2026-12-02T13:28:27.855Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-32f8b44d25c0","path":"images/supergig/ui-12-creator-jobs.png","filename":"ui-12-creator-jobs.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":152845,"width":532,"height":1106,"alt":"ui 12 creator jobs","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.232Z","updatedAt":"2026-12-02T13:30:48.259Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-7b07f199d1ae","path":"images/supergig/ui-13-creator-post-job.png","filename":"ui-13-creator-post-job.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":126739,"width":534,"height":1106,"alt":"ui 13 creator post job","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.229Z","updatedAt":"2026-12-02T13:29:39.129Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a1a7fa2de201","path":"images/supergig/ui-14-creator-candidates.png","filename":"ui-14-creator-candidates.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":95900,"width":532,"height":1106,"alt":"ui 14 creator candidates","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.223Z","updatedAt":"2026-12-02T13:32:41.828Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4bc8d877b655","path":"images/supergig/ui-15-admin-queue.png","filename":"ui-15-admin-queue.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":160781,"width":532,"height":1108,"alt":"ui 15 admin queue","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.218Z","updatedAt":"2026-12-02T13:33:46.749Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0bc65704f0c3","path":"images/supergig/ui-16-admin-reject.png","filename":"ui-16-admin-reject.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":118619,"width":534,"height":1108,"alt":"ui 16 admin reject","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.258Z","updatedAt":"2026-12-02T13:34:25.887Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28f77b3f77bf","path":"images/supergig/ui-17-admin-users.png","filename":"ui-17-admin-users.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":161911,"width":532,"height":1108,"alt":"ui 17 admin users","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.244Z","updatedAt":"2026-12-02T13:34:58.990Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4757a1a52253","path":"images/supergig/ui-18-admin-ledger.png","filename":"ui-18-admin-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":181289,"width":532,"height":1108,"alt":"ui 18 admin ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.255Z","updatedAt":"2026-12-02T13:42:50.556Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a56a03b7f78a","path":"images/supergig/wf-a-card-tags.png","filename":"wf-a-card-tags.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":25006,"width":506,"height":278,"alt":"wf a card tags","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.266Z","updatedAt":"2026-12-02T12:42:37.339Z","usedBy":[],"usageCount":0},{"id":"ast-f6f9f2878c25","path":"images/supergig/wf-application-tracking.jpg","filename":"wf-application-tracking.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":112338,"width":1024,"height":601,"alt":"wf application tracking","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.577Z","updatedAt":"2026-12-04T20:27:56.600Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-5ca35c2e5e85","path":"images/supergig/wf-b-4step-wizard.png","filename":"wf-b-4step-wizard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22347,"width":506,"height":278,"alt":"wf b 4step wizard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.193Z","updatedAt":"2026-12-02T12:32:10.352Z","usedBy":[],"usageCount":0},{"id":"ast-8820900e9fb9","path":"images/supergig/wf-c-admin-split.png","filename":"wf-c-admin-split.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22895,"width":506,"height":278,"alt":"wf c admin split","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.203Z","updatedAt":"2026-12-02T12:47:28.104Z","usedBy":[],"usageCount":0},{"id":"ast-d7ef690cc284","path":"images/supergig/wf-d-partial-backfill.png","filename":"wf-d-partial-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":34751,"width":506,"height":278,"alt":"wf d partial backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.213Z","updatedAt":"2026-12-02T12:51:48.029Z","usedBy":[],"usageCount":0},{"id":"ast-522a86af23a9","path":"images/supergig/wf-gig-browsing-details.jpg","filename":"wf-gig-browsing-details.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":110189,"width":1024,"height":519,"alt":"wf gig browsing details","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.575Z","updatedAt":"2026-12-04T20:27:56.602Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3760e9d4a0d8","path":"images/supergig/wf-home-discovery.jpg","filename":"wf-home-discovery.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":70172,"width":1024,"height":390,"alt":"wf home discovery","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.574Z","updatedAt":"2026-12-04T20:27:56.604Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-97d25527af3c","path":"images/supergig/wf-job-card-evolution.jpg","filename":"wf-job-card-evolution.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":49921,"width":1024,"height":321,"alt":"wf job card evolution","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.571Z","updatedAt":"2026-12-04T20:27:56.598Z","usedBy":["supergig"],"usageCount":1}],"missingReferences":[]};
 
   /* =========================================================================
      LAYERS 02-05: ISOLATED SELF-CONTAINED SECTION CONTROLLERS
@@ -7884,18 +8014,60 @@ function mount(modalOverlay, ctx) {
   const studioDrawer = modalOverlay.querySelector('#cs-studio-drawer');
   const lightbox = modalOverlay.querySelector('#cs-lightbox');
   const lightboxImg = modalOverlay.querySelector('#cs-lightbox-img');
+  const lightboxTitle = modalOverlay.querySelector('#cs-lightbox-title');
   const lightboxCap = modalOverlay.querySelector('#cs-lightbox-caption');
   const lightboxClose = modalOverlay.querySelector('#cs-lightbox-close');
 
   if (!modalContent || !readerScroll) return;
 
+  const baseDocTitle = document.title;
   let activeStudyId = null;
   let studioOpen = false;
   let inlineEditing = false;
   let isTypingInline = false;
   let lastFocusedEl = null;
   let scrollSpyCleanup = null;
+  let pendingTargetSection = null;
+  let userManuallyScrolled = false;
   const carouselIndexMap = new Map();
+
+  function blurFocusedDescendant(container) {
+    if (!container) return;
+    const active = document.activeElement;
+    if (active && container.contains(active) && typeof active.blur === 'function') {
+      active.blur();
+    }
+  }
+
+  function updateModalDocumentTitle(study, secId = null) {
+    if (!study) {
+      document.title = baseDocTitle;
+      return;
+    }
+    const sec = secId ? (study.sections || []).find((s) => s.id === secId) : null;
+    const secLabel = sec ? (sec.navLabel || sec.eyebrow || '').replace(/^\d+\.\s*/, '').trim() : '';
+    document.title = secLabel
+      ? `${study.title} — ${secLabel} | Abey Paul`
+      : `${study.title} | Abey Paul`;
+  }
+
+  function scrollToSectionInstant(secId) {
+    if (!secId) {
+      readerScroll.scrollTop = 0;
+      return false;
+    }
+    const targetEl = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId)}"]`);
+    if (!targetEl) {
+      readerScroll.scrollTop = 0;
+      return false;
+    }
+    const topOffset = targetEl.getBoundingClientRect().top - readerScroll.getBoundingClientRect().top + readerScroll.scrollTop;
+    const prevBehavior = readerScroll.style.scrollBehavior;
+    readerScroll.style.scrollBehavior = 'auto';
+    readerScroll.scrollTop = Math.max(0, topOffset - 24);
+    readerScroll.style.scrollBehavior = prevBehavior;
+    return true;
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -7915,7 +8087,11 @@ function mount(modalOverlay, ctx) {
     if (!rawSrc) {
       return `<div class="cs-missing-asset"><span>No image assigned</span></div>`;
     }
-    return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${extraAttrs} />`;
+    const assetMeta = ctx.caseStudies?.getAssetMeta?.(rawSrc);
+    const dimAttrs = (assetMeta?.width && assetMeta?.height && !/\bwidth=/.test(extraAttrs))
+      ? `width="${assetMeta.width}" height="${assetMeta.height}" `
+      : '';
+    return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${dimAttrs}${extraAttrs} />`;
   }
 
   const studio = typeof ctx.createStudio === 'function'
@@ -7953,6 +8129,7 @@ function mount(modalOverlay, ctx) {
 
   function setStudioOpen(open, tab = null) {
     studioOpen = Boolean(open);
+    if (!studioOpen) blurFocusedDescendant(studioDrawer);
     shell?.classList.toggle('has-studio', studioOpen);
     studioDrawer?.setAttribute('aria-hidden', studioOpen ? 'false' : 'true');
     if (studioOpen && studio && activeStudyId) {
@@ -8004,8 +8181,8 @@ function mount(modalOverlay, ctx) {
       return `
         <div class="cs-hero-triple">
           ${displayFrames.map((f) => `
-            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
-              ${renderImgTag(f.image, f.caption || study.title)}
+            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
+              ${renderImgTag(f.image, f.caption || f.deviceLabel || study.title)}
             </div>
           `).join('')}
         </div>
@@ -8015,7 +8192,7 @@ function mount(modalOverlay, ctx) {
     if (layout === 'single-frame') {
       const f = frames[0];
       return `
-        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
           ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
@@ -8024,7 +8201,7 @@ function mount(modalOverlay, ctx) {
     if (layout === 'editorial-banner') {
       const f = frames[0];
       return `
-        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}">
+        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
           ${renderImgTag(f.image, f.caption || study.title)}
         </div>
       `;
@@ -8037,7 +8214,7 @@ function mount(modalOverlay, ctx) {
           <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
           <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
         </div>
-        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-cap="${esc(f.caption || study.title)}"`)}
+        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}"`)}
       </div>
     `;
   }
@@ -8119,7 +8296,7 @@ function mount(modalOverlay, ctx) {
             <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
               ${(blk.items || []).map((item, mIdx) => `
                 <figure class="cs-media-card">
-                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-cap="${esc(item.caption || item.title)}">
+                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-title="${esc(item.title || '')}" data-zoom-cap="${esc(item.caption || '')}">
                     ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
                   </div>
                   ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
@@ -8146,7 +8323,7 @@ function mount(modalOverlay, ctx) {
                   const frameClass = rawFrame === 'phone' ? 'is-phone' : rawFrame === 'none' ? 'is-none' : 'is-browser';
                   return `
                     <div class="cs-carousel-slide">
-                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-cap="${esc(sl.caption || sl.title)}">
+                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-title="${esc(sl.title || '')}" data-zoom-cap="${esc(sl.caption || '')}">
                         ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
                       </div>
                       <div class="cs-slide-meta">
@@ -8181,7 +8358,7 @@ function mount(modalOverlay, ctx) {
         innerHtml = `
           <figure class="cs-image-showcase">
             ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-cap="${esc(blk.caption || blk.title)}">
+            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-title="${esc(blk.title || '')}" data-zoom-cap="${esc(blk.caption || '')}">
               ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
             </div>
             ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
@@ -8320,7 +8497,7 @@ function mount(modalOverlay, ctx) {
     `;
   }
 
-  function setupScrollSpy() {
+  function setupScrollSpy(study, initialSectionId = null) {
     if (scrollSpyCleanup) {
       scrollSpyCleanup();
       scrollSpyCleanup = null;
@@ -8336,6 +8513,9 @@ function mount(modalOverlay, ctx) {
         btn.classList.toggle('is-active', isMatch);
         btn.setAttribute('aria-current', isMatch ? 'true' : 'false');
       });
+      if (study && modalOverlay.classList.contains('open')) {
+        updateModalDocumentTitle(study, secId);
+      }
     }
 
     const observer = new IntersectionObserver(
@@ -8349,7 +8529,10 @@ function mount(modalOverlay, ctx) {
     );
 
     sections.forEach((s) => observer.observe(s));
-    setActiveSection(sections[0].getAttribute('data-cs-section-id'));
+    const initialMatch = initialSectionId && sections.some((s) => s.getAttribute('data-cs-section-id') === initialSectionId)
+      ? initialSectionId
+      : sections[0].getAttribute('data-cs-section-id');
+    setActiveSection(initialMatch);
 
     scrollSpyCleanup = () => observer.disconnect();
   }
@@ -8570,14 +8753,13 @@ function mount(modalOverlay, ctx) {
     `;
 
     bindViewInteractions(study);
-    setupScrollSpy();
+    setupScrollSpy(study, targetSection);
+    updateModalDocumentTitle(study, targetSection);
 
     if (preserveScroll) {
       readerScroll.scrollTop = prevScroll;
     } else if (targetSection) {
-      const targetEl = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(targetSection)}"]`);
-      if (targetEl) targetEl.scrollIntoView({ behavior: 'auto', block: 'start' });
-      else readerScroll.scrollTop = 0;
+      scrollToSectionInstant(targetSection);
     } else {
       readerScroll.scrollTop = 0;
     }
@@ -8648,8 +8830,11 @@ function mount(modalOverlay, ctx) {
         const secId = btn.getAttribute('data-toc-target');
         const target = modalContent.querySelector(`[data-cs-section-id="${CSS.escape(secId)}"]`);
         if (target) {
+          userManuallyScrolled = true;
+          pendingTargetSection = null;
           ctx.audio?.click();
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          updateModalDocumentTitle(study, secId);
           try {
             history.replaceState(null, '', `#case/${study.id}/${secId}`);
           } catch (_) {}
@@ -8716,11 +8901,13 @@ function mount(modalOverlay, ctx) {
       el.addEventListener('click', (e) => {
         if (inlineEditing && e.target.closest('[contenteditable="true"], .cs-inline-blk-bar')) return;
         const src = el.getAttribute('data-zoom-src');
+        const title = el.getAttribute('data-zoom-title') || '';
         const cap = el.getAttribute('data-zoom-cap') || '';
         if (!src || !lightbox || !lightboxImg) return;
         lightboxImg.src = src;
-        lightboxImg.alt = cap;
-        if (lightboxCap) lightboxCap.textContent = cap;
+        lightboxImg.alt = title || cap;
+        if (lightboxTitle) lightboxTitle.textContent = title;
+        if (lightboxCap) lightboxCap.textContent = (cap && cap !== title) ? cap : '';
         lightbox.classList.add('is-open');
         lightbox.setAttribute('aria-hidden', 'false');
       });
@@ -8781,6 +8968,7 @@ function mount(modalOverlay, ctx) {
 
   function closeLightbox() {
     if (!lightbox) return;
+    blurFocusedDescendant(lightbox);
     lightbox.classList.remove('is-open');
     lightbox.setAttribute('aria-hidden', 'true');
     lightboxImg?.removeAttribute('src');
@@ -8792,11 +8980,22 @@ function mount(modalOverlay, ctx) {
     if (!targetId) return;
 
     lastFocusedEl = options.returnFocusEl || lastFocusedEl || document.activeElement;
-    renderCaseStudyView(targetId, { targetSection: options.targetSection || null });
+    pendingTargetSection = options.targetSection || null;
+    userManuallyScrolled = false;
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+
+    renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+
+    if (pendingTargetSection) {
+      requestAnimationFrame(() => {
+        if (!userManuallyScrolled && pendingTargetSection) {
+          scrollToSectionInstant(pendingTargetSection);
+        }
+      });
+    }
 
     if (options.openStudio || options.keepStudio) {
       setStudioOpen(true, options.studioTab || null);
@@ -8810,7 +9009,8 @@ function mount(modalOverlay, ctx) {
     } catch (_) {}
 
     ctx.audio?.chime(true);
-    readerScroll.focus();
+    if (!pendingTargetSection) readerScroll.focus();
+    else readerScroll.focus({ preventScroll: true });
     ctx.cursor?.rebind();
   }
 
@@ -8819,10 +9019,13 @@ function mount(modalOverlay, ctx) {
     closeLightbox();
     setStudioOpen(false);
     inlineEditing = false;
+    pendingTargetSection = null;
+    blurFocusedDescendant(modalOverlay);
     modalOverlay.classList.remove('is-inline-editing');
     modalOverlay.classList.remove('open');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    document.title = baseDocTitle;
     if (scrollSpyCleanup) {
       scrollSpyCleanup();
       scrollSpyCleanup = null;
@@ -8853,13 +9056,24 @@ function mount(modalOverlay, ctx) {
     if (modalOverlay.classList.contains('open') && activeStudyId && !isTypingInline) {
       const skipReasons = new Set(['update-case-study', 'update-section', 'update-block', 'inline-edit', 'update-asset-ref']);
       if (!skipReasons.has(payload.reason) || !studioOpen) {
-        renderCaseStudyView(activeStudyId, { preserveScroll: true });
+        const useTarget = payload.reason === 'hydrate' && pendingTargetSection && !userManuallyScrolled;
+        renderCaseStudyView(activeStudyId, useTarget ? { targetSection: pendingTargetSection } : { preserveScroll: true });
+        if (useTarget) {
+          requestAnimationFrame(() => {
+            if (!userManuallyScrolled && pendingTargetSection) {
+              scrollToSectionInstant(pendingTargetSection);
+            }
+          });
+        }
       }
       if (studioOpen && studio && payload.reason === 'hydrate') {
         studio.render(studioDrawer, activeStudyId);
       }
     }
   });
+
+  readerScroll.addEventListener('wheel', () => { userManuallyScrolled = true; }, { passive: true });
+  readerScroll.addEventListener('touchstart', () => { userManuallyScrolled = true; }, { passive: true });
 
   ctx.events.on('theme:change', () => {
     if (modalOverlay.classList.contains('open') && activeStudyId) {
