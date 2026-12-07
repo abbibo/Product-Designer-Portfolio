@@ -1,10 +1,10 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-07T15:07:59.656Z",
+  "updatedAt": "2026-12-07T19:06:23.918Z",
   "order": [
     "supergig",
     "zaptockz-crm",
-    "realistic-green",
+    "supercharger",
     "ese-agency",
     "dark-redone"
   ],
@@ -27,13 +27,13 @@
       "updatedAt": "2026-12-07T15:07:51.683Z",
       "revision": 8
     },
-    "realistic-green": {
-      "id": "realistic-green",
-      "title": "Realistic Green",
-      "category": "EdTech • Enterprise LMS",
+    "supercharger": {
+      "id": "supercharger",
+      "title": "Supercharger",
+      "category": "EV Mobility • Concept Case Study",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.864Z",
+      "updatedAt": "2026-12-07T19:06:23.906Z",
       "revision": 1
     },
     "ese-agency": {

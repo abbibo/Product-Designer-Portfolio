@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-07T09:26:44.361Z",
+  "updatedAt": "2026-12-07T19:06:23.922Z",
   "studies": [
     {
       "id": "supergig",
@@ -23,9 +23,9 @@
       "enabled": true
     },
     {
-      "id": "realistic-green",
-      "title": "Realistic Green",
-      "path": "case-studies/realistic-green",
+      "id": "supercharger",
+      "title": "Supercharger",
+      "path": "case-studies/supercharger",
       "entryData": "study.json",
       "entryStyle": "study.css",
       "entryScript": "study.js",

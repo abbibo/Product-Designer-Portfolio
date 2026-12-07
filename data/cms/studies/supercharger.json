@@ -1,0 +1,810 @@
+{
+  "id": "supercharger",
+  "title": "Supercharger",
+  "subtitle": "Making India-focused EV charging journeys more predictable from charger discovery to active charging",
+  "category": "EV Mobility • Concept Case Study",
+  "fullCategory": "EV Charging Discovery, Session Start & Route Concept",
+  "client": "Supercharger (Concept Case Study)",
+  "year": "2026",
+  "country": "India",
+  "role": "Product Designer (Concept)",
+  "duration": "Concept Exploration • Team & Timeline Unverified",
+  "status": "published",
+  "revision": 1,
+  "card": {
+    "summary": "An India-focused EV charging mobile concept connecting vehicle-aware charger discovery, upfront socket tariffs, 15-minute slot holds, QR session start, live charging monitoring, and wallet recharge.",
+    "image": "images/supercharger/06-map-station-preview.png",
+    "imageAlt": "Supercharger EV charging mobile discovery map and station preview card",
+    "urlBar": "supercharger.ev/explore",
+    "roleLabel": "Product Designer (Concept)",
+    "impactLabel": "Concept Scope",
+    "impactValue": "20 Screens • 9 Networks Noted",
+    "stack": [
+      "Figma / Concept Exploration",
+      "EV Discovery UX",
+      "Information Architecture",
+      "Mobile Flows"
+    ],
+    "hudType": "supercharger-journey-switcher",
+    "layout": "auto"
+  },
+  "hero": {
+    "layout": "supercharger-mobile-trio",
+    "backdropImage": "images/supercharger/06-map-station-preview.png",
+    "accentColor": "#0D9F61",
+    "urlBar": "supercharger.ev/explore",
+    "ctaLabel": "Explore 20 UI Screens",
+    "ctaUrl": "#core-ui-discovery",
+    "frames": [
+      {
+        "image": "images/supercharger/06-map-station-preview.png",
+        "caption": "Vehicle-aware map discovery with Nexon EV filter, live stall bars, and 9.4/10 reliability score",
+        "deviceLabel": "01 · Map Discovery"
+      },
+      {
+        "image": "images/supercharger/14-route-navigation-view.png",
+        "caption": "Route guidance from Rajajinagara Metro Parking Area to Statiq KSSDIC-001",
+        "deviceLabel": "02 · Station Route"
+      },
+      {
+        "image": "images/supercharger/17-charging-in-progress.png",
+        "caption": "Active charging monitor showing remaining charge time, range, cost, and explicit stop action",
+        "deviceLabel": "03 · Live Session"
+      }
+    ]
+  },
+  "attachments": [],
+  "sections": [
+    {
+      "id": "overview",
+      "navLabel": "1. Overview",
+      "eyebrow": "01 / PROJECT OVERVIEW",
+      "heading": "Find a charger. Know what to expect. Keep moving.",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-ov-p1",
+          "type": "paragraph",
+          "text": "Supercharger is an India-focused EV charging mobile concept designed to connect charger discovery, station evaluation, bay reservation, on-site session start, wallet recharge, and longer-distance trip planning inside one cohesive mobile experience.\n\nInstead of forcing drivers to switch between separate charging network apps or discover connector limits only after arriving at a bay, the experience surfaces vehicle compatibility, live socket availability, transparent per-kWh pricing, and step-by-step charging telemetry at the exact moment each decision happens."
+        },
+        {
+          "id": "sc-meta",
+          "type": "metadata-grid",
+          "items": [
+            {
+              "label": "My Role",
+              "values": [
+                "Product Designer (Concept)",
+                "Ownership split: To confirm"
+              ]
+            },
+            {
+              "label": "Tools & Stack",
+              "values": [
+                "Figma / Concept Exploration",
+                "Team & Timeline: Unverified"
+              ]
+            },
+            {
+              "label": "Market & Platform",
+              "values": [
+                "India (Bengaluru Sample Context)",
+                "Mobile App Concept"
+              ]
+            },
+            {
+              "label": "Evidence Status",
+              "values": [
+                "Project brief, 9-network notes & 20 UI screens",
+                "Primary research & outcomes unverified"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sc-evidence-note",
+          "type": "callout",
+          "eyebrow": "EVIDENCE & TRUTH BOUNDARY",
+          "title": "What is documented vs. unverified in this concept",
+          "text": "This case study is structured from the supplied Supercharger project brief, competitive landscape notes (9 Indian EV networks), feature documentation, and 20 mobile UI screens. Team collaborators, exact timeline, live hardware integrations, primary user interviews, usability tests, and post-launch outcomes are not evidenced in the source material and remain explicitly marked as concept hypotheses or unverified."
+        },
+        {
+          "id": "sc-journey-plate",
+          "type": "supercharger-journey-plate",
+          "title": "Explore How Each Stage Answers a Driver Question"
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "navLabel": "2. Problem & Goals",
+      "eyebrow": "02 / CONTEXT, PROBLEM STATEMENT & GOALS",
+      "heading": "Drivers shouldn't discover connector mismatches or hidden fees after taking a detour",
+      "variant": "callout-band",
+      "blocks": [
+        {
+          "id": "sc-prob-p",
+          "type": "paragraph",
+          "text": "Before and during a public charging stop, EV drivers have to resolve several high-stakes questions quickly: Is this station compatible with my vehicle? Is a connector genuinely free right now? How fast will my car actually charge there? What will the session, hold, and parking cost? Can I complete a longer trip with the available stops?\n\nWhen those answers are scattered across separate operator apps or tucked deep inside station screens, drivers waste time comparing networks and risk arriving at an unusable or occupied bay."
+        },
+        {
+          "id": "sc-hmw",
+          "type": "callout",
+          "eyebrow": "CORE PROBLEM & DESIGN QUESTION",
+          "title": "One clear way to evaluate charging options and understand the next step",
+          "text": "How might we help EV drivers choose a suitable charging stop, understand compatibility, cost, and live availability upfront, and move from discovery to charging with fewer uncertain steps?"
+        },
+        {
+          "id": "sc-challenges-grid",
+          "type": "step-cards-grid",
+          "columns": 2,
+          "cards": [
+            {
+              "label": "[01] FRAGMENTED DISCOVERY",
+              "title": "Comparing Multiple Network Apps",
+              "body": "Drivers often need to open separate charging operator apps to check stations near them, slowing comparison when battery range is low."
+            },
+            {
+              "label": "[02] UNCLEAR STATION STATUS",
+              "title": "Hidden Compatibility & Cost Rules",
+              "body": "Availability, connector fit, vehicle AC intake caps, kWh tariffs, parking fees, and hold penalties must be visible before committing to a detour."
+            },
+            {
+              "label": "[03] UNCERTAIN SESSION START",
+              "title": "Friction at the Physical Charger",
+              "body": "On-site charging needs an unambiguous sequence from physical gun identification (QR or Charger ID) to socket compatibility confirmation and start."
+            },
+            {
+              "label": "[04] INTERCITY PLANNING GAPS",
+              "title": "Uncertain Long-Distance Feasibility",
+              "body": "Highway trips (illustrated in the brief with a Bengaluru-to-Mysuru concept) require a readable plan of stops, arrival battery estimates, charge durations, and cost."
+            }
+          ]
+        },
+        {
+          "id": "sc-goals-list",
+          "type": "bullet-list",
+          "title": "Design Goals & Problem Hypotheses to Validate",
+          "style": "numbered",
+          "items": [
+            "Bring vehicle context and compatibility directly into early map and list discovery.",
+            "Make the station preview sheet answer the essential detour questions (stalls free, distance, connector type, tariff, reliability) before navigation begins.",
+            "Design a deliberate, error-tolerant on-site start path pairing QR scanning with manual Charger ID entry and explicit socket confirmation.",
+            "Connect urban charging discovery with multi-stop trip planning while keeping estimates clearly framed as conditions-dependent.",
+            "Hypothesis to test: Reducing wasted station detours may strengthen driver trust in public charging and lower support requests (unmeasured concept hypothesis)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "navLabel": "3. Research & Insights",
+      "eyebrow": "03 / RESEARCH, COMPETITIVE LANDSCAPE & PROTO-PERSONAS",
+      "heading": "Desk research across 9 Indian EV networks and hypothesis-based driver profiles",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-res-boundary",
+          "type": "paragraph",
+          "text": "The available source material supports a desk-research and design-synthesis narrative—drawing from Indian EV charging landscape notes, feature specifications, and UI explorations. It does not establish that user interviews, field visits, usability tests, or production analytics were conducted. In line with honest portfolio practice, driver profiles below are labeled hypothesis-based proto-personas."
+        },
+        {
+          "id": "sc-competitor-plate",
+          "type": "supercharger-competitor-plate",
+          "title": "9 Indian EV Charging Networks Noted in Desk Research"
+        },
+        {
+          "id": "sc-proto-personas",
+          "type": "step-cards-grid",
+          "columns": 3,
+          "cards": [
+            {
+              "label": "PROTO-PERSONA • HYPOTHESIS",
+              "title": "Everyday EV Commuter",
+              "body": "Needs a nearby compatible charger between daily errands with real-time bay availability, covered/safe parking details, and predictable kWh + GST cost before leaving home or work."
+            },
+            {
+              "label": "PROTO-PERSONA • HYPOTHESIS",
+              "title": "Long-Distance EV Driver",
+              "body": "Needs confidence that an intercity trip (such as Bengaluru → Mysuru) is feasible—comparing charging stops, estimated arrival battery state, charging duration, and total stop cost."
+            },
+            {
+              "label": "PROTO-PERSONA • HYPOTHESIS",
+              "title": "First-Time Public Charger User",
+              "body": "Needs step-by-step guidance on-site to identify the right pillar/stall, verify gun compatibility with their car, recover from QR issues via Charger ID, and start charging safely."
+            }
+          ]
+        },
+        {
+          "id": "sc-insights-table",
+          "type": "table",
+          "title": "Design Insights Inferred from Project Material (Non-Interview Synthesis)",
+          "columns": [
+            "Observation",
+            "Evidence in Project Material",
+            "Implication",
+            "Design Opportunity"
+          ],
+          "rows": [
+            [
+              "Choosing a station involves more than distance",
+              "Feature notes and UI cards include connector type, kW speed, live availability, and price",
+              "A nearby station may still be unsuitable or capped at slower power",
+              "Pair compatibility and live stall status directly with distance"
+            ],
+            [
+              "A map can become difficult to scan",
+              "UI notes call for clustered pins and reduced map clutter",
+              "Competing network markers slow down driver comparison",
+              "Use status-led clusters and a focused bottom preview sheet"
+            ],
+            [
+              "Drivers need confidence before taking a detour",
+              "Station UI captures sockets, GST pricing, amenities, parking rules, and check-ins",
+              "Key decision details must be visible before tapping Navigate",
+              "Make the station drawer answer core questions upfront"
+            ],
+            [
+              "Charging is a multi-step physical task",
+              "Documented flow spans QR/manual ID, compatibility check, socket choice, and live session monitor",
+              "Each handoff between digital screen and physical gun needs clear feedback",
+              "Design a guided start sequence with explicit confirmation"
+            ],
+            [
+              "Long journeys require a connected plan",
+              "Brief outlines stops, arrival battery estimates, charging duration, and cost (Bengaluru–Mysuru example)",
+              "A route needs to communicate the full charging plan, not isolated pins",
+              "Provide a route timeline with stop-level battery and time estimates"
+            ]
+          ]
+        },
+        {
+          "id": "sc-research-questions",
+          "type": "bullet-list",
+          "title": "Discovery Questions for the Next Primary Research Round",
+          "style": "bullet",
+          "items": [
+            "How do EV drivers in India currently compare networks and decide which public station to drive to?",
+            "Which single piece of information must be visible before they commit to a route detour?",
+            "How accurately do drivers interpret connector names (CCS2 vs. Type 2), charger vs. vehicle kW caps, and GST pricing?",
+            "Where do first-time public charging users hesitate or fail when identifying a gun and starting a session?",
+            "What makes an intercity trip estimate feel trustworthy when battery range and charger uptime fluctuate?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ux-audit",
+      "navLabel": "4. Prototype UX Audit",
+      "eyebrow": "04 / SELF-AUDIT OF THE 20 UI SCREENS",
+      "heading": "Auditing prototype inconsistencies, copy leaks, and missing Trip Planner flows",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-audit-p",
+          "type": "paragraph",
+          "text": "Reviewing the 20 exported UI screens like a design QA reviewer surfaced several concrete inconsistencies and unfinished placeholders in the visual concept. Documenting these openly clarifies which interaction patterns are production-ready direction versus draft artifacts needing cleanup before testing."
+        },
+        {
+          "id": "sc-audit-table",
+          "type": "table",
+          "title": "Observed Prototype Issues & Proposed Fixes",
+          "columns": [
+            "Screen Evidence",
+            "Issue Observed in UI Export",
+            "Recommended Fix Before User Testing"
+          ],
+          "rows": [
+            [
+              "Screens 05, 06, 13, 14 (Map Explorer & Route)",
+              "Map tiles display US street names (Sunnyvale Saratoga Rd, Albatross Dr) behind Bengaluru station cards (KSSDIC-001, Shivanagar, Bengaluru).",
+              "Replace background map tiles with real Bengaluru street geometry and clustered EV status pins."
+            ],
+            [
+              "Screen 02 (Phone Login)",
+              "Second consent checkbox contains uncleaned reference copy naming \"JSW MG Motor India Pvt. Ltd. ... eHUB by MG\".",
+              "Rewrite consent copy for Supercharger's actual privacy terms before usability testing."
+            ],
+            [
+              "Screens 07, 08, 11 (List & Connectors)",
+              "List view repeats KSSDIC-001 across all 3 cards; Connector B / Connector 2 displays green \"Available\" pill above a red \"Occupied\" CTA.",
+              "Populate distinct station records in List View and ensure pill state strictly matches button availability (Occupied vs. Available)."
+            ],
+            [
+              "Screens 09, 15, 17 (Details, QR Scan & Active Charge)",
+              "Repeated \"Operating Hours & Access\" heading on Amenities and Tariffs cards; \"Conform ID\" typo on QR button; active charging screen shows \"Choose an available connector\" subtitle, \"Cost per kW\" above total cost, and \"₹18.5 kWh\".",
+              "Use distinct section headings (Amenities, Tariffs & Fees), fix \"Confirm ID\", and correct live session telemetry labels (\"18.5 kWh\", \"Total Cost\")."
+            ],
+            [
+              "Bottom Nav (All Map Screens)",
+              "Navigation includes \"Trip Planner\" between Explore and Wallet, and the brief describes a Bengaluru–Mysuru trip flow, but Trip Planner screens are not in the 20-screen collection.",
+              "Design and add the Trip Planner origin/destination, stop-timeline, and arrival-SoC screens to complete the conceptualized end-to-end scope."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "navLabel": "5. Flows & IA",
+      "eyebrow": "05 / USER FLOWS & INFORMATION ARCHITECTURE",
+      "heading": "Connecting Find → Evaluate → Navigate → Charge → Continue",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-flow-diagram",
+          "type": "supercharger-flow-diagram",
+          "title": "Core Charging Journey & Conceptual Trip Planner Flow"
+        },
+        {
+          "id": "sc-ia-table",
+          "type": "table",
+          "title": "Working Information Architecture: Brief Scope vs. UI Screens",
+          "columns": [
+            "Area",
+            "Working Scope in Brief",
+            "Status in Current 20 UI Screens"
+          ],
+          "rows": [
+            [
+              "Explore (Home)",
+              "Map/list discovery, search, vehicle chip, quick filters, nearby stations",
+              "Designed (Screens 05–07): Nexon EV filter pill, quick filter chips, Map & List views"
+            ],
+            [
+              "Station Details",
+              "Address, chargers, live sockets, pricing, amenities, photos, directions, reviews",
+              "Designed (Screens 08–10): 3-tab drawer (Charger, Details, Reviews) + 9.4/10 Reliability"
+            ],
+            [
+              "Reservation & Charging",
+              "Compatibility check, slot hold, QR scan, manual charger ID, payment, active session monitor",
+              "Designed (Screens 11–17): Hold timer, QR + manual ID, UPI/Card/Netbanking, live monitor"
+            ],
+            [
+              "Wallet",
+              "Balance, quick recharge, UPI/Cards/Netbanking top-up, transaction receipt",
+              "Designed (Screens 18–19): Wallet balance, Razorpay methods, transaction confirmation"
+            ],
+            [
+              "Profile / Account",
+              "Vehicle stats, personal details, subscriptions, language, payment methods, support",
+              "Designed (Screen 20 + Onboarding 01–04): EV mileage/energy stats & account settings"
+            ],
+            [
+              "Trip Planner & Journey",
+              "Origin/destination, route options, charging stops, battery estimates, saved routes",
+              "Nav tab & en-route preview exist (Screens 13–14); multi-stop planner UI pending export"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "navLabel": "6. Key Decisions",
+      "eyebrow": "06 / EXPLORATION, KEY DECISIONS & SCOPE PHASING",
+      "heading": "Provisional design rationale reducing friction at every charging handoff",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-dec-note",
+          "type": "paragraph",
+          "text": "The project notes capture key product directions rather than an archive of early pencil sketches or rejected layouts. The four decisions below document the rationale implied by the current interface and highlight the exact trade-offs to validate in testing."
+        },
+        {
+          "id": "sc-decisions-matrix",
+          "type": "supercharger-decisions-matrix",
+          "title": "Four Design Decisions & Trade-Offs to Validate"
+        },
+        {
+          "id": "sc-scope-split",
+          "type": "split-two-col",
+          "left": {
+            "title": "Core Experience (Proposed MVP Scope)",
+            "text": "• Vehicle-aware charger discovery (Map + List)\n• Station details with compatibility, availability, kW intake notes, and GST tariffs\n• Bay hold reservation or direct QR / manual Charger ID session start\n• Focused active charging telemetry with clear Stop Charging control and wallet/UPI payment"
+          },
+          "right": {
+            "title": "Expanded Experience (Future / Validate Priority)",
+            "text": "• Multi-stop intercity trip planning (e.g., Bengaluru → Mysuru)\n• Route-level arrival battery percentage and stop charging duration estimates\n• Turn-by-turn journey guidance with live stop progress updates\n• Verified driver check-ins, basement signal warnings, and issue reporting"
+          }
+        }
+      ]
+    },
+    {
+      "id": "core-ui-discovery",
+      "navLabel": "7. Discovery & Station UI",
+      "eyebrow": "07 / FINAL UI — ONBOARDING, DISCOVERY & STATION EVALUATION",
+      "heading": "From multilingual onboarding to vehicle-aware discovery and 3-tab station clarity",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-ui-disc-intro",
+          "type": "paragraph",
+          "text": "The first half of the 20-screen UI sequence handles driver onboarding in 6 regional languages, OTP sign-in, map/list charger comparison anchored to a saved Tata Nexon EV, and progressive disclosure across Chargers, Details, and Verified Reviews. Click any screen to inspect the full-height artboard in the lightbox."
+        },
+        {
+          "id": "sc-grid-onboarding",
+          "type": "media-grid",
+          "title": "A. Multilingual Onboarding & OTP Verification (Screens 01–04)",
+          "columns": 4,
+          "aspect": "phone",
+          "items": [
+            {
+              "image": "images/supercharger/01-language-selection.jpg",
+              "title": "01 · Select Language",
+              "caption": "Supports English, Hindi, Kannada, Gujarati, Marathi, and Telugu with live language search."
+            },
+            {
+              "image": "images/supercharger/02-phone-login.png",
+              "title": "02 · Mobile Number Entry",
+              "caption": "IN +91 mobile input with age and data consent checkboxes (flagged in UX audit to clean template text)."
+            },
+            {
+              "image": "images/supercharger/03-otp-verification.jpg",
+              "title": "03 · 4-Digit OTP",
+              "caption": "Focused OTP entry with numeric keypad and inline resend action."
+            },
+            {
+              "image": "images/supercharger/04-verification-success.jpg",
+              "title": "04 · Verified Confirmation",
+              "caption": "High-contrast green confirmation state transitioning into charger discovery."
+            }
+          ]
+        },
+        {
+          "id": "sc-grid-discovery",
+          "type": "media-grid",
+          "title": "B. Map Pins, Vehicle-Aware Preview & List View (Screens 05–07)",
+          "columns": 3,
+          "aspect": "phone",
+          "items": [
+            {
+              "image": "images/supercharger/05-map-pins-overview.png",
+              "title": "05 · Map Pins Overview",
+              "caption": "Uncluttered charger pins with top search bar and 4-tab bottom navigation (Explore, Trip Planner, Wallet, Profile)."
+            },
+            {
+              "image": "images/supercharger/06-map-station-preview.png",
+              "title": "06 · Station Preview Sheet",
+              "caption": "Nexon EV vehicle chip, quick filters (Available, Fast DC, Auto charge, Reservable), QR shortcut, 9.4/10 reliability, and 3/4 free stall bar."
+            },
+            {
+              "image": "images/supercharger/07-station-list-view.png",
+              "title": "07 · Station List View",
+              "caption": "Accessible non-map comparison stack surfacing stalls, power ratings, connector types, and Navigate Route actions."
+            }
+          ]
+        },
+        {
+          "id": "sc-grid-station-tabs",
+          "type": "media-grid",
+          "title": "C. 3-Tab Station Details: Chargers, Amenities & Driver Reviews (Screens 08–10)",
+          "columns": 3,
+          "aspect": "phone",
+          "items": [
+            {
+              "image": "images/supercharger/08-station-chargers-tab.png",
+              "title": "08 · Charger Tab (4 Sockets)",
+              "caption": "Socket-by-socket grid (Connectors A–D) with CCS2 Type 2/1 tags, kW speed, ₹/kWh rate, and Nexon EV 20%→80% SoC estimate (₹324)."
+            },
+            {
+              "image": "images/supercharger/09-station-details-tab.png",
+              "title": "09 · Details, Amenities & Tariffs",
+              "caption": "Verified Hub badge, Open 24/7, Basement B1 Pillar P4, covered parking rates, 6 amenities, AC/DC tariffs + 18% GST, hold/overstay fees, and helpline."
+            },
+            {
+              "image": "images/supercharger/10-station-reviews-tab.png",
+              "title": "10 · Driver Reviews & Check-Ins",
+              "caption": "Topic filters (Verified Charge 94, Same EV • Nexon EV 42, Weak Basement Signal 7) highlighting real-world arrival notes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core-ui-charging",
+      "navLabel": "8. Booking, Charge & Wallet UI",
+      "eyebrow": "08 / FINAL UI — RESERVATION, ON-SITE CHARGING & WALLET",
+      "heading": "Guiding drivers through port matching, bay holds, QR scanning, payment, and live monitoring",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-ui-charge-intro",
+          "type": "paragraph",
+          "text": "The second half of the mobile concept addresses the highest-anxiety moments of public EV charging: confirming vehicle compatibility and real AC intake speed, holding a bay while driving through traffic, recovering from unreadable QR stickers via Charger ID, reviewing GST costs before payment, monitoring live charging telemetry, and recharging the prepaid wallet."
+        },
+        {
+          "id": "sc-grid-reserve-nav",
+          "type": "media-grid",
+          "title": "D. Compatibility, Slot Reservation & En-Route Navigation (Screens 11–14)",
+          "columns": 4,
+          "aspect": "phone",
+          "items": [
+            {
+              "image": "images/supercharger/11-connector-compatibility.png",
+              "title": "11 · Port Compatibility Check",
+              "caption": "Explicit \"Tata Nexon EV (Compatible)\" confirmation above Connector 1 vs. Connector 2 selection."
+            },
+            {
+              "image": "images/supercharger/12-slot-reservation-plan.png",
+              "title": "12 · Reservation & Intake Cap",
+              "caption": "Target SoC (80%/100%), 15m/20m hold buffer, and transparent note: 22 kW AC charger vs. Nexon EV 7.2 kW intake cap."
+            },
+            {
+              "image": "images/supercharger/13-active-reservation-enroute.png",
+              "title": "13 · Active Hold Timer & Route",
+              "caption": "14:10 countdown timer, +5m Buffer (₹10) option, stall #01 parking cue, and Well Arrived Scan QR button."
+            },
+            {
+              "image": "images/supercharger/14-route-navigation-view.png",
+              "title": "14 · Turn-by-Turn Route View",
+              "caption": "Origin-to-station route preview (Rajajinagara Metro Parking Area to Statiq KSSDIC-001)."
+            }
+          ]
+        },
+        {
+          "id": "sc-grid-session-wallet",
+          "type": "media-grid",
+          "title": "E. QR Start, Checkout, Active Session, Wallet & Profile (Screens 15–20)",
+          "columns": 3,
+          "aspect": "phone",
+          "items": [
+            {
+              "image": "images/supercharger/15-scan-to-charge.png",
+              "title": "15 · Scan QR or Enter Charger ID",
+              "caption": "Camera QR viewfinder paired with manual KSSDIC-001-BLR entry fallback for dim basement garages."
+            },
+            {
+              "image": "images/supercharger/16-review-and-pay.png",
+              "title": "16 · Review & Pay (UPI / Cards / Netbanking)",
+              "caption": "Final compatibility & cost summary alongside PhonePe, Paytm, GPay, Cards, and major Indian banks."
+            },
+            {
+              "image": "images/supercharger/17-charging-in-progress.png",
+              "title": "17 · Charging in Progress",
+              "caption": "3D battery charge cutaway with remaining time (35 min), range (220km), elapsed duration (01:21:12), and Stop Charging."
+            },
+            {
+              "image": "images/supercharger/18-wallet-recharge.png",
+              "title": "18 · Wallet Recharge",
+              "caption": "₹847.06 balance, quick top-up pills (₹200–₹2000), custom amount, and Razorpay payment methods."
+            },
+            {
+              "image": "images/supercharger/19-recharge-successful.png",
+              "title": "19 · Recharge Receipt",
+              "caption": "Instant ₹500 confirmation, updated ₹1347.06 balance, TXN8743829 ID, and direct return to Map / Charger screen."
+            },
+            {
+              "image": "images/supercharger/20-driver-profile-ev.png",
+              "title": "20 · Driver Profile & EV Garage",
+              "caption": "Saved Tata Nexon EV telemetry (12,450 km, 2150 kWh, ₹134000 saved), subscriptions, language, and support settings."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design-system",
+      "navLabel": "9. Visual System & Edge Cases",
+      "eyebrow": "09 / VISUAL SYSTEM, ACCESSIBILITY & EDGE-CASE SAFEGUARDS",
+      "heading": "High-contrast status language and 15 edge-case safeguards to verify",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-visual-system",
+          "type": "supercharger-visual-system",
+          "title": "Visual Language & Component Patterns Observed in UI Screens"
+        },
+        {
+          "id": "sc-a11y-list",
+          "type": "bullet-list",
+          "title": "WCAG 2.2 AA Targets & Mobile Ergonomics Checklist (To Audit)",
+          "style": "bullet",
+          "items": [
+            "Check text and non-text contrast outdoors—especially green status pills on mint surfaces and map markers over streets.",
+            "Pair color with explicit text or icons (green dot + \"Available\", red CTA + \"Occupied\") so status never relies on color alone.",
+            "Verify touch target sizing and spacing for controls operated while standing beside a charger in sunlight or dim parking basements.",
+            "Ensure screen-reader labels and logical focus order across map filters, bottom sheets, and live charging controls.",
+            "Maintain legible hierarchy at larger OS dynamic text sizes without clipping tariff or timer chips.",
+            "Preserve the List View alternative (Screen 07) so map-only interactions never block assistive-technology users."
+          ]
+        },
+        {
+          "id": "sc-edge-cases-table",
+          "type": "table",
+          "title": "Key Interactions & Edge-Case Requirements (To Verify Against Prototype)",
+          "columns": [
+            "Interaction / Edge Case",
+            "Expected Feedback / Safeguard"
+          ],
+          "rows": [
+            [
+              "Vehicle selection & editing",
+              "Display saved vehicle prominently in discovery and allow quick switching or editing"
+            ],
+            [
+              "Map pin or cluster selection",
+              "Open focused station preview sheet while preserving spatial map context"
+            ],
+            [
+              "Filter selection & empty results",
+              "Show active filter count and offer a clear Reset / Clear All empty state when zero stations match"
+            ],
+            [
+              "Station unavailable / socket drops",
+              "Explain status clearly, block session start, and suggest nearest compatible alternatives"
+            ],
+            [
+              "Connector mismatch",
+              "Explain why a selected socket does not match the driver's saved vehicle before charging start"
+            ],
+            [
+              "QR scan fails or Charger ID invalid",
+              "Offer direct manual Charger ID fallback (Screen 15) and explain invalid ID errors with instant retry"
+            ],
+            [
+              "Charging start fails or payment fails",
+              "Preserve charger context, surface explicit payment/start failure state, and offer retry or helpline support"
+            ],
+            [
+              "Active session loses connectivity",
+              "Visibly distinguish stale cached telemetry from confirmed live charger status (crucial in basement B1 parking)"
+            ],
+            [
+              "Stop charging & final summary",
+              "Confirm stop action cleanly and show final energy, duration, and cost receipt"
+            ],
+            [
+              "Route estimates & location permission denied",
+              "Label arrival SoC/time/cost as changing estimates; if GPS is denied, explain value and allow manual location search"
+            ]
+          ],
+          "caption": "These safeguard rules represent target design requirements from the project specification—not proof that every error state has already been prototyped or implemented."
+        }
+      ]
+    },
+    {
+      "id": "validation",
+      "navLabel": "10. Validation Plan",
+      "eyebrow": "10 / VALIDATION STATUS & USABILITY PROTOCOL",
+      "heading": "Unvalidated concept boundary and proposed 5-journey test plan",
+      "variant": "callout-band",
+      "blocks": [
+        {
+          "id": "sc-val-callout",
+          "type": "callout",
+          "eyebrow": "VALIDATION NOT YET EVIDENCED",
+          "title": "No user interviews, usability tests, or production analytics documented yet",
+          "text": "The supplied project documentation and 20 UI screens do not contain participant details, moderated test recordings, iteration logs, accessibility audit scores, or product analytics. Until primary testing is completed with EV drivers, Supercharger is presented transparently as an unvalidated product design concept."
+        },
+        {
+          "id": "sc-val-split",
+          "type": "split-two-col",
+          "left": {
+            "title": "Evidence Currently Available",
+            "text": "• Competitive landscape notes across 9 Indian EV networks\n• Feature & edge-case specification notes\n• Complete 20-screen high-resolution mobile UI collection\n• Written flow documentation & UX audit findings"
+          },
+          "right": {
+            "title": "Evidence to Capture After Testing",
+            "text": "• Observed friction per journey, severity rating & participant quotes\n• Before/after UI refinements (including Trip Planner & audit fixes)\n• Accessibility contrast, dynamic-type & screen-reader verification\n• Task completion, time-on-task & driver confidence ratings"
+          }
+        },
+        {
+          "id": "sc-val-table",
+          "type": "table",
+          "title": "Proposed Usability Validation Protocol (5 Core Journeys)",
+          "columns": [
+            "Journey",
+            "What to Test",
+            "Evidence to Capture"
+          ],
+          "rows": [
+            [
+              "Find a charger",
+              "Can drivers locate a compatible, available fast charger using vehicle & filter pills?",
+              "Completion rate, time to locate, mis-selections, perceived confidence"
+            ],
+            [
+              "Compare stations",
+              "Can drivers accurately interpret AC vs. DC tariffs, GST, intake caps (7.2 kW vs. 22 kW), and stall status?",
+              "Price/speed comprehension, comparison errors, clarifying questions"
+            ],
+            [
+              "Start charging",
+              "Can drivers identify the physical charger via QR/manual ID, reserve/confirm port, and start cleanly?",
+              "Task success, QR recovery rate, errors, assistance needed"
+            ],
+            [
+              "Monitor session",
+              "Can drivers read remaining time, energy delivered, cost, and stop charging without hesitation?",
+              "Telemetry comprehension, stop confidence, error-state clarity"
+            ],
+            [
+              "Plan a trip",
+              "Once Trip Planner UI is built, can drivers trust recommended stops and arrival battery estimates?",
+              "Route setup completion, missed stop details, perceived range trust"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outcomes",
+      "navLabel": "11. Outcomes & Learnings",
+      "eyebrow": "11 / INTENDED IMPACT, REFLECTIONS & NEXT STEPS",
+      "heading": "What this concept explores—and what comes next before publication",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "sc-outcome-metrics",
+          "type": "metrics-row",
+          "metrics": [
+            {
+              "value": "20 Screens",
+              "label": "Designed Mobile Flows",
+              "context": "Onboarding, discovery, 3-tab station, reservation, QR, live charge, wallet & profile"
+            },
+            {
+              "value": "9 Networks",
+              "label": "Market Context Noted",
+              "context": "Statiq, Tata Power, BPCL, ChargeZone, Jio-bp, Ather, ElectricPe, Kazam, Zeon"
+            },
+            {
+              "value": "Unverified",
+              "label": "Live Impact & Outcomes",
+              "context": "Concept-stage work; zero usability metrics or conversion claims fabricated"
+            }
+          ]
+        },
+        {
+          "id": "sc-learnings-cards",
+          "type": "step-cards-grid",
+          "columns": 2,
+          "cards": [
+            {
+              "label": "01 • EARLY COMPATIBILITY",
+              "title": "Compatibility belongs at the start of discovery",
+              "body": "Surfacing vehicle connector match and real AC intake limits (22 kW charger vs. 7.2 kW car cap) during station evaluation prevents wasted detours far better than an error at the plug."
+            },
+            {
+              "label": "02 • HIERARCHY OVER CLUTTER",
+              "title": "A map needs status hierarchy, not visual noise",
+              "body": "Putting more pins or network badges on a map doesn't automatically aid decisions. Clustering pins and pairing them with a structured preview card speeds up comparison."
+            },
+            {
+              "label": "03 • SERVICE CONTINUITY",
+              "title": "Charging is a physical-digital service journey",
+              "body": "Discovery, bay hold countdowns, basement signal check-ins, QR/manual ID start, and live monitoring form one continuous loop that requires steady feedback at every transition."
+            },
+            {
+              "label": "04 • HONEST ESTIMATES",
+              "title": "Estimates require transparent conditions",
+              "body": "Arrival SoC, charging duration, hold fees, and GST-inclusive costs change with traffic and battery state—framing them clearly as estimates builds long-term driver trust."
+            }
+          ]
+        },
+        {
+          "id": "sc-next-items",
+          "type": "bullet-list",
+          "title": "Measures to Collect & Open Items Before Final Launch / Publication",
+          "style": "numbered",
+          "items": [
+            "Resolve UX audit items across the 20 screens (Bengaluru map geometry, Connector B pill/button alignment, \"Confirm ID\" typo, live telemetry labels, and template consent text).",
+            "Design and add the Trip Planner screens (Bengaluru → Mysuru multi-stop route planner & arrival battery timeline) to align the UI with the bottom navigation bar.",
+            "Confirm and document formal Figma typography scale, color tokens, solo vs. team ownership, timeline, and hardware/payment API boundaries.",
+            "Run moderated usability testing across the 5 core journeys to measure time to find a compatible station, start completion rate, QR recovery usage, and driver confidence."
+          ]
+        },
+        {
+          "id": "sc-closing-callout",
+          "type": "callout",
+          "eyebrow": "CLOSING REFLECTION",
+          "title": "Helping drivers make confident decisions at the exact moment needed",
+          "text": "Supercharger explores how an India-focused EV charging app can turn fragmented station lookup into a connected, predictable experience—not simply by displaying more chargers on a map, but by presenting compatibility, live stall status, true vehicle intake speed, and transparent tariffs before a driver commits to a stop."
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-07T19:06:23.906Z"
+}
