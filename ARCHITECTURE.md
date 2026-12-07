@@ -27,10 +27,10 @@ case-studies/
     study.json             # Canonical structured chapters, hero, & card metadata
     study.css              # Strictly scoped CSS (#case-study-modal[data-case-study="supergig"] / #work .project-editorial-card[data-case-id="supergig"])
     study.js               # Isolated presentation & optional mountCard/mountReader/customBlocks hooks
-  wowra-ring/
+  zaptockz-crm/
     study.json
-    study.css              # Scoped Biometric HUD styles
-    study.js               # Scoped `ring-biometrics` HUD plugin (card-scoped selectors, clean teardown)
+    study.css              # Scoped 4-Role Switcher HUD, Hero Duo & Custom Diagram Plates
+    study.js               # Scoped `crm-role-switcher` HUD & custom blocks (clean teardown)
 ```
 
 ### Key Isolation Guarantees

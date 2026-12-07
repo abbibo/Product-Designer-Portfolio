@@ -1,0 +1,905 @@
+{
+  "id": "zaptockz-crm",
+  "title": "Zaptockz CRM",
+  "subtitle": "Helping education teams manage student enquiries, follow-ups, documents, and fees in one place",
+  "category": "B2B SaaS • Multi-Role CRM",
+  "fullCategory": "Education Admissions CRM & Mobile Web App",
+  "client": "Zaptockz (Admissions Operations)",
+  "year": "2026",
+  "country": "India",
+  "role": "Product Designer",
+  "duration": "Sole Design Ownership • 2026",
+  "status": "published",
+  "revision": 8,
+  "card": {
+    "summary": "An admissions CRM built and evaluated across two educational institutes. It connects student enquiries, follow-up calls, document uploads, and fee tracking across Agent, Manager, Admin, and Student views.",
+    "image": "images/zaptockz-crm/v01-agent-sidepanel-desktop.png",
+    "imageAlt": "Zaptockz CRM Agent Dashboard with 500px side panel open",
+    "urlBar": "zaptockz-crm.vercel.app/member-dashboard",
+    "roleLabel": "Product Designer",
+    "impactLabel": "Validation",
+    "impactValue": "2 Institutes • 4 Roles",
+    "stack": [
+      "Multi-Role UX",
+      "Design System",
+      "Mobile First",
+      "Supabase + React"
+    ],
+    "hudType": "crm-role-switcher",
+    "layout": "auto"
+  },
+  "hero": {
+    "layout": "crm-responsive-duo",
+    "backdropImage": "images/zaptockz-crm/v01-agent-sidepanel-desktop.png",
+    "accentColor": "#3E63DD",
+    "urlBar": "zaptockz-crm.vercel.app",
+    "ctaLabel": "Explore Live Product",
+    "ctaUrl": "https://zaptockz-crm.vercel.app",
+    "frames": [
+      {
+        "image": "images/zaptockz-crm/v01-agent-sidepanel-desktop.png",
+        "caption": "1440px Desktop Screen — Agent Pending Queue with 500px Side Panel",
+        "deviceLabel": "Desktop 1440px • Agent View"
+      },
+      {
+        "image": "images/zaptockz-crm/v01-agent-dashboard-phone.png",
+        "caption": "360px Mobile Screen — Follow-Up Alert, Filter Tiles, and 4-Tab Bar",
+        "deviceLabel": "Mobile 360px • Agent View"
+      },
+      {
+        "image": "images/zaptockz-crm/v07-manager-duplicates-desktop.png",
+        "caption": "1440px Desktop Screen — Manager Duplicate Phone Queue",
+        "deviceLabel": "Desktop 1440px • Manager View"
+      }
+    ]
+  },
+  "attachments": [],
+  "sections": [
+    {
+      "id": "overview",
+      "navLabel": "1. Overview",
+      "eyebrow": "01 / PROJECT OVERVIEW",
+      "heading": "One CRM. Four Roles. One Connected Admissions Workflow.",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-ov-p1",
+          "type": "paragraph",
+          "text": "Education consultancies manage many tasks for every student—from the first enquiry and follow-up calls to choosing a course, collecting documents, tracking fees, and calculating agent commissions.\n\nZaptockz CRM brings these activities together in one connected product, shaped and evaluated across two educational institutes. My goal was to make daily calling faster for agents on their phones, give managers clear visibility into team workload, and give admins safe control over records and payments—while letting students upload documents without creating an account."
+        },
+        {
+          "id": "zc-meta",
+          "type": "metadata-grid",
+          "items": [
+            {
+              "label": "My Role",
+              "values": [
+                "Product Designer",
+                "Sole designer; built with AI-assisted engineering"
+              ]
+            },
+            {
+              "label": "What I Owned",
+              "values": [
+                "User interviews & UX audit",
+                "Role views & permissions UX",
+                "Design system & contrast fixes",
+                "Usability testing & QA"
+              ]
+            },
+            {
+              "label": "Built With",
+              "values": [
+                "React 19 + Vite",
+                "Base UI + Tabler Icons",
+                "Supabase + Postgres",
+                "Storybook, Vitest & Clarity"
+              ]
+            },
+            {
+              "label": "Status",
+              "values": [
+                "Live web app (zaptockz-crm.vercel.app)",
+                "Evaluated across 2 institutes; staged DB sync pending"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "zc-ownership-split",
+          "type": "split-two-col",
+          "left": {
+            "title": "What I Did",
+            "text": "Conducted user interviews across two educational institutes, mapped role workflows across four user views, designed the desktop side panel and mobile sheet, ran multi-tester usability evaluations, reviewed live usage with Microsoft Clarity, and audited 404 product files."
+          },
+          "right": {
+            "title": "Validated Through Real-World Feedback",
+            "text": "Tested with multiple testers across two confidential educational institutes, supported by user interviews, usability testing, and live product analytics—alongside 337 app tests and 98 database tests. Exact tester counts, session dates, and exported analytics figures are unavailable locally and labeled where confirmation is needed."
+          }
+        },
+        {
+          "id": "zc-v02-role-arch",
+          "type": "crm-role-architecture",
+          "title": "Four Views Built on One Shared System"
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "navLabel": "2. The Problem",
+      "eyebrow": "02 / THE PROBLEM",
+      "heading": "Scattered Workflows and Unprotected Student Data",
+      "variant": "callout-band",
+      "blocks": [
+        {
+          "id": "zc-prob-p",
+          "type": "paragraph",
+          "text": "Interviews and workflow reviews across two educational institutes showed that every student enquiry goes through seven connected steps: adding the contact without duplicates, assigning them to an agent, logging call outcomes and reminders, collecting documents, recording course fees and instalments, reviewing team performance, and managing staff access.\n\nWhen teams handle these steps across spreadsheets, WhatsApp chats, and unlogged edits, callbacks get missed, two agents call the same student, and nobody trusts payment records."
+        },
+        {
+          "id": "zc-hmw",
+          "type": "callout",
+          "eyebrow": "THE CHALLENGE",
+          "title": "Help teams move fast without creating bad data or payment disputes",
+          "text": "How might we let Agents, Managers, Admins and Students each finish their tasks in one connected CRM—without losing their place in the list, creating duplicate phone records or letting fee amounts change without a trace?"
+        },
+        {
+          "id": "zc-v03-funnel",
+          "type": "crm-admissions-funnel",
+          "title": "How a Student Enquiry Moves Through the CRM"
+        },
+        {
+          "id": "zc-constraints",
+          "type": "bullet-list",
+          "title": "Constraints That Shaped the Design",
+          "style": "bullet",
+          "items": [
+            "Phone-first calling: Frontline agents often work on narrow Android phones (320px–360px), while managers and admins need wider tables on desktop.",
+            "Shared records, different permissions: Agents, managers and admins all touch the same student profile, so each role needs clear limits on what they can edit or delete.",
+            "No-login document uploads: Students need to upload IDs and marksheets (like Aadhaar and 10th/12th marks) through a shared link without signing up.",
+            "Database rollout gap: Some newer UI features were built ahead of live database updates, so production sync still needs confirmation before enabling everything.",
+            "Mixed evaluation & confidentiality scope: Evaluated with multiple testers across two confidential educational institutes—including operational staff and testers who were not all active daily end users—while keeping institute names, tester identities, and unarchived figures confidential."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audit-research",
+      "navLabel": "3. Research & Users",
+      "eyebrow": "03 / RESEARCH, USER INSIGHTS & UX AUDIT",
+      "heading": "How User Interviews, Testing, and Product Audits Shaped the Design",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-res-p",
+          "type": "paragraph",
+          "text": "To design around real admissions workflows, I separated qualitative research, hands-on usability evaluation, and technical product audits:\n\n• Qualitative User Interviews: Gathered feedback across two confidential educational institutes on existing consultancy workflows, expectations, team coordination hurdles, and daily pain points.\n• Multi-Tester Usability Evaluation & Live Analytics: Observed multiple testers navigating key workflows across desktop and mobile (spanning operational roles and evaluators who were not all active daily end users) and tracked live staff usage patterns through Microsoft Clarity.\n• Product & Codebase Audit (404 Files): Audited screens, design tokens, mobile rules, git production fixes, and automated tests to trace usability issues to root causes.\n"
+        },
+        {
+          "id": "zc-personas",
+          "type": "step-cards-grid",
+          "columns": 2,
+          "cards": [
+            {
+              "label": "AGENT • INTERVIEW & WORKFLOW INSIGHTS",
+              "title": "Admissions Counselor",
+              "body": "Calls students from a desktop or Android phone, logs outcomes, sets follow-ups, and records course fees. Interviews and testing highlighted friction around losing scroll position in the list, missed callbacks, small phone tap targets, and slow repetitive stage updates."
+            },
+            {
+              "label": "MANAGER • INTERVIEW & WORKFLOW INSIGHTS",
+              "title": "Team Lead",
+              "body": "Assigns incoming leads, cleans up duplicate phone numbers, tracks team conversion, sets commissions, and fixes payment typos. Operational feedback and evaluation highlighted uneven lead distribution, unclear agent drill-downs, and disputed payment edits."
+            },
+            {
+              "label": "ADMIN • INTERVIEW & WORKFLOW INSIGHTS",
+              "title": "Operations Lead",
+              "body": "Manages staff accounts, WhatsApp templates, deleted leads in Trash, and full payment history. Oversight feedback and live rollout issues surfaced risks around accidental permanent deletes, staff onboarding failures, orphaned leads, and missing change logs."
+            },
+            {
+              "label": "STUDENT • WORKFLOW & USABILITY NEEDS",
+              "title": "Prospective Applicant",
+              "body": "Fills in personal, parent, and school details and uploads documents using a shared link without logging in. Designed to prevent sign-up drop-off, clarify long mobile form errors, and protect sensitive IDs (noted as workflow requirements where direct student interviews were not confirmed)."
+            }
+          ]
+        },
+        {
+          "id": "zc-heuristic-table",
+          "type": "table",
+          "title": "What Research, Testing and Product Audits Found",
+          "columns": [
+            "Issue or Gap",
+            "Priority",
+            "What We Found & Did",
+            "Status"
+          ],
+          "rows": [
+            [
+              "Newer database updates not yet confirmed live",
+              "Critical Gate",
+              "Newer features (stages, timeline, Trash, auto-assign, payments, notes) are staged in the codebase and need live DB confirmation before full rollout.",
+              "Needs DB Check"
+            ],
+            [
+              "Notes & Reminders UI broke style rules",
+              "Major",
+              "The Create Note form added after launch uses custom rounded priority and reminder chips instead of shared UI components.",
+              "Needs Cleanup"
+            ],
+            [
+              "Duplicate Notes button above the Notes tab",
+              "Minor",
+              "A full-width \"Notes & Reminders\" button sits right above the \"Notes\" tab inside the lead panel. Both open the same screen.",
+              "Needs Cleanup"
+            ],
+            [
+              "Staff account creation & first-login blockers",
+              "Resolved",
+              "Multi-user onboarding hit email rate limits, unconfirmed accounts, missing profiles, and raw error banners. Added an auto-confirm staff RPC, profile recovery, duplicate email checks, and clearer messages.",
+              "Shipped in Iteration"
+            ],
+            [
+              "Admin \"All leads\" date filter clustered leads on migration day",
+              "Resolved",
+              "Live production data (133 of 137 leads shared migration timestamps) showed updated_at could not filter daily activity. Switched to last_activity_at and cleared selection on filter change.",
+              "Shipped in Iteration"
+            ],
+            [
+              "Missing rejection reasons, missed callbacks & CSV duplicates",
+              "Resolved",
+              "Added a required Reason on \"Not Interested\", automatic +1 day follow-up on \"Didn't Pick\", and pre-save duplicate checks on imports.",
+              "Verified in Tests"
+            ],
+            [
+              "Accidental deletions & silent payment edits",
+              "Resolved",
+              "Added a Trash folder for recovery, write-once agent payments, \"Edited\" badges for manager changes, and a full admin change log.",
+              "Verified in Tests"
+            ],
+            [
+              "Small mobile tap targets & sideways scrolling",
+              "Resolved",
+              "Added automated 360px mobile checks enforcing 44×44px+ buttons, 16px inputs, 14px+ text, and zero sideways overflow.",
+              "Verified in Stories"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "insights-ia",
+      "navLabel": "4. Organising the CRM",
+      "eyebrow": "04 / ORGANISING THE CRM",
+      "heading": "Different Views and Permissions for Each Role",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-insights-table",
+          "type": "table",
+          "title": "From Research & Audit Findings to CRM Structure",
+          "columns": [
+            "What Happens in Practice",
+            "Research & Product Evidence",
+            "Design Approach"
+          ],
+          "rows": [
+            [
+              "Agents call lead after lead and cannot lose their filtered list",
+              "Desktop side panel keeps the queue visible alongside sticky lead names; mobile uses a full-height sheet.",
+              "Keep the student list anchored while opening, calling, and updating a lead."
+            ],
+            [
+              "Bad data is much easier to block early than fix later",
+              "Conditional rejection reasons, automatic +1 day callbacks, and pre-save import duplicate checks.",
+              "Ask for extra details only when an outcome needs them, and catch duplicates before saving."
+            ],
+            [
+              "Different roles need different levels of control over fees",
+              "Agents add payments once; managers edit with an \"Edited\" tag; admins see full change history.",
+              "Let agents log payments fast on calls while keeping every change easy to trace."
+            ],
+            [
+              "Phones are primary work tools, not desktops",
+              "4-tab mobile bottom bar (+ More), stacked lead cards, and automated 360px tap-target rules.",
+              "Replace multi-column tables on phones with clear cards, full-screen sheets, and 44px+ controls."
+            ],
+            [
+              "Fast feature updates can break visual consistency",
+              "The Notes form introduced custom chips outside the shared UI component library.",
+              "Run ongoing component checks instead of treating the design system as a one-time polish."
+            ]
+          ]
+        },
+        {
+          "id": "zc-ia-matrix",
+          "type": "table",
+          "title": "What Each Role Sees on Desktop and Mobile",
+          "columns": [
+            "Role",
+            "Main Focus",
+            "Desktop Sidebar",
+            "320–360px Mobile Bottom Bar"
+          ],
+          "rows": [
+            [
+              "Agent",
+              "Daily calls, follow-ups, documentation & fee capture",
+              "Dashboard, My leads, Add lead, Notifications · Work: Sales check, Documentation, Onboarding · ACE Platform",
+              "Dashboard · My leads · Add lead · Alerts (+ More)"
+            ],
+            [
+              "Manager",
+              "Team pipeline, duplicate cleanup, lead assignment & fee edits",
+              "Dashboard, Notes & Follow-ups, Performance, Assign leads, Notifications · Team: Agents, Add agent, Documentation",
+              "Dashboard · Agents · Assign · Alerts (+ More)"
+            ],
+            [
+              "Admin",
+              "All leads, staff access, WhatsApp templates, Trash & logs",
+              "Dashboard, All leads, Assign leads · Team: Agents, Add agent, Assign agents · Workspace: All CRM notes, Templates, Documentation, System logs, Agent logs",
+              "Dashboard · All leads · Agents · Assign (+ More)"
+            ],
+            [
+              "Student",
+              "Completing profile & uploading documents via private link",
+              "Standalone light-mode form with no CRM sidebar or login",
+              "Single-column form with clickable top error list"
+            ]
+          ]
+        },
+        {
+          "id": "zc-perm-table",
+          "type": "table",
+          "title": "Who Can View, Edit, and Delete Data",
+          "columns": [
+            "Action",
+            "Agent",
+            "Manager",
+            "Admin"
+          ],
+          "rows": [
+            [
+              "View & update leads",
+              "Only assigned leads",
+              "Team leads + unassigned pool",
+              "All leads company-wide"
+            ],
+            [
+              "Assign leads & set limits",
+              "No",
+              "Yes (team agents + open-lead cap)",
+              "Yes (all agents)"
+            ],
+            [
+              "Set course/fees & log payments",
+              "Add once (cannot edit or delete)",
+              "Add, edit (shows \"Edited\") & remove",
+              "Full access + complete change history"
+            ],
+            [
+              "Manage agent commissions",
+              "View own approved & pending total",
+              "Set & manage team commissions",
+              "Full oversight & audit"
+            ],
+            [
+              "Move to Trash & restore",
+              "No permanent deletion",
+              "Move duplicate leads to Trash",
+              "Restore from Trash or delete forever"
+            ]
+          ],
+          "caption": "These permission rules match the app UI and automated database tests. Production security rules should be confirmed once staged database updates are live."
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "navLabel": "5. Key Decisions",
+      "eyebrow": "05 / KEY DESIGN DECISIONS",
+      "heading": "Four Design Decisions That Solved the Biggest Friction",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-dec-intro",
+          "type": "paragraph",
+          "text": "Informed by institute interviews, multi-tester usability feedback, and 25 documented product decisions, four choices had the largest impact on daily usability, mobile readability, and data trust."
+        },
+        {
+          "id": "zc-v06-decisions",
+          "type": "crm-decisions-matrix",
+          "title": "Key Decisions and Trade-Offs"
+        }
+      ]
+    },
+    {
+      "id": "role-flows",
+      "navLabel": "6. Role Views",
+      "eyebrow": "06 / DIFFERENT VIEWS FOR EACH ROLE",
+      "heading": "Desktop, Tablet, and Mobile Screens for Every Role",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-flows-p",
+          "type": "paragraph",
+          "text": "Every screenshot below comes directly from the working product evaluated across both institutes. Browse the slides to see how Agent, Manager, Admin, and Student views work across 1440px desktop, 768px tablet, and 360px phone screens."
+        },
+        {
+          "id": "zc-role-carousel",
+          "type": "carousel",
+          "slides": [
+            {
+              "image": "images/zaptockz-crm/v01-agent-sidepanel-desktop.png",
+              "title": "Agent View — Call Queue and 500px Side Panel",
+              "caption": "Agents start in the Pending queue with an overdue follow-up alert and daily call goal (1 of 25 calls). Clicking Anjali Krishnan opens her details on the right without losing the filtered list.",
+              "frame": "browser"
+            },
+            {
+              "image": "images/zaptockz-crm/v07-manager-duplicates-desktop.png",
+              "title": "Manager View — Grouping Duplicate Phone Numbers",
+              "caption": "Clicking the Duplicated tile groups matching numbers (9847000001 · 2 leads) across agents so managers can select extra copies and move them safely to Trash.",
+              "frame": "browser"
+            },
+            {
+              "image": "images/zaptockz-crm/v07-manager-performance-desktop.png",
+              "title": "Manager View — Team Performance & Lead Drilldown",
+              "caption": "Clicking Priya Sharma in the performance table opens her lead list in the side panel with quick tabs for Contacted, Pending, Interested, and Converted leads.",
+              "frame": "browser"
+            },
+            {
+              "image": "images/zaptockz-crm/v08-manager-agents-capacity.png",
+              "title": "Manager View — Assignment Rules & Agent Capacity",
+              "caption": "Managers switch between Round-robin and Least-loaded routing, toggle whether an agent is accepting leads, and cap open leads per person.",
+              "frame": "browser"
+            },
+            {
+              "image": "images/zaptockz-crm/v07-admin-all-leads-desktop.png",
+              "title": "Admin View — All Leads & Quick Action Bar",
+              "caption": "Admins monitor the entire pool—including Unassigned and Trash counts—and use the floating bottom bar to unassign or move selected leads to Trash.",
+              "frame": "browser"
+            },
+            {
+              "image": "images/zaptockz-crm/v07-student-doc-form-desktop.png",
+              "title": "Student View — No-Login Document Form",
+              "caption": "A clean, light-mode form split into Personal, Course, Parents, Academics, and Uploads. Students keep their saved progress without needing a CRM login.",
+              "frame": "browser"
+            }
+          ]
+        },
+        {
+          "id": "zc-responsive-trio",
+          "type": "media-grid",
+          "title": "How the Agent View Adapts to Tablets and 360px Phones",
+          "columns": 3,
+          "aspect": "direct",
+          "items": [
+            {
+              "image": "images/zaptockz-crm/v01-agent-tablet-768.png",
+              "title": "768px Tablet View",
+              "caption": "Keeps the sidebar visible while KPI summary tiles wrap cleanly above full-width lead cards."
+            },
+            {
+              "image": "images/zaptockz-crm/v01-agent-dashboard-phone.png",
+              "title": "360px Phone Queue",
+              "caption": "Swipeable summary tiles, stacked lead cards, clear follow-up alerts, and a 4-tab + More bottom bar."
+            },
+            {
+              "image": "images/zaptockz-crm/v01-agent-sheet-phone.png",
+              "title": "360px Mobile Lead Sheet",
+              "caption": "Full-height slide-up sheet replaces the desktop side panel. Tapping Android Back closes it cleanly."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edge-cases",
+      "navLabel": "7. Payments & Edge Cases",
+      "eyebrow": "07 / MANAGING PAYMENTS & EDGE CASES",
+      "heading": "Managing Student Payments and Catching Errors Early",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-edge-p",
+          "type": "paragraph",
+          "text": "Real admissions work and multi-tester evaluations surfaced constant edge cases: missed calls, duplicate spreadsheets, multi-year course fees, payment corrections, incomplete student forms, and staff onboarding or offboarding. I built guardrails into each screen so mistakes are caught before they cause problems."
+        },
+        {
+          "id": "zc-edge-table",
+          "type": "table",
+          "title": "How the CRM Handles Common Edge Cases",
+          "columns": [
+            "Situation",
+            "What the Interface Does",
+            "Why It Matters"
+          ],
+          "rows": [
+            [
+              "Agent logs \"Didn't Pick\"",
+              "Schedules a follow-up automatically for the next day (+1 day)",
+              "Stops missed callbacks without forcing agents to pick a date on every unanswered call."
+            ],
+            [
+              "Agent logs \"Not Interested\"",
+              "Shows a required Reason dropdown before allowing Save stage",
+              "Captures why a student opted out right when the call ends."
+            ],
+            [
+              "Import contains an existing phone number",
+              "Checks numbers before saving and marks \"Assigned to [Agent]\", \"Duplicate in CSV\", or \"Invalid Phone\"",
+              "Blocks duplicate entries early while letting agents import the clean rows."
+            ],
+            [
+              "Agent sets course fees & logs payment",
+              "Locks the payment once saved (\"Once recorded, only a manager can change or remove it\")",
+              "Keeps live call entry fast while protecting payment records from silent edits."
+            ],
+            [
+              "Manager edits or removes a payment",
+              "Adds an \"Edited\" or \"Removed\" tag, excludes removed items from totals, and logs before/after amounts",
+              "Keeps payment history transparent. Clicking \"Keep it\" in the confirm popup preserves entered data."
+            ],
+            [
+              "Server blocks a save (e.g., lead reassigned)",
+              "Reverts the stage badge, shows a clear error banner with Retry, and keeps typed notes intact",
+              "Prevents lost work if two team members update the same lead at once."
+            ],
+            [
+              "Student submits an incomplete form",
+              "Shows a top alert box listing every missing field with clickable jump links",
+              "Saves applicants from hunting across 19 fields on a 360px phone screen."
+            ],
+            [
+              "Admin removes a staff member",
+              "Shows a warning listing affected leads and team scope before confirming",
+              "Prevents accidental orphaned leads or unexpected access changes."
+            ]
+          ]
+        },
+        {
+          "id": "zc-v09-states-grid",
+          "type": "media-grid",
+          "title": "Screens Showing Payment Tracking, Duplicates, and Form Errors",
+          "columns": 3,
+          "aspect": "wide",
+          "items": [
+            {
+              "image": "images/zaptockz-crm/v09-stage-conditional-reason.png",
+              "title": "Required Rejection Reason",
+              "caption": "Selecting \"Not Interested\" reveals a required Reason selector directly inside the side panel."
+            },
+            {
+              "image": "images/zaptockz-crm/v09-import-duplicate-check.png",
+              "title": "Pre-Save Duplicate Check",
+              "caption": "Warns inline on single entry and labels pasted rows as Available, Assigned to Rahul Menon, or Duplicate in CSV."
+            },
+            {
+              "image": "images/zaptockz-crm/v09-payments-summary.png",
+              "title": "Course & Multi-Year Fee Summary",
+              "caption": "Shows B.Tech Computer Science at ABC University (₹6,00,000 total, ₹75,000 received, ₹5,25,000 balance) with yearly breakdown."
+            },
+            {
+              "image": "images/zaptockz-crm/v09-payments-audit-trail.png",
+              "title": "Payment Edits & Change History",
+              "caption": "Displays the ₹25,000 \"Edited\" row, the ₹5,000 \"Removed\" row excluded from totals, and the ₹20,000 → ₹25,000 change log."
+            },
+            {
+              "image": "images/zaptockz-crm/v09-student-errors-phone.png",
+              "title": "360px Form Error Summary",
+              "caption": "\"Check 19 fields before you submit\" box with clickable jump links straight to each missing input."
+            },
+            {
+              "image": "images/zaptockz-crm/v09-command-menu.png",
+              "title": "Ctrl+K / ⌘K Quick Search",
+              "caption": "Search leads by name or phone from anywhere and jump across screens using the keyboard."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design-system",
+      "navLabel": "8. Design System",
+      "eyebrow": "08 / DESIGN SYSTEM & ACCESSIBILITY",
+      "heading": "Building a Calm, Accessible Interface for Everyday Use",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-ds-p",
+          "type": "paragraph",
+          "text": "Guided by usability feedback on visual clutter and phone readability, the CRM visual language evolved across three stages:\n\n1. Early indigo-and-emerald color blocks—dropped because heavy color competed with lead status pills.\n2. A task-focused layout built around keeping the lead queue visible and highlighting one main button per view.\n3. The current Quiet Utility system—clean white surfaces, crisp borders, high-contrast colors, and shared accessible components."
+        },
+        {
+          "id": "zc-v08-token-plate",
+          "type": "crm-token-plate",
+          "title": "Color Contrast Improvements and Mobile Rules"
+        },
+        {
+          "id": "zc-ds-table",
+          "type": "table",
+          "title": "Design System and Accessibility Setup",
+          "columns": [
+            "Area",
+            "What We Used",
+            "Why It Helps"
+          ],
+          "rows": [
+            [
+              "Typography & Languages",
+              "Inter variable font + Noto Sans Malayalam (for call training)",
+              "Evenly spaced numbers for phone numbers and ₹ amounts, plus clear Malayalam script."
+            ],
+            [
+              "Accessible Components",
+              "Shared UI primitives built on Base UI and Tabler Icons",
+              "Consistent keyboard focus, Escape/Back closing, and predictable menus across screens."
+            ],
+            [
+              "System-Wide Contrast Fixes",
+              "Updated core color tokens instead of per-page CSS hacks",
+              "Raised muted text (#6e6e6e), input borders (#919191), and error text (#ce2c31) for easier reading."
+            ],
+            [
+              "Mobile Tap & Size Rules",
+              "Automated 360px checks inside Storybook",
+              "Enforces 44×44px+ buttons, 16px inputs (stops iOS auto-zoom), 14px+ text, and zero sideways scroll."
+            ],
+            [
+              "Reduced Motion Support",
+              "Respects system reduced-motion setting on goal milestones",
+              "Keeps the \"Goal reached\" badge visible at 25 calls while turning off confetti animations."
+            ]
+          ],
+          "caption": "Accessibility note: Automated color and mobile checks provide a verified baseline, though full WCAG 2.2 AA compliance still requires screen-reader and keyboard testing with users."
+        },
+        {
+          "id": "zc-v08-primitives-grid",
+          "type": "media-grid",
+          "title": "Shared Components and Bilingual Call Training",
+          "columns": 2,
+          "aspect": "wide",
+          "items": [
+            {
+              "image": "images/zaptockz-crm/v08-primitives-banners.png",
+              "title": "Alert Banners (Info / Success / Warning / Danger)",
+              "caption": "Clear status banners with high-contrast text and an inline Retry button when a connection drops."
+            },
+            {
+              "image": "images/zaptockz-crm/v08-primitives-stages.png",
+              "title": "Lead Stage Status Pills",
+              "caption": "High-contrast status badges for Pending, Requested Call Back, Interested, Not Interested, Didn't Pick, Converted, and Unassigned."
+            },
+            {
+              "image": "images/zaptockz-crm/v08-primitives-metrics.png",
+              "title": "KPI Cards & Loading State",
+              "caption": "Easy-to-scan numbers paired with daily goal context, color-coded warnings, and shimmer loading states."
+            },
+            {
+              "image": "images/zaptockz-crm/v08-bilingual-simulator.png",
+              "title": "English / Malayalam Call Simulator",
+              "caption": "7-step onboarding practice flow where new agents switch between English and മലയാളം and record practice calls."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "technical-implementation",
+      "navLabel": "9. Technical Details",
+      "eyebrow": "09 / TECHNICAL IMPLEMENTATION",
+      "heading": "How It Works: Stack, Database Rules and Role Security",
+      "variant": "callout-band",
+      "blocks": [
+        {
+          "id": "zc-tech-p",
+          "type": "paragraph",
+          "text": "I owned the product design, led institute evaluations and audited the full implementation built with AI-assisted engineering. Several frontend, analytics and Supabase database choices directly shaped how fast, observable, and tamper-resistant the user experience feels."
+        },
+        {
+          "id": "zc-tech-table",
+          "type": "table",
+          "title": "Frontend, Backend, Analytics, and Integrations",
+          "columns": [
+            "Layer",
+            "Implementation",
+            "How It Supports the UX"
+          ],
+          "rows": [
+            [
+              "Frontend & Mobile Web App",
+              "React 19, Vite, @base-ui/react, @tabler/icons-react, Inter Variable + Noto Sans Malayalam, Vercel PWA",
+              "Installs cleanly on frontline Android phones while keeping desktop tables fast."
+            ],
+            [
+              "Role Routing & Navigation",
+              "Role-gated routes in App.jsx and navigation.js (/member-dashboard, /manager-dashboard, /admin-dashboard)",
+              "Keeps each role inside its own clean menu and workspace without showing restricted screens."
+            ],
+            [
+              "Supabase Auth & Access Rules",
+              "Supabase Postgres, Supabase Auth, Row-Level Security (RLS), and scoped RPC functions",
+              "Enforces lead visibility and write-once payment rules in the database, not just in the UI."
+            ],
+            [
+              "Database Structure",
+              "Leads, lead_activities timeline, audit_log diffs, Trash soft-delete flags, accepting_leads & max_open_leads limits, integer paise storage",
+              "Powers immutable payment history, Trash recovery, capacity-based lead routing, and exact cash calculations."
+            ],
+            [
+              "Live Analytics & Privacy Masking",
+              "Microsoft Clarity (project pdqcynco42) loaded in index.html; disabled on /documentation-form/:docId and masked via data-clarity-mask=\"True\" in Documentation.jsx & DocumentationForm.jsx",
+              "Tracks live staff engagement and friction across sessions while keeping Aadhaar numbers, birthdates, and addresses out of recordings."
+            ],
+            [
+              "Public Student Form & Outreach",
+              "Zero-login /documentation-form/:docId route via get_documentation_form & save_documentation_form RPCs, forced light mode, direct tel:/WhatsApp links, Google Drive uploads, CSV import/export",
+              "Connects daily calling, WhatsApp replies, and no-login student file uploads safely in one place."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outcomes-drift",
+      "navLabel": "10. Testing & Outcomes",
+      "eyebrow": "10 / USABILITY TESTING, ITERATIONS & OUTCOMES",
+      "heading": "Usability Testing, Iterations, Live Analytics and Confirmed Outcomes",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "zc-ev-metrics",
+          "type": "metrics-row",
+          "metrics": [
+            {
+              "value": "2 Institutes",
+              "label": "Multi-Tester Evaluation",
+              "context": "Confidential user interviews, usability testing & product review"
+            },
+            {
+              "value": "4 Roles",
+              "label": "Dedicated Views",
+              "context": "Agent, Manager, Admin, and no-login Student form"
+            },
+            {
+              "value": "30 / 30",
+              "label": "App Test Files Passed",
+              "context": "337 unit & UI tests re-run locally on 2026-12-07"
+            },
+            {
+              "value": "10 / 10",
+              "label": "DB Test Files Passed",
+              "context": "98 PGlite migration, RLS & payment tests verified"
+            }
+          ]
+        },
+        {
+          "id": "zc-usability-split",
+          "type": "split-two-col",
+          "left": {
+            "title": "Usability Testing Across Two Institutes",
+            "text": "Multiple testers across two educational institutes evaluated key CRM workflows—lead queue triage, SidePanel navigation, adding and importing leads, call stage updates, Notes & Reminders, fee logging, staff onboarding, and 360px mobile layouts.\n\nEvaluation Context: Testers spanned different roles and included evaluators who were not all active daily end users. "
+          },
+          "right": {
+            "title": "Live Product Analytics (Microsoft Clarity)",
+            "text": "Live product analytics (Microsoft Clarity on staff dashboards, with the student form excluded and sensitive student records masked) were used to observe real usage behaviour, feature engagement, navigation paths, and friction points on the live app.\n\nAnalytics Boundary: Exported Clarity session charts, heatmaps and numeric engagement counts are not stored in this repository and still need to be archived before claiming quantitative product lift."
+          }
+        },
+        {
+          "id": "zc-iterations-table",
+          "type": "table",
+          "title": "Iterations & Improvements (Before → After)",
+          "columns": [
+            "Workflow Area",
+            "Issue Observed Before",
+            "Updated Design & Product Fix"
+          ],
+          "rows": [
+            [
+              "Inspecting a lead from the queue",
+              "Opening a separate page or popup risked losing list filters and hiding surrounding pipeline status.",
+              "500px desktop push SidePanel + Back-aware 360px mobile sheet keep the lead queue anchored."
+            ],
+            [
+              "Adding staff & first sign-in",
+              "Multi-user evaluation hit email confirmation rate limits, missing profiles, duplicate emails, and raw JSON error banners.",
+              "Added an auto-confirm staff RPC, profile auto-restore fallback, global duplicate email check, and clear error messages."
+            ],
+            [
+              "Filtering All Leads by date",
+              "Filtering by updated_at clustered 133 of 137 live leads onto migration day and risked stale bulk selections.",
+              "Switched the date filter to last_activity_at and cleared row selection whenever the date or search filter changes."
+            ],
+            [
+              "Follow-up notes & reminders",
+              "Free-text call notes lacked structured categories, urgency, scheduled reminders, and manager comments.",
+              "Shipped Lead Notes, Reminders, Manager comments, and Admin notes view; flagged custom chip UI drift for cleanup."
+            ]
+          ]
+        },
+        {
+          "id": "zc-outcome-integrity",
+          "type": "table",
+          "title": "Evidence Boundaries: What Is Confirmed vs. Needs Confirmation",
+          "columns": [
+            "Evidence Source",
+            "What Is Confirmed & What Needs Confirmation"
+          ],
+          "rows": [
+            [
+              "Qualitative Interviews (2 Confidential Institutes)",
+              "Gathered insights on existing admissions consultancy workflows, user expectations, and operational challenges. Exact interview count, dates, and redacted notes are not stored locally."
+            ],
+            [
+              "Usability Testing (Multiple Testers)",
+              "Evaluated core desktop and 360px mobile workflows across mixed testers (not assuming every tester was an active end user). Participant counts and task success rates are unavailable locally and not fabricated."
+            ],
+            [
+              "Live Analytics & Production Iterations",
+              "Microsoft Clarity active on staff views (student PII excluded/masked); live usage feedback drove onboarding, date-filter, and Notes updates. Raw Clarity exports and business lift metrics (time saved, conversion lift) are unavailable locally and not claimed."
+            ],
+            [
+              "Automated Code & DB Verification (2026-12-07)",
+              "Confirmed 30/30 Vitest files (337 tests), 10/10 PGlite DB files (98 tests), 132 contrast + 19 conformance checks, and Storybook phone rules; live DB sync for staged migrations 20261005–20261008 still needs confirmation."
+            ]
+          ]
+        },
+        {
+          "id": "zc-v11-drift",
+          "type": "image-showcase",
+          "title": "Open UI Cleanup: Notes Form Drift and Duplicate Button",
+          "image": "images/zaptockz-crm/v11-notes-drift.png",
+          "frame": "browser",
+          "fit": "cover",
+          "caption": "Two open issues spotted in the audit after shipping Lead Notes: (1) a duplicate \"Notes & Reminders / Back to Details\" button sitting right above the \"Notes\" tab, and (2) custom rounded priority and reminder chips in the Create Note form that break the shared UI system."
+        },
+        {
+          "id": "zc-learnings-cards",
+          "type": "step-cards-grid",
+          "columns": 2,
+          "cards": [
+            {
+              "label": "01 • KEEP CONTEXT",
+              "title": "Keep users anchored in their list",
+              "body": "Using a side panel on desktop and a sheet on mobile lets agents update student records without losing their filtered queue or scroll position."
+            },
+            {
+              "label": "02 • REAL ONBOARDING",
+              "title": "Test multi-user sign-up early",
+              "body": "Live rollout showed that rate limits, confirmation emails, and missing profiles can block new staff before they ever reach the dashboard."
+            },
+            {
+              "label": "03 • VISIBLE RULES",
+              "title": "Show permission boundaries in the UI",
+              "body": "Trust in payment records comes from clear \"Edited\" tags, excluded \"Removed\" rows, and readable change history—not hidden database rules alone."
+            },
+            {
+              "label": "04 • SYSTEM MAINTENANCE",
+              "title": "Keep reviewing UI after new releases",
+              "body": "The Notes & Reminders UI drift shows how fast post-launch features break visual consistency when they skip shared components."
+            }
+          ]
+        },
+        {
+          "id": "zc-next-steps",
+          "type": "bullet-list",
+          "title": "Next Steps & Missing Evidence to Confirm",
+          "style": "numbered",
+          "items": [
+            "Rebuild the Notes & Reminders form using shared UI components and remove the duplicate button above the Notes tab.",
+            "Confirm live production parity for staged Supabase migrations (20261005–20261008) with backups and verify student link expiry rules.",
+            "Archive anonymized participant counts, session dates, and Clarity analytics screenshots before adding quantitative impact numbers.",
+            "Complete formal keyboard, browser-zoom, and screen-reader assistive-technology verification."
+          ]
+        },
+        {
+          "id": "zc-closing-callout",
+          "type": "callout",
+          "eyebrow": "FROM RESEARCH TO LIVE VALIDATION",
+          "title": "End-to-end product design tested in the real world",
+          "text": "Zaptockz CRM follows the complete product design loop: research interviews across two educational institutes, role-based problem definition, system-level design decisions, engineering execution, multi-tester usability evaluation, iterative production fixes, and live Clarity analytics—while keeping institute context confidential and unarchived metrics honestly labeled.\n\nLive App: https://zaptockz-crm.vercel.app"
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-07T15:07:51.683Z",
+  "_partial": false
+}

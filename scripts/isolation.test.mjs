@@ -16,7 +16,7 @@ import { createCaseStudyRenderer } from '../layers/01-foundations/caseStudyReade
 import { initCaseStudiesStore } from '../layers/01-foundations/caseStudiesStore.js';
 import { initCaseStudyStudio } from '../layers/01-foundations/caseStudyStudio.js';
 import * as supergigModule from '../case-studies/supergig/study.js';
-import * as wowraModule from '../case-studies/wowra-ring/study.js';
+import * as zaptockzModule from '../case-studies/zaptockz-crm/study.js';
 import {
   ROOT_DIR,
   CMS_PATHS,
@@ -76,8 +76,8 @@ test('Shared section controllers and CSS contain zero study-specific hardcoding'
   const modalCss = fs.readFileSync(path.join(ROOT_DIR, 'sections/10-case-study-modal/section.css'), 'utf8');
 
   assert.equal(/supergig/i.test(projectsJs), false);
-  assert.equal(/ring-biometrics|ring-score-val|data-ring-metric/.test(projectsJs), false);
-  assert.equal(/supergig|wowra-ring|stacure-asset-registry/i.test(projectsHtml), false);
+  assert.equal(/ring-biometrics|crm-role-switcher|data-crm-role|data-ring-metric/.test(projectsJs), false);
+  assert.equal(/supergig|zaptockz-crm|wowra-ring|stacure-asset-registry/i.test(projectsHtml), false);
   assert.equal(/\.mockup-hud-pill|\.hud-score-big|\.mockup-switch-btn/.test(projectsCss), false);
   assert.equal(/supergig/i.test(modalJs), false);
   assert.equal(/cs-hero-direct-item/.test(modalCss), false);
@@ -125,14 +125,14 @@ test('Isomorphic card & reader renderers respect study module presentation hooks
   const ctx = { events };
   const modules = createCaseStudyModuleRegistry(ctx);
   modules.register(supergigModule);
-  modules.register(wowraModule);
+  modules.register(zaptockzModule);
 
   const hudOptions = modules.getHudOptions();
-  assert.ok(hudOptions.some((o) => o.id === 'ring-biometrics'));
+  assert.ok(hudOptions.some((o) => o.id === 'crm-role-switcher'));
 
   const cardRenderer = createCaseStudyCardRenderer();
   const sg = JSON.parse(fs.readFileSync(path.join(CMS_PATHS.caseStudiesDir, 'supergig', 'study.json'), 'utf8'));
-  const wowra = JSON.parse(fs.readFileSync(path.join(CMS_PATHS.caseStudiesDir, 'wowra-ring', 'study.json'), 'utf8'));
+  const zaptockz = JSON.parse(fs.readFileSync(path.join(CMS_PATHS.caseStudiesDir, 'zaptockz-crm', 'study.json'), 'utf8'));
 
   // Even when placed at an odd index (1), SuperGIG's explicit card.layout = 'standard' prevents reverse-grid flip
   const cardHtmlAtOddIdx = cardRenderer.renderProjectCard(sg, 1, {
@@ -141,14 +141,21 @@ test('Isomorphic card & reader renderers respect study module presentation hooks
   });
   assert.equal(cardHtmlAtOddIdx.includes('reverse-grid'), false, 'SuperGIG explicit standard layout must not flip at odd index');
 
-  const wowraCardHtml = cardRenderer.renderProjectCard(wowra, 1, {
+  const zaptockzCardHtml = cardRenderer.renderProjectCard(zaptockz, 1, {
     getModule: (id) => modules.get(id),
     getHud: (hud) => modules.getHud(hud)
   });
-  assert.ok(wowraCardHtml.includes('reverse-grid'));
-  assert.ok(wowraCardHtml.includes('data-hud-type="ring-biometrics"'));
-  assert.ok(wowraCardHtml.includes('data-ring-score-val'));
-  assert.equal(wowraCardHtml.includes('id="ring-score-val"'), false, 'Wowra HUD must use card-scoped data attributes instead of global IDs');
+  assert.ok(zaptockzCardHtml.includes('reverse-grid'));
+  assert.ok(zaptockzCardHtml.includes('data-hud-type="crm-role-switcher"'));
+  assert.ok(zaptockzCardHtml.includes('data-crm-role="agent"'));
+  assert.ok(zaptockzCardHtml.includes('data-crm-role-metric'));
+
+  // Verify every Zaptockz CRM asset reference exists on disk
+  const zcValidator = createCmsValidator();
+  for (const ref of zcValidator.extractAssetRefs(zaptockz)) {
+    if (!ref.url || /^(https?:|data:|blob:)/.test(ref.url)) continue;
+    assert.ok(fs.existsSync(path.join(ROOT_DIR, ref.url)), `Missing Zaptockz CRM asset: ${ref.url}`);
+  }
 
   // Reader renderer uses supergig module presentation overrides cleanly without hardcoded IDs
   const readerRenderer = createCaseStudyRenderer();
@@ -180,7 +187,7 @@ test('Isomorphic card & reader renderers respect study module presentation hooks
   };
   const renderedDoc = readerRenderer.renderCaseStudyDocument(
     testStudy,
-    { nextStudy: wowra, currentTheme: 'light', inlineEditing: false, studioOpen: false, carouselIndexMap: new Map() },
+    { nextStudy: zaptockz, currentTheme: 'light', inlineEditing: false, studioOpen: false, carouselIndexMap: new Map() },
     {
       resolveImg: (u) => u,
       renderImgTag: (u, alt) => `<img src="${u}" alt="${alt}" />`,
@@ -191,6 +198,21 @@ test('Isomorphic card & reader renderers respect study module presentation hooks
   assert.ok(renderedDoc.includes('cs-hero-direct-item'), 'SuperGIG presentation applies direct frame class');
   assert.ok(renderedDoc.includes('cs-media-thumb is-direct'), 'SuperGIG phone media-grid override applies is-direct');
   assert.ok(renderedDoc.includes('cs-slide-frame is-none'), 'SuperGIG carousel phone override applies is-none');
+
+  // Reader renderer cleanly invokes Zaptockz CRM customHeroLayouts + customBlocks
+  const zcRenderedDoc = readerRenderer.renderCaseStudyDocument(
+    zaptockz,
+    { nextStudy: sg, currentTheme: 'light', inlineEditing: false, studioOpen: false, carouselIndexMap: new Map() },
+    {
+      resolveImg: (u) => u,
+      renderImgTag: (u, alt) => `<img src="${u}" alt="${alt}" />`,
+      isSafeUrl: () => true,
+      studyModule: modules.get('zaptockz-crm')
+    }
+  );
+  assert.ok(zcRenderedDoc.includes('zc-hero-duo'), 'Zaptockz CRM renders custom responsive duo hero');
+  assert.ok(zcRenderedDoc.includes('zc-arch-grid'), 'Zaptockz CRM renders custom role architecture diagram');
+  assert.ok(zcRenderedDoc.includes('zc-token-grid'), 'Zaptockz CRM renders custom token contrast plate');
 });
 
 test('Summary-first seed, per-study hashes, lazy fetch hydration, and Studio HUD options work cleanly', async () => {
@@ -198,7 +220,7 @@ test('Summary-first seed, per-study hashes, lazy fetch hydration, and Studio HUD
   const events = makeEventBus();
   const modules = createCaseStudyModuleRegistry({ events });
   modules.register(supergigModule);
-  modules.register(wowraModule);
+  modules.register(zaptockzModule);
 
   const diskState = loadFullCmsState();
   const summarySeed = {
@@ -257,10 +279,10 @@ test('Summary-first seed, per-study hashes, lazy fetch hydration, and Studio HUD
       hasAttribute() { return false; }
     };
     const studio = initCaseStudyStudio(ctx, {});
-    studio.render(studioEl, 'wowra-ring', 'meta');
-    // Allow microtask fetch for partial wowra-ring study to settle under mocked fetch
+    studio.render(studioEl, 'zaptockz-crm', 'meta');
+    // Allow microtask fetch for partial zaptockz-crm study to settle under mocked fetch
     await new Promise((r) => setTimeout(r, 15));
-    assert.ok(studioEl.innerHTML.includes('ring-biometrics'));
+    assert.ok(studioEl.innerHTML.includes('crm-role-switcher'));
     assert.ok(studioEl.innerHTML.includes('Card Alternating Layout'));
   } finally {
     globalThis.fetch = origFetch;

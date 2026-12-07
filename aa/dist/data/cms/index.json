@@ -1,9 +1,9 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-06T18:30:08.783Z",
+  "updatedAt": "2026-12-07T15:07:59.656Z",
   "order": [
     "supergig",
-    "wowra-ring",
+    "zaptockz-crm",
     "realistic-green",
     "ese-agency",
     "dark-redone"
@@ -18,14 +18,14 @@
       "updatedAt": "2026-12-05T17:18:46.021Z",
       "revision": 21
     },
-    "wowra-ring": {
-      "id": "wowra-ring",
-      "title": "Wowra Ring",
-      "category": "HealthTech • Wearable IoT",
+    "zaptockz-crm": {
+      "id": "zaptockz-crm",
+      "title": "Zaptockz CRM",
+      "category": "B2B SaaS • Multi-Role CRM",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.846Z",
-      "revision": 1
+      "updatedAt": "2026-12-07T15:07:51.683Z",
+      "revision": 8
     },
     "realistic-green": {
       "id": "realistic-green",
