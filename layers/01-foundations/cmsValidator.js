@@ -1,4 +1,4 @@
-/* [LAYER 01] CMS Schema Normalization, Validation, Diffing & Asset Reference Scanner */
+/* [LAYER 01] Canonical CMS Schema Normalization, Validation, Diffing & Asset Reference Scanner */
 export function createCmsValidator() {
   const BLOCK_CATALOG = [
     { type: 'paragraph', category: 'text', label: 'Paragraph', hint: 'Editorial prose block' },
@@ -21,12 +21,20 @@ export function createCmsValidator() {
     return JSON.parse(JSON.stringify(val));
   }
 
+  function toPosix(p) {
+    return String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  }
+
   function slugify(text, fallback = 'case-study') {
-    return String(text || fallback)
+    const cleaned = String(text || fallback)
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || `${fallback}-${Date.now().toString(36)}`;
+      .replace(/^-+|-+$/g, '');
+    if (!cleaned || cleaned === '.' || cleaned === '..') {
+      return `${fallback}-${Date.now().toString(36)}`;
+    }
+    return cleaned;
   }
 
   function uniqueId(base, existingIds) {
@@ -47,6 +55,12 @@ export function createCmsValidator() {
       h = Math.imul(h, 0x01000193);
     }
     return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function computeStudyContentHash(study) {
+    if (!study || typeof study !== 'object') return computeHash('');
+    const { updatedAt: _u, revision: _r, _partial: _p, _loaded: _l, ...rest } = study;
+    return computeHash(rest);
   }
 
   function isSafeUrl(url) {
@@ -217,8 +231,12 @@ export function createCmsValidator() {
       impactValue: copy.card?.impactValue ?? '',
       stack: Array.isArray(copy.card?.stack) ? copy.card.stack.filter(Boolean) : [],
       hudType: copy.card?.hudType ?? 'none',
+      layout: copy.card?.layout === 'standard' || copy.card?.layout === 'reverse' ? copy.card.layout : 'auto',
       ...copy.card
     };
+    if (copy.card.layout !== 'standard' && copy.card.layout !== 'reverse') {
+      copy.card.layout = 'auto';
+    }
 
     const defaultFrames = Array.isArray(copy.hero?.frames) && copy.hero.frames.length
       ? copy.hero.frames
@@ -240,9 +258,9 @@ export function createCmsValidator() {
     };
 
     copy.attachments = Array.isArray(copy.attachments)
-      ? copy.attachments.filter(Boolean).map((a, idx) => ({
+      ? copy.attachments.filter((a) => a && typeof a === 'object').map((a, idx) => ({
           id: a.id || `att-${idx}-${computeHash(a.url || a.title || idx)}`,
-          title: String(a.title || 'Attachment'),
+          title: String(a.title || a.filename || 'Attachment'),
           kind: a.kind || 'document',
           url: String(a.url || ''),
           assetId: a.assetId || '',
@@ -252,23 +270,36 @@ export function createCmsValidator() {
         }))
       : [];
 
-    copy.sections = Array.isArray(copy.sections)
-      ? copy.sections.map((sec, sIdx) => ({
-          id: slugify(sec?.id || sec?.navLabel || `section-${sIdx + 1}`),
-          navLabel: String(sec?.navLabel || sec?.eyebrow || `Section ${sIdx + 1}`),
-          eyebrow: String(sec?.eyebrow ?? ''),
-          heading: String(sec?.heading ?? ''),
-          variant: sec?.variant === 'callout-band' ? 'callout-band' : 'default',
-          blocks: Array.isArray(sec?.blocks)
-            ? sec.blocks.filter((b) => b && b.type).map((b, bIdx) => ({
-                ...b,
-                id: b.id || `${id}-s${sIdx}-b${bIdx}`
-              }))
-            : []
-        }))
-      : [];
+    if (Array.isArray(copy.sections)) {
+      copy.sections = copy.sections.map((sec, sIdx) => ({
+        id: slugify(sec?.id || sec?.navLabel || `section-${sIdx + 1}`),
+        navLabel: String(sec?.navLabel || sec?.eyebrow || `Section ${sIdx + 1}`),
+        eyebrow: String(sec?.eyebrow ?? ''),
+        heading: String(sec?.heading ?? ''),
+        variant: sec?.variant === 'callout-band' ? 'callout-band' : 'default',
+        blocks: Array.isArray(sec?.blocks)
+          ? sec.blocks.filter((b) => b && b.type).map((b, bIdx) => ({
+              ...b,
+              id: b.id || `${id}-s${sIdx}-b${bIdx}`
+            }))
+          : []
+      }));
+    } else if (!copy._partial) {
+      copy.sections = [];
+    }
 
     return copy;
+  }
+
+  function extractStudySummary(study) {
+    if (!study || typeof study !== 'object') return null;
+    const { sections, attachments, _partial, _loaded, ...rest } = study;
+    return {
+      ...clone(rest),
+      sectionCount: Array.isArray(sections) ? sections.length : (Number(study.sectionCount) || 0),
+      attachmentCount: Array.isArray(attachments) ? attachments.length : (Number(study.attachmentCount) || 0),
+      _partial: true
+    };
   }
 
   function validateStudy(study, existingIds = null) {
@@ -286,19 +317,21 @@ export function createCmsValidator() {
     if (existingIds && existingIds.filter((x) => x === study.id).length > 1) {
       errors.push({ field: 'id', message: `Duplicate case study ID "${study.id}".` });
     }
-    if (!Array.isArray(study.sections) || study.sections.length === 0) {
-      errors.push({ field: 'sections', message: 'At least one section/chapter is required.' });
-    } else {
-      const secIds = new Set();
-      study.sections.forEach((sec, idx) => {
-        if (!String(sec.navLabel || '').trim() && !String(sec.eyebrow || '').trim()) {
-          warnings.push({ field: `sections[${idx}]`, message: `Section ${idx + 1} has no sidebar or eyebrow label.` });
-        }
-        if (secIds.has(sec.id)) {
-          warnings.push({ field: `sections[${idx}].id`, message: `Duplicate section ID "${sec.id}".` });
-        }
-        secIds.add(sec.id);
-      });
+    if (!study._partial) {
+      if (!Array.isArray(study.sections) || study.sections.length === 0) {
+        errors.push({ field: 'sections', message: 'At least one section/chapter is required.' });
+      } else {
+        const secIds = new Set();
+        study.sections.forEach((sec, idx) => {
+          if (!String(sec.navLabel || '').trim() && !String(sec.eyebrow || '').trim()) {
+            warnings.push({ field: `sections[${idx}]`, message: `Section ${idx + 1} has no sidebar or eyebrow label.` });
+          }
+          if (secIds.has(sec.id)) {
+            warnings.push({ field: `sections[${idx}].id`, message: `Duplicate section ID "${sec.id}".` });
+          }
+          secIds.add(sec.id);
+        });
+      }
     }
     if (!isSafeUrl(study.hero?.ctaUrl)) {
       errors.push({ field: 'hero.ctaUrl', message: 'CTA link contains an unsafe URL scheme.' });
@@ -329,6 +362,7 @@ export function createCmsValidator() {
   function extractAssetRefs(study) {
     const refs = [];
     if (!study || typeof study !== 'object') return refs;
+    const titlePrefix = study.title ? `${study.title} → ` : '';
 
     const addRef = (url, location, kind, setUrl) => {
       if (!url || typeof url !== 'string') return;
@@ -337,21 +371,29 @@ export function createCmsValidator() {
       refs.push({ url: clean, location, kind, setUrl });
     };
 
-    addRef(study.card?.image, 'Portfolio Card → Thumbnail', 'image', (cs, v) => {
+    addRef(study.card?.image, `${titlePrefix}Portfolio Card → Thumbnail`, 'image', (cs, v) => {
       cs.card = cs.card || {};
       cs.card.image = v;
     });
-    addRef(study.hero?.backdropImage, 'Hero Banner → Backdrop', 'image', (cs, v) => {
+    addRef(study.hero?.backdropImage, `${titlePrefix}Hero Banner → Backdrop`, 'image', (cs, v) => {
       cs.hero = cs.hero || {};
       cs.hero.backdropImage = v;
     });
     (study.hero?.frames || []).forEach((f, idx) => {
-      addRef(f?.image, `Hero Banner → Frame ${idx + 1}`, 'image', (cs, v) => {
+      addRef(f?.image, `${titlePrefix}Hero Banner → Frame ${idx + 1}`, 'image', (cs, v) => {
         if (cs.hero?.frames?.[idx]) cs.hero.frames[idx].image = v;
       });
     });
+    (study.hero?.galleryImages || []).forEach((g, idx) => {
+      addRef(g?.src || g?.image, `${titlePrefix}Hero Gallery → Image ${idx + 1}`, 'image', (cs, v) => {
+        if (cs.hero?.galleryImages?.[idx]) {
+          if ('src' in cs.hero.galleryImages[idx]) cs.hero.galleryImages[idx].src = v;
+          else cs.hero.galleryImages[idx].image = v;
+        }
+      });
+    });
     (study.attachments || []).forEach((att, idx) => {
-      addRef(att?.url, `Documents → ${att?.title || `Attachment ${idx + 1}`}`, att?.kind || 'document', (cs, v) => {
+      addRef(att?.url, `${titlePrefix}Documents → ${att?.title || `Attachment ${idx + 1}`}`, att?.kind || 'document', (cs, v) => {
         if (cs.attachments?.[idx]) cs.attachments[idx].url = v;
       });
     });
@@ -360,26 +402,40 @@ export function createCmsValidator() {
       const secLabel = sec.navLabel || `Section ${sIdx + 1}`;
       (sec.blocks || []).forEach((blk, bIdx) => {
         if (blk.type === 'image-showcase') {
-          addRef(blk.image, `${secLabel} → Image Showcase #${bIdx + 1}`, 'image', (cs, v) => {
+          addRef(blk.image, `${titlePrefix}${secLabel} → Image Showcase #${bIdx + 1}`, 'image', (cs, v) => {
             if (cs.sections?.[sIdx]?.blocks?.[bIdx]) cs.sections[sIdx].blocks[bIdx].image = v;
           });
         } else if (blk.type === 'media-grid') {
           (blk.items || []).forEach((it, i) => {
-            addRef(it?.image, `${secLabel} → Media Grid #${bIdx + 1} (${it?.title || `Card ${i + 1}`})`, 'image', (cs, v) => {
+            addRef(it?.image, `${titlePrefix}${secLabel} → Media Grid #${bIdx + 1} (${it?.title || `Card ${i + 1}`})`, 'image', (cs, v) => {
               if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].image = v;
             });
           });
         } else if (blk.type === 'carousel') {
           (blk.slides || []).forEach((sl, i) => {
-            addRef(sl?.image, `${secLabel} → Carousel #${bIdx + 1} (Slide ${i + 1})`, 'image', (cs, v) => {
+            addRef(sl?.image, `${titlePrefix}${secLabel} → Carousel #${bIdx + 1} (Slide ${i + 1})`, 'image', (cs, v) => {
               if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.slides?.[i]) cs.sections[sIdx].blocks[bIdx].slides[i].image = v;
             });
           });
         } else if (blk.type === 'attachments') {
           (blk.items || []).forEach((it, i) => {
-            addRef(it?.url, `${secLabel} → Documents #${bIdx + 1} (${it?.title || `Doc ${i + 1}`})`, 'document', (cs, v) => {
+            addRef(it?.url, `${titlePrefix}${secLabel} → Documents #${bIdx + 1} (${it?.title || `Doc ${i + 1}`})`, 'document', (cs, v) => {
               if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].url = v;
             });
+          });
+        } else {
+          // Extensible support for custom module block media fields
+          if (typeof blk.image === 'string') {
+            addRef(blk.image, `${titlePrefix}${secLabel} → ${blk.type} #${bIdx + 1}`, 'image', (cs, v) => {
+              if (cs.sections?.[sIdx]?.blocks?.[bIdx]) cs.sections[sIdx].blocks[bIdx].image = v;
+            });
+          }
+          (blk.items || []).forEach((it, i) => {
+            if (typeof it?.image === 'string') {
+              addRef(it.image, `${titlePrefix}${secLabel} → ${blk.type} #${bIdx + 1} (Item ${i + 1})`, 'image', (cs, v) => {
+                if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].image = v;
+              });
+            }
           });
         }
       });
@@ -419,12 +475,15 @@ export function createCmsValidator() {
   return {
     BLOCK_CATALOG,
     clone,
+    toPosix,
     slugify,
     uniqueId,
     computeHash,
+    computeStudyContentHash,
     isSafeUrl,
     createDefaultBlock,
     normalizeStudy,
+    extractStudySummary,
     validateStudy,
     validateWorkspace,
     extractAssetRefs,

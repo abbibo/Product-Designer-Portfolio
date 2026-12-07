@@ -562,7 +562,7 @@
           <div class="projects-cards-row" id="projects-cards-list">
             <!-- [PROJECTS_CARDS_START] -->
             <!-- Project 1: SuperGIG -->
-            <article class="project-editorial-card surface-card is-active" data-cursor="SUPERGIG" data-case-id="supergig">
+            <article class="project-editorial-card surface-card is-active" data-cursor="SUPERGIG" data-case-id="supergig" data-case-card="supergig">
               <div class="project-visual-col">
                 <div class="mockup-browser-frame">
                   <div class="mockup-browser-header">
@@ -618,9 +618,9 @@
             </article>
 
             <!-- Project 2: Wowra Ring -->
-            <article class="project-editorial-card surface-card reverse-grid" data-cursor="WOWRA RING" data-case-id="wowra-ring">
+            <article class="project-editorial-card surface-card reverse-grid" data-cursor="WOWRA RING" data-case-id="wowra-ring" data-case-card="wowra-ring">
               <div class="project-visual-col">
-                <div class="mockup-browser-frame">
+                <div class="mockup-browser-frame" data-hud-type="ring-biometrics">
                   <div class="mockup-browser-header">
                     <div class="mockup-window-dots" aria-hidden="true">
                       <span class="mockup-dot red"></span>
@@ -628,7 +628,7 @@
                       <span class="mockup-dot green"></span>
                     </div>
                     <div class="mockup-url-bar mono">wowraring.health/companion</div>
-                    <div class="mockup-controls-row">
+                    <div class="mockup-controls-row" data-card-interactive>
                       <button type="button" class="pill-badge mockup-switch-btn active" data-ring-metric="sleep">Sleep</button>
                       <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="recovery">Recovery</button>
                       <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="readiness">Readiness</button>
@@ -636,13 +636,13 @@
                   </div>
                   <div class="mockup-browser-body">
                     <img src="images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg" alt="Wowra Ring Biometric Companion Mobile App" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />
-                    <div class="mockup-hud-pill mono hud-bottom-right">
+                    <div class="mockup-hud-pill mono hud-bottom-right" data-card-interactive>
                       <div class="hud-sublabel">CIRCADIAN READINESS:</div>
                       <div class="hud-score-row">
-                        <span id="ring-score-val" class="hud-score-big">92</span>
+                        <span class="hud-score-big" data-ring-score-val>92</span>
                         <span class="hud-score-denom">/ 100</span>
                       </div>
-                      <div id="ring-score-desc" class="hud-score-desc">Optimal Sleep Quality: 8h 12m</div>
+                      <div class="hud-score-desc" data-ring-score-desc>Optimal Sleep Quality: 8h 12m</div>
                     </div>
                   </div>
                 </div>
@@ -681,7 +681,7 @@
             </article>
 
             <!-- Project 3: Realistic Green -->
-            <article class="project-editorial-card surface-card" data-cursor="REALISTIC GREEN" data-case-id="realistic-green">
+            <article class="project-editorial-card surface-card" data-cursor="REALISTIC GREEN" data-case-id="realistic-green" data-case-card="realistic-green">
               <div class="project-visual-col">
                 <div class="mockup-browser-frame">
                   <div class="mockup-browser-header">
@@ -731,7 +731,7 @@
             </article>
 
             <!-- Project 4: Ese Agency -->
-            <article class="project-editorial-card surface-card reverse-grid" data-cursor="ESE AGENCY" data-case-id="ese-agency">
+            <article class="project-editorial-card surface-card reverse-grid" data-cursor="ESE AGENCY" data-case-id="ese-agency" data-case-card="ese-agency">
               <div class="project-visual-col">
                 <div class="mockup-browser-frame">
                   <div class="mockup-browser-header">
@@ -780,7 +780,7 @@
             </article>
 
             <!-- Project 5: Dark RedOne -->
-            <article class="project-editorial-card surface-card" data-cursor="DARK REDONE" data-case-id="dark-redone">
+            <article class="project-editorial-card surface-card" data-cursor="DARK REDONE" data-case-id="dark-redone" data-case-card="dark-redone">
               <div class="project-visual-col">
                 <div class="mockup-browser-frame">
                   <div class="mockup-browser-header">
@@ -854,87 +854,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Vite Build Asset Registry for Dynamic Case Study Images -->
-  <template id="stacure-asset-registry" hidden>
-    <!-- [ASSET_REGISTRY_START] -->
-    <img data-asset-key="images/cdn/69bd734798c067ce7bccf662_Pl.svg" src="images/cdn/69bd734798c067ce7bccf662_Pl.svg" alt="" />
-    <img data-asset-key="images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg" src="images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg" alt="" />
-    <img data-asset-key="images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg" src="images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg" alt="" />
-    <img data-asset-key="images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg" src="images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg" alt="" />
-    <img data-asset-key="images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg" src="images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg" alt="" />
-    <img data-asset-key="images/cdn/69bd734798c067ce7bccf67f_Border.png" src="images/cdn/69bd734798c067ce7bccf67f_Border.png" alt="" />
-    <img data-asset-key="images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg" src="images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg" src="images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg" alt="" />
-    <img data-asset-key="images/cdn/69c00c7f99dbab006142a497_Ico_3.svg" src="images/cdn/69c00c7f99dbab006142a497_Ico_3.svg" alt="" />
-    <img data-asset-key="images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg" src="images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg" alt="" />
-    <img data-asset-key="images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg" src="images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c0210857a69405e891472b_Work_4.jpg" src="images/cdn/69c0210857a69405e891472b_Work_4.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c38391264106c67f216d92_Services_2.jpg" src="images/cdn/69c38391264106c67f216d92_Services_2.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c383913b738fa3d035a294_Services_3.jpg" src="images/cdn/69c383913b738fa3d035a294_Services_3.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c38392274fd9935823338b_Services_1.jpg" src="images/cdn/69c38392274fd9935823338b_Services_1.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg" src="images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg" alt="" />
-    <img data-asset-key="images/cdn/69c76dc59997305a139881f4_Icon_5.svg" src="images/cdn/69c76dc59997305a139881f4_Icon_5.svg" alt="" />
-    <img data-asset-key="images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg" src="images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg" alt="" />
-    <img data-asset-key="images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg" src="images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg" alt="" />
-    <img data-asset-key="images/cdn/69c76fe56a27450e9081c899_Work_3.jpg" src="images/cdn/69c76fe56a27450e9081c899_Work_3.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg" src="images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg" alt="" />
-    <img data-asset-key="images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg" src="images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg" alt="" />
-    <img data-asset-key="images/hero-bg.jpg" src="images/hero-bg.jpg" alt="" />
-    <img data-asset-key="images/logos/biarmor.svg" src="images/logos/biarmor.svg" alt="" />
-    <img data-asset-key="images/logos/cryptorock.svg" src="images/logos/cryptorock.svg" alt="" />
-    <img data-asset-key="images/logos/eminent.svg" src="images/logos/eminent.svg" alt="" />
-    <img data-asset-key="images/logos/epicminds.svg" src="images/logos/epicminds.svg" alt="" />
-    <img data-asset-key="images/logos/hyperfin.svg" src="images/logos/hyperfin.svg" alt="" />
-    <img data-asset-key="images/logos/iit-roorkee.svg" src="images/logos/iit-roorkee.svg" alt="" />
-    <img data-asset-key="images/logos/internify.svg" src="images/logos/internify.svg" alt="" />
-    <img data-asset-key="images/logos/supergig.svg" src="images/logos/supergig.svg" alt="" />
-    <img data-asset-key="images/supergig/decision-after-v2.png" src="images/supergig/decision-after-v2.png" alt="" />
-    <img data-asset-key="images/supergig/decision-before-live.png" src="images/supergig/decision-before-live.png" alt="" />
-    <img data-asset-key="images/supergig/design-system-colors.png" src="images/supergig/design-system-colors.png" alt="" />
-    <img data-asset-key="images/supergig/design-system-typography.png" src="images/supergig/design-system-typography.png" alt="" />
-    <img data-asset-key="images/supergig/edge-04-copy-bug.png" src="images/supergig/edge-04-copy-bug.png" alt="" />
-    <img data-asset-key="images/supergig/edge-05-404.png" src="images/supergig/edge-05-404.png" alt="" />
-    <img data-asset-key="images/supergig/edge-13-empty-submissions.png" src="images/supergig/edge-13-empty-submissions.png" alt="" />
-    <img data-asset-key="images/supergig/edge-15-profile-43.png" src="images/supergig/edge-15-profile-43.png" alt="" />
-    <img data-asset-key="images/supergig/edge-16-kyc-boundary.png" src="images/supergig/edge-16-kyc-boundary.png" alt="" />
-    <img data-asset-key="images/supergig/edge-22-empty-ledger.png" src="images/supergig/edge-22-empty-ledger.png" alt="" />
-    <img data-asset-key="images/supergig/hero-admin-dashboard.png" src="images/supergig/hero-admin-dashboard.png" alt="" />
-    <img data-asset-key="images/supergig/hero-creator-dashboard.png" src="images/supergig/hero-creator-dashboard.png" alt="" />
-    <img data-asset-key="images/supergig/hero-overview.png" src="images/supergig/hero-overview.png" alt="" />
-    <img data-asset-key="images/supergig/hero-seeker-dashboard.png" src="images/supergig/hero-seeker-dashboard.png" alt="" />
-    <img data-asset-key="images/supergig/ia-diagram.png" src="images/supergig/ia-diagram.png" alt="" />
-    <img data-asset-key="images/supergig/prototype-proration-backfill.png" src="images/supergig/prototype-proration-backfill.png" alt="" />
-    <img data-asset-key="images/supergig/responsive-desktop-admin.png" src="images/supergig/responsive-desktop-admin.png" alt="" />
-    <img data-asset-key="images/supergig/responsive-desktop-landing.png" src="images/supergig/responsive-desktop-landing.png" alt="" />
-    <img data-asset-key="images/supergig/ui-01-landing.png" src="images/supergig/ui-01-landing.png" alt="" />
-    <img data-asset-key="images/supergig/ui-02-public-feed.png" src="images/supergig/ui-02-public-feed.png" alt="" />
-    <img data-asset-key="images/supergig/ui-03-signin.png" src="images/supergig/ui-03-signin.png" alt="" />
-    <img data-asset-key="images/supergig/ui-04-role-picker.png" src="images/supergig/ui-04-role-picker.png" alt="" />
-    <img data-asset-key="images/supergig/ui-05-core-profile.png" src="images/supergig/ui-05-core-profile.png" alt="" />
-    <img data-asset-key="images/supergig/ui-06-male-feed.png" src="images/supergig/ui-06-male-feed.png" alt="" />
-    <img data-asset-key="images/supergig/ui-07-female-feed.png" src="images/supergig/ui-07-female-feed.png" alt="" />
-    <img data-asset-key="images/supergig/ui-08-gig-detail.png" src="images/supergig/ui-08-gig-detail.png" alt="" />
-    <img data-asset-key="images/supergig/ui-09-rate-negotiate.png" src="images/supergig/ui-09-rate-negotiate.png" alt="" />
-    <img data-asset-key="images/supergig/ui-10-seeker-payouts.png" src="images/supergig/ui-10-seeker-payouts.png" alt="" />
-    <img data-asset-key="images/supergig/ui-11-creator-dashboard.png" src="images/supergig/ui-11-creator-dashboard.png" alt="" />
-    <img data-asset-key="images/supergig/ui-12-creator-jobs.png" src="images/supergig/ui-12-creator-jobs.png" alt="" />
-    <img data-asset-key="images/supergig/ui-13-creator-post-job.png" src="images/supergig/ui-13-creator-post-job.png" alt="" />
-    <img data-asset-key="images/supergig/ui-14-creator-candidates.png" src="images/supergig/ui-14-creator-candidates.png" alt="" />
-    <img data-asset-key="images/supergig/ui-15-admin-queue.png" src="images/supergig/ui-15-admin-queue.png" alt="" />
-    <img data-asset-key="images/supergig/ui-16-admin-reject.png" src="images/supergig/ui-16-admin-reject.png" alt="" />
-    <img data-asset-key="images/supergig/ui-17-admin-users.png" src="images/supergig/ui-17-admin-users.png" alt="" />
-    <img data-asset-key="images/supergig/ui-18-admin-ledger.png" src="images/supergig/ui-18-admin-ledger.png" alt="" />
-    <img data-asset-key="images/supergig/wf-a-card-tags.png" src="images/supergig/wf-a-card-tags.png" alt="" />
-    <img data-asset-key="images/supergig/wf-application-tracking.jpg" src="images/supergig/wf-application-tracking.jpg" alt="" />
-    <img data-asset-key="images/supergig/wf-b-4step-wizard.png" src="images/supergig/wf-b-4step-wizard.png" alt="" />
-    <img data-asset-key="images/supergig/wf-c-admin-split.png" src="images/supergig/wf-c-admin-split.png" alt="" />
-    <img data-asset-key="images/supergig/wf-d-partial-backfill.png" src="images/supergig/wf-d-partial-backfill.png" alt="" />
-    <img data-asset-key="images/supergig/wf-gig-browsing-details.jpg" src="images/supergig/wf-gig-browsing-details.jpg" alt="" />
-    <img data-asset-key="images/supergig/wf-home-discovery.jpg" src="images/supergig/wf-home-discovery.jpg" alt="" />
-    <img data-asset-key="images/supergig/wf-job-card-evolution.jpg" src="images/supergig/wf-job-card-evolution.jpg" alt="" />
-    <!-- [ASSET_REGISTRY_END] -->
-  </template>
 </section>
 
     <!-- [SECTION 04 | Label: 04 / ABOUT THE DESIGNER | Title: About Abey Paul] -->
@@ -1837,6 +1756,87 @@
     </div>
   </div>
 </section>
+
+  <!-- Vite Build Asset Registry for Lazy Case Study & Dynamic Media Resolution -->
+  <template id="stacure-asset-registry" hidden>
+    <!-- [ASSET_REGISTRY_START] -->
+    <img data-asset-key="images/cdn/69bd734798c067ce7bccf662_Pl.svg" src="images/cdn/69bd734798c067ce7bccf662_Pl.svg" alt="" />
+    <img data-asset-key="images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg" src="images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg" alt="" />
+    <img data-asset-key="images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg" src="images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg" alt="" />
+    <img data-asset-key="images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg" src="images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg" alt="" />
+    <img data-asset-key="images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg" src="images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg" alt="" />
+    <img data-asset-key="images/cdn/69bd734798c067ce7bccf67f_Border.png" src="images/cdn/69bd734798c067ce7bccf67f_Border.png" alt="" />
+    <img data-asset-key="images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg" src="images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg" src="images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg" alt="" />
+    <img data-asset-key="images/cdn/69c00c7f99dbab006142a497_Ico_3.svg" src="images/cdn/69c00c7f99dbab006142a497_Ico_3.svg" alt="" />
+    <img data-asset-key="images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg" src="images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg" alt="" />
+    <img data-asset-key="images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg" src="images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c0210857a69405e891472b_Work_4.jpg" src="images/cdn/69c0210857a69405e891472b_Work_4.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c38391264106c67f216d92_Services_2.jpg" src="images/cdn/69c38391264106c67f216d92_Services_2.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c383913b738fa3d035a294_Services_3.jpg" src="images/cdn/69c383913b738fa3d035a294_Services_3.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c38392274fd9935823338b_Services_1.jpg" src="images/cdn/69c38392274fd9935823338b_Services_1.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg" src="images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg" alt="" />
+    <img data-asset-key="images/cdn/69c76dc59997305a139881f4_Icon_5.svg" src="images/cdn/69c76dc59997305a139881f4_Icon_5.svg" alt="" />
+    <img data-asset-key="images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg" src="images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg" alt="" />
+    <img data-asset-key="images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg" src="images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg" alt="" />
+    <img data-asset-key="images/cdn/69c76fe56a27450e9081c899_Work_3.jpg" src="images/cdn/69c76fe56a27450e9081c899_Work_3.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg" src="images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg" alt="" />
+    <img data-asset-key="images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg" src="images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg" alt="" />
+    <img data-asset-key="images/hero-bg.jpg" src="images/hero-bg.jpg" alt="" />
+    <img data-asset-key="images/logos/biarmor.svg" src="images/logos/biarmor.svg" alt="" />
+    <img data-asset-key="images/logos/cryptorock.svg" src="images/logos/cryptorock.svg" alt="" />
+    <img data-asset-key="images/logos/eminent.svg" src="images/logos/eminent.svg" alt="" />
+    <img data-asset-key="images/logos/epicminds.svg" src="images/logos/epicminds.svg" alt="" />
+    <img data-asset-key="images/logos/hyperfin.svg" src="images/logos/hyperfin.svg" alt="" />
+    <img data-asset-key="images/logos/iit-roorkee.svg" src="images/logos/iit-roorkee.svg" alt="" />
+    <img data-asset-key="images/logos/internify.svg" src="images/logos/internify.svg" alt="" />
+    <img data-asset-key="images/logos/supergig.svg" src="images/logos/supergig.svg" alt="" />
+    <img data-asset-key="images/supergig/decision-after-v2.png" src="images/supergig/decision-after-v2.png" alt="" />
+    <img data-asset-key="images/supergig/decision-before-live.png" src="images/supergig/decision-before-live.png" alt="" />
+    <img data-asset-key="images/supergig/design-system-colors.png" src="images/supergig/design-system-colors.png" alt="" />
+    <img data-asset-key="images/supergig/design-system-typography.png" src="images/supergig/design-system-typography.png" alt="" />
+    <img data-asset-key="images/supergig/edge-04-copy-bug.png" src="images/supergig/edge-04-copy-bug.png" alt="" />
+    <img data-asset-key="images/supergig/edge-05-404.png" src="images/supergig/edge-05-404.png" alt="" />
+    <img data-asset-key="images/supergig/edge-13-empty-submissions.png" src="images/supergig/edge-13-empty-submissions.png" alt="" />
+    <img data-asset-key="images/supergig/edge-15-profile-43.png" src="images/supergig/edge-15-profile-43.png" alt="" />
+    <img data-asset-key="images/supergig/edge-16-kyc-boundary.png" src="images/supergig/edge-16-kyc-boundary.png" alt="" />
+    <img data-asset-key="images/supergig/edge-22-empty-ledger.png" src="images/supergig/edge-22-empty-ledger.png" alt="" />
+    <img data-asset-key="images/supergig/hero-admin-dashboard.png" src="images/supergig/hero-admin-dashboard.png" alt="" />
+    <img data-asset-key="images/supergig/hero-creator-dashboard.png" src="images/supergig/hero-creator-dashboard.png" alt="" />
+    <img data-asset-key="images/supergig/hero-overview.png" src="images/supergig/hero-overview.png" alt="" />
+    <img data-asset-key="images/supergig/hero-seeker-dashboard.png" src="images/supergig/hero-seeker-dashboard.png" alt="" />
+    <img data-asset-key="images/supergig/ia-diagram.png" src="images/supergig/ia-diagram.png" alt="" />
+    <img data-asset-key="images/supergig/prototype-proration-backfill.png" src="images/supergig/prototype-proration-backfill.png" alt="" />
+    <img data-asset-key="images/supergig/responsive-desktop-admin.png" src="images/supergig/responsive-desktop-admin.png" alt="" />
+    <img data-asset-key="images/supergig/responsive-desktop-landing.png" src="images/supergig/responsive-desktop-landing.png" alt="" />
+    <img data-asset-key="images/supergig/ui-01-landing.png" src="images/supergig/ui-01-landing.png" alt="" />
+    <img data-asset-key="images/supergig/ui-02-public-feed.png" src="images/supergig/ui-02-public-feed.png" alt="" />
+    <img data-asset-key="images/supergig/ui-03-signin.png" src="images/supergig/ui-03-signin.png" alt="" />
+    <img data-asset-key="images/supergig/ui-04-role-picker.png" src="images/supergig/ui-04-role-picker.png" alt="" />
+    <img data-asset-key="images/supergig/ui-05-core-profile.png" src="images/supergig/ui-05-core-profile.png" alt="" />
+    <img data-asset-key="images/supergig/ui-06-male-feed.png" src="images/supergig/ui-06-male-feed.png" alt="" />
+    <img data-asset-key="images/supergig/ui-07-female-feed.png" src="images/supergig/ui-07-female-feed.png" alt="" />
+    <img data-asset-key="images/supergig/ui-08-gig-detail.png" src="images/supergig/ui-08-gig-detail.png" alt="" />
+    <img data-asset-key="images/supergig/ui-09-rate-negotiate.png" src="images/supergig/ui-09-rate-negotiate.png" alt="" />
+    <img data-asset-key="images/supergig/ui-10-seeker-payouts.png" src="images/supergig/ui-10-seeker-payouts.png" alt="" />
+    <img data-asset-key="images/supergig/ui-11-creator-dashboard.png" src="images/supergig/ui-11-creator-dashboard.png" alt="" />
+    <img data-asset-key="images/supergig/ui-12-creator-jobs.png" src="images/supergig/ui-12-creator-jobs.png" alt="" />
+    <img data-asset-key="images/supergig/ui-13-creator-post-job.png" src="images/supergig/ui-13-creator-post-job.png" alt="" />
+    <img data-asset-key="images/supergig/ui-14-creator-candidates.png" src="images/supergig/ui-14-creator-candidates.png" alt="" />
+    <img data-asset-key="images/supergig/ui-15-admin-queue.png" src="images/supergig/ui-15-admin-queue.png" alt="" />
+    <img data-asset-key="images/supergig/ui-16-admin-reject.png" src="images/supergig/ui-16-admin-reject.png" alt="" />
+    <img data-asset-key="images/supergig/ui-17-admin-users.png" src="images/supergig/ui-17-admin-users.png" alt="" />
+    <img data-asset-key="images/supergig/ui-18-admin-ledger.png" src="images/supergig/ui-18-admin-ledger.png" alt="" />
+    <img data-asset-key="images/supergig/wf-a-card-tags.png" src="images/supergig/wf-a-card-tags.png" alt="" />
+    <img data-asset-key="images/supergig/wf-application-tracking.jpg" src="images/supergig/wf-application-tracking.jpg" alt="" />
+    <img data-asset-key="images/supergig/wf-b-4step-wizard.png" src="images/supergig/wf-b-4step-wizard.png" alt="" />
+    <img data-asset-key="images/supergig/wf-c-admin-split.png" src="images/supergig/wf-c-admin-split.png" alt="" />
+    <img data-asset-key="images/supergig/wf-d-partial-backfill.png" src="images/supergig/wf-d-partial-backfill.png" alt="" />
+    <img data-asset-key="images/supergig/wf-gig-browsing-details.jpg" src="images/supergig/wf-gig-browsing-details.jpg" alt="" />
+    <img data-asset-key="images/supergig/wf-home-discovery.jpg" src="images/supergig/wf-home-discovery.jpg" alt="" />
+    <img data-asset-key="images/supergig/wf-job-card-evolution.jpg" src="images/supergig/wf-job-card-evolution.jpg" alt="" />
+    <!-- [ASSET_REGISTRY_END] -->
+  </template>
 
   <!-- Modular Runtime Orchestrator -->
   <script type="module" src="js/stacure.js"></script>

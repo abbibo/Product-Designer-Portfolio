@@ -700,6 +700,18 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
       ? `<div class="studio-status studio-status-error">${esc(validation.errors.map((e) => e.message).join(' • '))}</div>`
       : '';
 
+    const hudOptionsRaw = typeof ctx.caseStudyModules?.getHudOptions === 'function'
+      ? ctx.caseStudyModules.getHudOptions()
+      : [{ id: 'none', label: 'None (Clean Visual)' }];
+    const currentHud = study.card?.hudType || 'none';
+    const hudOptions = hudOptionsRaw.some((opt) => opt.id === currentHud)
+      ? hudOptionsRaw
+      : [...hudOptionsRaw, { id: currentHud, label: currentHud }];
+    const hudOptionsHtml = hudOptions
+      .map((opt) => `<option value="${esc(opt.id)}" ${currentHud === opt.id ? 'selected' : ''}>${esc(opt.label)}</option>`)
+      .join('');
+    const currentLayout = study.card?.layout || 'auto';
+
     return `
       <div class="studio-panel-stack">
         ${validationBanner}
@@ -811,8 +823,15 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
             <div class="studio-field">
               <label class="studio-label">Interactive HUD Overlay</label>
               <select class="studio-select" data-card-field="hudType">
-                <option value="none" ${study.card?.hudType !== 'ring-biometrics' ? 'selected' : ''}>None (Clean Visual)</option>
-                <option value="ring-biometrics" ${study.card?.hudType === 'ring-biometrics' ? 'selected' : ''}>Biometric Readiness Switcher</option>
+                ${hudOptionsHtml}
+              </select>
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Card Alternating Layout</label>
+              <select class="studio-select" data-card-field="layout">
+                <option value="auto" ${currentLayout === 'auto' ? 'selected' : ''}>Auto (Alternate by Index)</option>
+                <option value="standard" ${currentLayout === 'standard' ? 'selected' : ''}>Standard (Visual Right / Text Left)</option>
+                <option value="reverse" ${currentLayout === 'reverse' ? 'selected' : ''}>Reverse (Visual Left / Text Right)</option>
               </select>
             </div>
           </div>
@@ -1179,6 +1198,13 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
     const study = ctx.caseStudies.getById(activeStudyId) || allStudies[0];
     if (!study) return;
     lastRenderStudyId = study.id;
+    if (study._partial && typeof ctx.caseStudies.ensureStudyLoaded === 'function') {
+      ctx.caseStudies.ensureStudyLoaded(study.id).then((loaded) => {
+        if (loaded && !loaded._partial && lastRenderEl === drawerEl && lastRenderStudyId === study.id) {
+          render(drawerEl, study.id);
+        }
+      });
+    }
 
     const prevScrollEl = drawerEl.querySelector('.studio-scroll');
     const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
@@ -1517,6 +1543,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
       const targetId = e.target.value;
       if (targetId && targetId !== studyId) {
         expandedSections = new Set([0]);
+        assetPickerTarget = null;
         historyLoadedFor = null;
         callbacks.onSwitchStudy?.(targetId);
       }
@@ -1574,7 +1601,11 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
           if (activeTab !== 'assets') assetPickerTarget = null;
           setStatus('');
           if (activeTab === 'assets') {
+            await ctx.caseStudies.ensureAllLoaded?.();
             await ctx.caseStudies.refreshAssetsFromServer();
+          }
+          if (activeTab === 'library') {
+            await ctx.caseStudies.ensureAllLoaded?.();
           }
           if (activeTab === 'history') {
             historyLoadedFor = null;
@@ -1887,6 +1918,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
         if (act === 'cs-open') {
           const targetId = btn.getAttribute('data-cs-id');
           expandedSections = new Set([0]);
+          assetPickerTarget = null;
           historyLoadedFor = null;
           activeTab = 'sections';
           callbacks.onSwitchStudy?.(targetId);
@@ -1895,7 +1927,9 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
         if (act === 'cs-up') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), -1); refreshLive(); return; }
         if (act === 'cs-down') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), 1); refreshLive(); return; }
         if (act === 'cs-dup') {
-          const copy = ctx.caseStudies.duplicateCaseStudy(btn.getAttribute('data-cs-id'));
+          const srcId = btn.getAttribute('data-cs-id');
+          await ctx.caseStudies.ensureStudyLoaded?.(srcId);
+          const copy = ctx.caseStudies.duplicateCaseStudy(srcId);
           if (copy) {
             setStatus(`Duplicated "${copy.title}".`, 'success');
             callbacks.onSwitchStudy?.(copy.id);
@@ -1941,6 +1975,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
           return;
         }
         if (act === 'json-export') {
+          await ctx.caseStudies.ensureAllLoaded?.();
           const blob = new Blob([ctx.caseStudies.exportJson()], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -2218,7 +2253,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
         if (!file) return;
         try {
           setStatus(`Uploading "${file.name}"...`, 'info');
-          const asset = await ctx.caseStudies.uploadAsset(file);
+          const asset = await ctx.caseStudies.uploadAsset(file, { studyId });
           applyFieldAssetChange(fileInp, asset.path);
           setStatus(`Uploaded & linked "${asset.filename}"!`, 'success');
           refreshLive();
@@ -2238,7 +2273,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
       let lastErr = null;
       for (const f of files) {
         try {
-          lastAsset = await ctx.caseStudies.uploadAsset(f);
+          lastAsset = await ctx.caseStudies.uploadAsset(f, { studyId });
           okCount++;
         } catch (err) {
           lastErr = err;
@@ -2281,7 +2316,7 @@ export function initCaseStudyStudio(ctx, callbacks = {}) {
         const targetSid = inp.getAttribute('data-relink-study');
         if (!file || !oldPath) return;
         try {
-          const asset = await ctx.caseStudies.uploadAsset(file);
+          const asset = await ctx.caseStudies.uploadAsset(file, { studyId: targetSid || studyId });
           const count = ctx.caseStudies.relinkAssetPath(oldPath, asset.path, targetSid);
           setStatus(`Replaced missing file across ${count} reference${count === 1 ? '' : 's'}!`, 'success');
           refreshLive();

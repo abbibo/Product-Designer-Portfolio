@@ -29,9 +29,21 @@ export function mount(modalOverlay, ctx) {
   let isTypingInline = false;
   let lastFocusedEl = null;
   let scrollSpyCleanup = null;
+  let activeReaderCleanup = null;
+  let lastRenderedHash = null;
+  let openRequestSeq = 0;
   let pendingTargetSection = null;
   let userManuallyScrolled = false;
   const carouselIndexMap = new Map();
+
+  function cleanupReaderModule() {
+    if (typeof activeReaderCleanup === 'function') {
+      try {
+        activeReaderCleanup();
+      } catch (_) {}
+    }
+    activeReaderCleanup = null;
+  }
 
   function blurFocusedDescendant(container) {
     if (!container) return;
@@ -151,354 +163,6 @@ export function mount(modalOverlay, ctx) {
     }
   }
 
-  function renderHeroStage(study) {
-    const hero = study.hero || {};
-    const frames = Array.isArray(hero.frames) && hero.frames.length
-      ? hero.frames
-      : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
-    const layout = hero.layout || 'browser-frame';
-
-    if (layout === 'mockup-placeholder' || (!frames[0]?.image && !study.card?.image)) {
-      const sectionCount = Array.isArray(study.sections) ? study.sections.length : 0;
-      const specText = hero.slotDimensions || '1740 × 960 px (16:9)';
-      const countLabel = hero.captureSummary || (sectionCount ? `${sectionCount} chapters below` : 'Case study below');
-      return `
-        <div class="cs-hero-mockup-slot" role="region" aria-label="Reserved mockup slot">
-          <div class="cs-mockup-slot-corners" aria-hidden="true"></div>
-          <div class="cs-mockup-slot-kicker">Presentation mockup slot &bull; Reserved</div>
-          <div class="cs-mockup-slot-title">${esc(hero.placeholderTitle || `${study.title} presentation mockup`)}</div>
-          <p class="cs-mockup-slot-desc">${esc(hero.placeholderNote || 'Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. Live product screens, flows, and V2 explorations appear below.')}</p>
-          <div class="cs-mockup-slot-specs">
-            <span>${esc(specText)}</span>
-            <span>No generated mockup</span>
-            <span>${esc(countLabel)}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    if (layout === 'triple-mockup') {
-      const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
-      const frameCls = study.id === 'supergig' ? 'cs-hero-direct-item' : 'cs-phone-mockup';
-      return `
-        <div class="cs-hero-triple">
-          ${displayFrames.map((f) => `
-            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
-              ${renderImgTag(f.image, f.caption || f.deviceLabel || study.title)}
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    if (layout === 'single-frame') {
-      const f = frames[0];
-      return `
-        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
-          ${renderImgTag(f.image, f.caption || study.title)}
-        </div>
-      `;
-    }
-
-    if (layout === 'editorial-banner') {
-      const f = frames[0];
-      return `
-        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
-          ${renderImgTag(f.image, f.caption || study.title)}
-        </div>
-      `;
-    }
-
-    const f = frames[0];
-    return `
-      <div class="cs-hero-browser">
-        <div class="cs-browser-bar">
-          <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
-        </div>
-        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}"`)}
-      </div>
-    `;
-  }
-
-  function inlineAttr(pathSpec) {
-    if (!inlineEditing) return '';
-    return `contenteditable="true" data-inline-path="${esc(pathSpec)}"`;
-  }
-
-  function renderBlock(blk, sIdx, bIdx, totalBlocks) {
-    if (!blk || !blk.type) return '';
-
-    let innerHtml = '';
-    switch (blk.type) {
-      case 'paragraph':
-        innerHtml = `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>`;
-        break;
-
-      case 'subheading':
-        innerHtml = `
-          <div class="cs-subheading-block">
-            ${(blk.title || inlineEditing) ? `<h3 class="cs-lead-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
-            ${(blk.text || inlineEditing) ? `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
-          </div>
-        `;
-        break;
-
-      case 'metadata-grid':
-        innerHtml = `
-          <div class="cs-metadata-grid">
-            ${(blk.items || []).map((item) => `
-              <div class="cs-meta-col">
-                <div class="cs-meta-key">${esc(item.label)}</div>
-                <div>
-                  ${(item.values || []).map((v) => `<div class="cs-meta-val">${esc(v)}</div>`).join('')}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        break;
-
-      case 'callout':
-        innerHtml = `
-          <div class="cs-callout-box">
-            ${(blk.eyebrow || inlineEditing) ? `<div class="cs-callout-eyebrow" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.eyebrow`)}>${esc(blk.eyebrow)}</div>` : ''}
-            ${(blk.title || inlineEditing) ? `<h3 class="cs-callout-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
-            ${(blk.text || inlineEditing) ? `<p class="cs-callout-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
-          </div>
-        `;
-        break;
-
-      case 'step-cards-grid': {
-        const cols = Number(blk.columns) === 2 ? 2 : 3;
-        innerHtml = `
-          <div class="cs-step-grid" style="--cols:${cols}">
-            ${(blk.cards || []).map((card, cIdx) => `
-              <div class="cs-step-item">
-                ${(card.label || inlineEditing) ? `<div class="cs-step-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.label`)}>${esc(card.label)}</div>` : ''}
-                <div class="cs-step-card">
-                  ${(card.title || inlineEditing) ? `<div class="cs-step-card-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.title`)}>${esc(card.title)}</div>` : ''}
-                  ${(card.body || inlineEditing) ? `<p class="cs-step-card-body" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.body`)}>${esc(card.body)}</p>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        break;
-      }
-
-      case 'media-grid': {
-        const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
-        const isDirect = blk.aspect === 'direct' || (activeStudyId === 'supergig' && blk.aspect === 'phone');
-        const aspectCls = isDirect ? 'is-direct' : blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
-        const gridCls = (blk.aspect === 'phone' || isDirect) ? 'is-phone-grid' : '';
-        innerHtml = `
-          <div class="cs-media-block">
-            ${(blk.title || inlineEditing) ? `<div class="cs-media-group-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
-              ${(blk.items || []).map((item, mIdx) => `
-                <figure class="cs-media-card">
-                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-title="${esc(item.title || '')}" data-zoom-cap="${esc(item.caption || '')}">
-                    ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
-                  </div>
-                  ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
-                  ${(item.caption || inlineEditing) ? `<figcaption class="cs-media-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.caption`)}>${esc(item.caption)}</figcaption>` : ''}
-                </figure>
-              `).join('')}
-            </div>
-          </div>
-        `;
-        break;
-      }
-
-      case 'carousel': {
-        const slides = Array.isArray(blk.slides) ? blk.slides : [];
-        if (slides.length === 0) return '';
-        const cid = blk.id || `car-${sIdx}-${bIdx}`;
-        const currIdx = Math.min(slides.length - 1, carouselIndexMap.get(cid) || 0);
-        innerHtml = `
-          <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
-            <div class="cs-carousel-viewport">
-              <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
-                ${slides.map((sl, slIdx) => {
-                  const rawFrame = (activeStudyId === 'supergig' && sl.frame === 'phone') ? 'none' : sl.frame;
-                  const frameClass = rawFrame === 'phone' ? 'is-phone' : rawFrame === 'none' ? 'is-none' : 'is-browser';
-                  return `
-                    <div class="cs-carousel-slide">
-                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-title="${esc(sl.title || '')}" data-zoom-cap="${esc(sl.caption || '')}">
-                        ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
-                      </div>
-                      <div class="cs-slide-meta">
-                        ${(sl.title || inlineEditing) ? `<div class="cs-slide-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.title`)}>${esc(sl.title)}</div>` : ''}
-                        ${(sl.caption || inlineEditing) ? `<p class="cs-slide-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.caption`)}>${esc(sl.caption)}</p>` : ''}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-            ${slides.length > 1 ? `
-              <div class="cs-carousel-controls">
-                <div class="cs-carousel-arrows">
-                  <button type="button" class="cs-carousel-arrow" data-car-prev="${esc(cid)}" aria-label="Previous slide">&#8592;</button>
-                  <button type="button" class="cs-carousel-arrow" data-car-next="${esc(cid)}" aria-label="Next slide">&#8594;</button>
-                </div>
-                <div class="cs-carousel-dots" role="tablist" aria-label="Carousel slides">
-                  ${slides.map((_, i) => `
-                    <button type="button" class="cs-carousel-dot ${i === currIdx ? 'is-active' : ''}" data-car-dot="${esc(cid)}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-          </div>
-        `;
-        break;
-      }
-
-      case 'image-showcase': {
-        const containCls = blk.fit === 'contain' ? 'is-contain' : '';
-        innerHtml = `
-          <figure class="cs-image-showcase">
-            ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-title="${esc(blk.title || '')}" data-zoom-cap="${esc(blk.caption || '')}">
-              ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
-            </div>
-            ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
-          </figure>
-        `;
-        break;
-      }
-
-      case 'attachments': {
-        const items = (blk.items || []).filter((it) => it && (it.url || inlineEditing));
-        if (items.length === 0 && !inlineEditing) return '';
-        innerHtml = `
-          <div class="cs-attachments-block">
-            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title || 'Supporting Documents')}</div>` : ''}
-            <div class="cs-attachments-grid">
-              ${items.map((att) => {
-                const resolved = resolveImg(att.url);
-                const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'LINK';
-                const isSafe = ctx.cmsValidator ? ctx.cmsValidator.isSafeUrl(resolved) : true;
-                return `
-                  <div class="cs-attachment-card">
-                    <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
-                    <div class="cs-attachment-info">
-                      <div class="cs-attachment-title">${esc(att.title || 'Document')}</div>
-                      ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
-                    </div>
-                    ${resolved && isSafe ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : `<span class="cs-attachment-missing">No file linked</span>`}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-        break;
-      }
-
-      case 'bullet-list': {
-        const tag = blk.style === 'numbered' ? 'ol' : 'ul';
-        innerHtml = `
-          <div class="cs-list-wrap">
-            ${(blk.title || inlineEditing) ? `<div class="cs-list-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
-              ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
-            </${tag}>
-          </div>
-        `;
-        break;
-      }
-
-      case 'metrics-row':
-        innerHtml = `
-          <div class="cs-metrics-grid">
-            ${(blk.metrics || []).map((m, mIdx) => `
-              <div class="cs-metric-card">
-                <div class="cs-metric-val" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.value`)}>${esc(m.value)}</div>
-                <div class="cs-metric-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.label`)}>${esc(m.label)}</div>
-                ${(m.context || inlineEditing) ? `<p class="cs-metric-ctx" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.context`)}>${esc(m.context)}</p>` : ''}
-              </div>
-            `).join('')}
-          </div>
-        `;
-        break;
-
-      case 'quote':
-        innerHtml = `
-          <blockquote class="cs-quote-card">
-            <p class="cs-quote-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.quote`)}>${esc(blk.quote)}</p>
-            ${(blk.attribution || inlineEditing) ? `<footer class="cs-quote-attr" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.attribution`)}>${esc(blk.attribution)}</footer>` : ''}
-          </blockquote>
-        `;
-        break;
-
-      case 'split-two-col':
-        innerHtml = `
-          <div class="cs-split-grid">
-            <div class="cs-split-col">
-              ${(blk.left?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.title`)}>${esc(blk.left?.title)}</h3>` : ''}
-              ${(blk.left?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.text`)}>${esc(blk.left?.text)}</p>` : ''}
-            </div>
-            <div class="cs-split-col">
-              ${(blk.right?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.title`)}>${esc(blk.right?.title)}</h3>` : ''}
-              ${(blk.right?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.text`)}>${esc(blk.right?.text)}</p>` : ''}
-            </div>
-          </div>
-        `;
-        break;
-
-      case 'table': {
-        const cols = Array.isArray(blk.columns) ? blk.columns : [];
-        const rows = Array.isArray(blk.rows) ? blk.rows : [];
-        innerHtml = `
-          <div class="cs-table-block">
-            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-table-wrap">
-              <table class="cs-table">
-                ${cols.length ? `
-                  <thead>
-                    <tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>
-                  </thead>
-                ` : ''}
-                <tbody>
-                  ${rows.map((row) => `
-                    <tr>${(Array.isArray(row) ? row : []).map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-            ${(blk.caption || inlineEditing) ? `<div class="cs-table-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</div>` : ''}
-          </div>
-        `;
-        break;
-      }
-
-      default:
-        return '';
-    }
-
-    if (!inlineEditing) {
-      return `<div class="cs-block-shell" data-cs-blk-id="${esc(blk.id)}">${innerHtml}</div>`;
-    }
-
-    return `
-      <div class="cs-block-shell is-editable" data-cs-blk-id="${esc(blk.id)}">
-        <div class="cs-inline-blk-bar">
-          <span class="cs-inline-blk-type">${esc(blk.type)}</span>
-          <div class="cs-inline-blk-btns">
-            <button type="button" data-inline-blk="edit" data-s="${sIdx}" data-b="${bIdx}">Edit in Studio</button>
-            <button type="button" data-inline-blk="up" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === 0 ? 'disabled' : ''}>&uarr;</button>
-            <button type="button" data-inline-blk="down" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === totalBlocks - 1 ? 'disabled' : ''}>&darr;</button>
-            <button type="button" data-inline-blk="dup" data-s="${sIdx}" data-b="${bIdx}">Dup</button>
-            <button type="button" data-inline-blk="del" data-s="${sIdx}" data-b="${bIdx}" class="danger">&times;</button>
-          </div>
-        </div>
-        ${innerHtml}
-      </div>
-    `;
-  }
-
   function setupScrollSpy(study, initialSectionId = null) {
     if (scrollSpyCleanup) {
       scrollSpyCleanup();
@@ -554,209 +218,46 @@ export function mount(modalOverlay, ctx) {
 
   function renderCaseStudyView(id, { preserveScroll = false, targetSection = null } = {}) {
     const study = ctx.caseStudies?.getById(id) || ctx.caseStudies?.getAll()[0];
-    if (!study) return;
+    if (!study || !ctx.caseStudyRenderer) return;
     activeStudyId = study.id;
+
+    modalOverlay.setAttribute('data-case-study', study.id);
+    modalContent.setAttribute('data-case-study', study.id);
+    cleanupReaderModule();
 
     const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
     const nextStudy = ctx.caseStudies?.getNext(study.id);
-    const sections = study.sections || [];
-    const backdropImg = (study.hero?.layout === 'mockup-placeholder' && !study.hero?.backdropImage)
-      ? ''
-      : resolveImg(study.hero?.backdropImage || study.card?.image);
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-    const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
-    const ctaUrl = study.hero?.ctaUrl || '#';
-    const ctaIsHash = ctaUrl.startsWith('#');
+    const studyModule = ctx.caseStudyModules?.get(study.id) || null;
 
-    const tocLinksHtml = sections.map((sec, idx) => `
-      <button type="button" class="cs-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
-        <span>${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}</span>
-      </button>
-    `).join('');
+    modalContent.innerHTML = ctx.caseStudyRenderer.renderCaseStudyDocument(
+      study,
+      {
+        nextStudy,
+        currentTheme,
+        inlineEditing,
+        studioOpen,
+        carouselIndexMap
+      },
+      {
+        resolveImg,
+        renderImgTag,
+        isSafeUrl: (u) => (ctx.cmsValidator ? ctx.cmsValidator.isSafeUrl(u) : true),
+        studyModule
+      }
+    );
 
-    const mobilePillsHtml = sections.map((sec, idx) => `
-      <button type="button" class="cs-mobile-pill ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
-        ${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}
-      </button>
-    `).join('');
-
-    const sectionsHtml = sections.map((sec, sIdx) => {
-      const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
-      const blocks = sec.blocks || [];
-      const blocksHtml = blocks.map((b, bIdx) => renderBlock(b, sIdx, bIdx, blocks.length)).join('');
-      return `
-        <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
-          <header class="cs-section-head">
-            ${(sec.eyebrow || inlineEditing) ? `<div class="cs-eyebrow" ${inlineAttr(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
-            ${(sec.heading || inlineEditing) ? `<h2 class="cs-section-heading" ${inlineAttr(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
-          </header>
-          <div class="cs-section-blocks">${blocksHtml}</div>
-          ${inlineEditing ? `
-            <div class="cs-inline-sec-add">
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="paragraph">+ Paragraph</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="subheading">+ Subheading</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="image-showcase">+ Image</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="callout">+ Callout</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="table">+ Table</button>
-            </div>
-          ` : ''}
-        </section>
-      `;
-    }).join('');
-
-    const studyAttachments = (study.attachments || []).filter((a) => a && a.url);
-    const studyAttachmentsHtml = studyAttachments.length > 0 ? `
-      <section class="cs-section cs-attachments-section">
-        <header class="cs-section-head">
-          <div class="cs-eyebrow">RESOURCES &amp; DELIVERABLES</div>
-          <h2 class="cs-section-heading">Attached Specifications &amp; Artifacts</h2>
-        </header>
-        <div class="cs-attachments-grid">
-          ${studyAttachments.map((att) => {
-            const resolved = resolveImg(att.url);
-            const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'FILE';
-            return `
-              <div class="cs-attachment-card">
-                <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
-                <div class="cs-attachment-info">
-                  <div class="cs-attachment-title">${esc(att.title)}</div>
-                  ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
-                </div>
-                ${resolved ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </section>
-    ` : '';
-
-    const inlineBanner = inlineEditing ? `
-      <div class="cs-inline-edit-banner">
-        <span><strong>Inline Edit Mode Active</strong> &mdash; Click any heading, paragraph, callout, metric, or caption to edit directly. Changes autosave automatically.</span>
-        <button type="button" class="cs-topbar-btn" data-cs-toggle-inline>Done Editing</button>
-      </div>
-    ` : '';
-
-    modalContent.innerHTML = `
-      <div class="cs-hero">
-        <div class="cs-topbar">
-          <div class="cs-topbar-left">
-            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Back to Selected Work">
-              <span>&larr;</span>
-              <span>Back to Work</span>
-            </button>
-            <span class="cs-topbar-brand">${esc(study.title)}</span>
-          </div>
-          <div class="cs-topbar-right">
-            <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
-              <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
-            </button>
-            <button type="button" class="cs-topbar-btn ${inlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
-              <span>${inlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
-            </button>
-            <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
-              <span>Studio CMS</span>
-            </button>
-            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
-              <span>ESC &times;</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="cs-hero-backdrop" aria-hidden="true">
-          ${backdropImg ? `<img src="${esc(backdropImg)}" alt="" />` : ''}
-        </div>
-        <div class="cs-hero-scrim" aria-hidden="true"></div>
-
-        <div class="cs-hero-stage">${renderHeroStage(study)}</div>
-      </div>
-
-      ${inlineBanner}
-
-      <div class="cs-mobile-sticky-bar">
-        <div class="cs-mobile-bar-top">
-          <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
-          <div class="cs-mobile-title">${esc(study.title)}</div>
-          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>
-        </div>
-        <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
-          ${mobilePillsHtml}
-        </div>
-      </div>
-
-      <div class="cs-body-shell">
-        <aside class="cs-sidebar" aria-label="Case Study Navigation">
-          <button type="button" class="cs-back-link" data-cs-close>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-              <path d="M13 7H1M1 7L6.5 1.5M1 7L6.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span>BACK</span>
-          </button>
-
-          <div class="cs-sidebar-header">
-            <h1 class="cs-sidebar-title">${esc(study.title)}</h1>
-            <div class="cs-sidebar-meta">${esc(study.category)} &bull; ${esc(study.year)}</div>
-          </div>
-
-          <nav class="cs-toc-nav" aria-label="Section Jump Links">
-            ${tocLinksHtml}
-          </nav>
-
-          <div class="cs-sidebar-actions">
-            ${study.hero?.ctaLabel ? (
-              ctaIsHash
-                ? `<button type="button" class="cs-sidebar-cta" data-toc-target="${esc(ctaUrl.replace(/^#/, ''))}">${esc(study.hero.ctaLabel)}</button>`
-                : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
-            ) : ''}
-            <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
-              <span>Open Case Study CMS</span>
-            </button>
-          </div>
-        </aside>
-
-        <article class="cs-content-col">
-          ${sectionsHtml}
-          ${studyAttachmentsHtml}
-
-          ${nextStudy && nextStudy.id !== study.id ? `
-            <div class="cs-next-row">
-              <button type="button" class="cs-next-btn" data-cs-next="${esc(nextStudy.id)}">
-                <span>${esc(nextStudy.title)}: ${esc(nextStudy.category.split('•')[0].trim())}</span>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                  <path d="M1 7H13M13 7L7.5 1.5M13 7L7.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </button>
-            </div>
-          ` : ''}
-        </article>
-      </div>
-
-      <footer class="cs-reader-footer">
-        <div class="cs-reader-footer-inner">
-          <div class="cs-footer-statement">Making digital products intuitive, scalable, and memorable.</div>
-          <div class="cs-footer-cols">
-            <div>
-              <div class="cs-footer-col-label">Navigate</div>
-              <div class="cs-footer-links">
-                <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
-                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>
-              </div>
-            </div>
-            <div>
-              <div class="cs-footer-col-label">Connect</div>
-              <div class="cs-footer-links">
-                <a href="mailto:Abeypaul13@gmail.com" class="cs-footer-link">Email Abey Paul</a>
-                <a href="https://www.linkedin.com/in/abeypaul" target="_blank" rel="noopener noreferrer" class="cs-footer-link">LinkedIn</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
-    `;
+    lastRenderedHash = ctx.cmsValidator?.computeStudyContentHash
+      ? ctx.cmsValidator.computeStudyContentHash(study)
+      : (ctx.cmsValidator?.computeHash?.(study) || null);
 
     bindViewInteractions(study);
     setupScrollSpy(study, targetSection);
     updateModalDocumentTitle(study, targetSection);
+
+    if (ctx.caseStudyModules?.mountReader) {
+      activeReaderCleanup = ctx.caseStudyModules.mountReader(modalContent, study, ctx);
+    }
 
     if (preserveScroll) {
       readerScroll.scrollTop = prevScroll;
@@ -976,7 +477,8 @@ export function mount(modalOverlay, ctx) {
     lightboxImg?.removeAttribute('src');
   }
 
-  function openCaseStudy(id, options = {}) {
+  async function openCaseStudy(id, options = {}) {
+    const seq = ++openRequestSeq;
     const first = ctx.caseStudies?.getAll()[0];
     const targetId = id || first?.id;
     if (!targetId) return;
@@ -987,9 +489,38 @@ export function mount(modalOverlay, ctx) {
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
+    modalOverlay.setAttribute('data-case-study', targetId);
+    modalContent.setAttribute('data-case-study', targetId);
     document.body.style.overflow = 'hidden';
 
-    renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+    const needsStudioAll = Boolean(options.openStudio || options.keepStudio);
+    const initialStudy = ctx.caseStudies?.getById(targetId);
+    const hasLoadedStudy = Boolean(initialStudy && !initialStudy._partial);
+    const hasLoadedMod = Boolean(!ctx.caseStudyModules || ctx.caseStudyModules.get(targetId));
+
+    if (initialStudy) {
+      renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+    }
+
+    if (!hasLoadedStudy && typeof ctx.caseStudies?.ensureStudyLoaded === 'function') {
+      await ctx.caseStudies.ensureStudyLoaded(targetId);
+    }
+    if (!hasLoadedMod && typeof ctx.caseStudyModules?.ensureLoaded === 'function') {
+      await ctx.caseStudyModules.ensureLoaded(targetId);
+    }
+    if (needsStudioAll && typeof ctx.caseStudies?.ensureAllLoaded === 'function') {
+      await ctx.caseStudies.ensureAllLoaded();
+    }
+    if (seq !== openRequestSeq || !modalOverlay.classList.contains('open')) return;
+
+    const latestStudy = ctx.caseStudies?.getById(targetId);
+    const latestHash = latestStudy && ctx.cmsValidator?.computeStudyContentHash
+      ? ctx.cmsValidator.computeStudyContentHash(latestStudy)
+      : null;
+
+    if (!initialStudy || !hasLoadedStudy || !hasLoadedMod || (latestHash && latestHash !== lastRenderedHash)) {
+      renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+    }
 
     if (pendingTargetSection) {
       requestAnimationFrame(() => {
@@ -999,7 +530,7 @@ export function mount(modalOverlay, ctx) {
       });
     }
 
-    if (options.openStudio || options.keepStudio) {
+    if (needsStudioAll) {
       setStudioOpen(true, options.studioTab || null);
     } else {
       setStudioOpen(false);
@@ -1018,13 +549,19 @@ export function mount(modalOverlay, ctx) {
 
   function closeModal() {
     if (!modalOverlay.classList.contains('open')) return;
+    openRequestSeq++;
     closeLightbox();
     setStudioOpen(false);
+    cleanupReaderModule();
     inlineEditing = false;
     pendingTargetSection = null;
+    activeStudyId = null;
+    lastRenderedHash = null;
     blurFocusedDescendant(modalOverlay);
     modalOverlay.classList.remove('is-inline-editing');
     modalOverlay.classList.remove('open');
+    modalOverlay.removeAttribute('data-case-study');
+    modalContent.removeAttribute('data-case-study');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     document.title = baseDocTitle;
@@ -1057,15 +594,24 @@ export function mount(modalOverlay, ctx) {
   ctx.events.on('case-studies:change', (payload = {}) => {
     if (modalOverlay.classList.contains('open') && activeStudyId && !isTypingInline) {
       const skipReasons = new Set(['update-case-study', 'update-section', 'update-block', 'inline-edit', 'update-asset-ref']);
-      if (!skipReasons.has(payload.reason) || !studioOpen) {
-        const useTarget = payload.reason === 'hydrate' && pendingTargetSection && !userManuallyScrolled;
-        renderCaseStudyView(activeStudyId, useTarget ? { targetSection: pendingTargetSection } : { preserveScroll: true });
-        if (useTarget) {
-          requestAnimationFrame(() => {
-            if (!userManuallyScrolled && pendingTargetSection) {
-              scrollToSectionInstant(pendingTargetSection);
-            }
-          });
+      const affectsActive = !payload.studyId || payload.studyId === activeStudyId || payload.reason === 'reorder' || payload.reason === 'delete';
+
+      if (affectsActive && (!skipReasons.has(payload.reason) || !studioOpen)) {
+        const curStudy = ctx.caseStudies?.getById(activeStudyId);
+        const curHash = curStudy && ctx.cmsValidator?.computeStudyContentHash
+          ? ctx.cmsValidator.computeStudyContentHash(curStudy)
+          : null;
+        const hashChanged = !curHash || curHash !== lastRenderedHash;
+        if (payload.reason !== 'hydrate' || hashChanged) {
+          const useTarget = payload.reason === 'hydrate' && pendingTargetSection && !userManuallyScrolled;
+          renderCaseStudyView(activeStudyId, useTarget ? { targetSection: pendingTargetSection } : { preserveScroll: true });
+          if (useTarget) {
+            requestAnimationFrame(() => {
+              if (!userManuallyScrolled && pendingTargetSection) {
+                scrollToSectionInstant(pendingTargetSection);
+              }
+            });
+          }
         }
       }
       if (studioOpen && studio && payload.reason === 'hydrate') {

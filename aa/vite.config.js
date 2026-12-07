@@ -16,13 +16,14 @@ function stacureModularPlugin() {
   return {
     name: 'stacure-modular-architecture',
     buildStart() {
-      buildPortfolio({ quiet: false });
+      return buildPortfolio({ quiet: false });
     },
     configureServer(server) {
       const watchTargets = [
         path.join(rootDir, 'portfolio.manifest.json'),
         path.join(rootDir, 'layers'),
         path.join(rootDir, 'sections'),
+        path.join(rootDir, 'case-studies'),
         path.join(rootDir, 'data', 'case-studies.json')
       ];
       server.watcher.add(watchTargets);
@@ -43,24 +44,25 @@ function stacureModularPlugin() {
         const isSourceFile =
           rel.startsWith(`layers${path.sep}`) ||
           rel.startsWith(`sections${path.sep}`) ||
+          rel.startsWith(`case-studies${path.sep}`) ||
           rel === `data${path.sep}case-studies.json` ||
           rel === 'portfolio.manifest.json';
 
         if (!isSourceFile) return;
 
         clearTimeout(rebuildTimer);
-        rebuildTimer = setTimeout(() => {
+        rebuildTimer = setTimeout(async () => {
           markInternalWrite(1500);
-          buildPortfolio({ quiet: false });
+          await buildPortfolio({ quiet: false });
           server.ws.send({ type: 'full-reload' });
         }, 120);
       });
 
       const cmsMiddleware = createCmsMiddleware({
         onBeforeDiskWrite: () => markInternalWrite(3000),
-        onRebuildPortfolio: () => {
+        onRebuildPortfolio: async () => {
           markInternalWrite(3000);
-          buildPortfolio({ quiet: true });
+          await buildPortfolio({ quiet: true });
         }
       });
 

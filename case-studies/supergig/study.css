@@ -1,0 +1,18 @@
+/* [CASE STUDY: supergig] Isolated SuperGIG Styles — Strictly scoped to SuperGIG */
+#case-study-modal[data-case-study="supergig"] {
+  .cs-hero-direct-item {
+    width: clamp(160px, 24vw, 240px);
+    cursor: zoom-in;
+  }
+
+  .cs-hero-direct-item img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 0px;
+  }
+}
+
+#work .project-editorial-card[data-case-id="supergig"] {
+  /* SuperGIG gallery card uses standard architectural slot layout */
+}

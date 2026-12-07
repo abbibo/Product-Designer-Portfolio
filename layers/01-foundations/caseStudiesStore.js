@@ -14,6 +14,12 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     .filter(Boolean);
 
   const seedHash = bootstrapSeed?.seedHash || computeHash(defaultStudies);
+  const studySeedHashes = { ...(bootstrapSeed?.studyHashes || {}) };
+  defaultStudies.forEach((s) => {
+    if (!s._partial && !studySeedHashes[s.id]) {
+      studySeedHashes[s.id] = computeHash(s);
+    }
+  });
 
   // Asset URL Resolution Index (Vite hashed assets + DOM registry + disk assets + IndexedDB blobs)
   const assetMap = new Map();
@@ -96,6 +102,9 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   let pendingRecoveries = []; // [{ id, title, savedAt, source, study, order }]
   let missingReferences = Array.isArray(bootstrapSeed?.missingReferences) ? [...bootstrapSeed.missingReferences] : [];
   const serverRevisionsCache = new Map();
+  const inFlightLoads = new Map();
+  let hydratePromise = null;
+  let hasAppliedLocalDrafts = false;
 
   // Undo / Redo Stacks
   const undoStack = [];
@@ -106,23 +115,41 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   let autosaveTimer = null;
   let lastAutoSnapshotAt = 0;
 
-  function pushUndoSnapshot(studyId, label = 'Edit', coalesce = false) {
+  function pushUndoSnapshot(studyId, label = 'Edit', coalesce = false, scope = null) {
     const now = Date.now();
+    const resolvedScope = scope || (studyId ? 'study' : 'workspace');
+
     if (
       coalesce &&
       undoStack.length > 0 &&
       lastUndoStudyId === studyId &&
+      undoStack[undoStack.length - 1]?.scope === resolvedScope &&
       now - lastUndoTimestamp < 900
     ) {
       lastUndoTimestamp = now;
       return;
     }
-    undoStack.push({
-      studies: clone(studies),
-      studyId,
-      label,
-      timestamp: now
-    });
+
+    if (resolvedScope === 'study' && studyId) {
+      const target = studies.find((s) => s.id === studyId);
+      if (!target) return;
+      undoStack.push({
+        scope: 'study',
+        studyId,
+        snapshot: clone(target),
+        label,
+        timestamp: now
+      });
+    } else {
+      undoStack.push({
+        scope: 'workspace',
+        studies: clone(studies),
+        studyId,
+        label,
+        timestamp: now
+      });
+    }
+
     if (undoStack.length > 40) undoStack.shift();
     redoStack.length = 0;
     lastUndoTimestamp = now;
@@ -186,6 +213,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
           const draftRecord = {
             id: s.id,
             seedHash,
+            studySeedHash: studySeedHashes[s.id] || computeHash(pub || s),
             savedAt: nowIso,
             baseRevision: Number(pub?.revision || s.revision || 1),
             contentHash: computeHash(s),
@@ -336,16 +364,24 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
         Object.entries(idbDrafts).forEach(([id, rec]) => {
           if (id === '_order' || !rec?.study) return;
           const norm = normalizeStudy(rec.study, rec.study.status || 'published');
+          if (norm) norm._partial = false;
           const pub = pubById.get(id);
-          if (rec.seedHash === seedHash) {
-            // Matching deployment seed: auto-apply editor draft seamlessly & flag recovery info
+          const expectedStudyHash = studySeedHashes[id] || '';
+          const matchesStudySeed = rec.studySeedHash
+            ? Boolean(expectedStudyHash && rec.studySeedHash === expectedStudyHash)
+            : (rec.seedHash === seedHash);
+          if (matchesStudySeed && norm) {
+            // Matching per-study deployment seed: auto-apply editor draft seamlessly without cross-study invalidation
             const idx = studies.findIndex((s) => s.id === id);
             if (idx !== -1) studies[idx] = norm;
             else studies.push(norm);
             appliedCurrentSeedDrafts = true;
+            hasAppliedLocalDrafts = true;
           } else if (
-            !pub ||
-            computeHash({ ...pub, revision: 0, updatedAt: '' }) !== computeHash({ ...norm, revision: 0, updatedAt: '' })
+            norm && (
+              !pub ||
+              computeHash({ ...pub, revision: 0, updatedAt: '', _partial: undefined }) !== computeHash({ ...norm, revision: 0, updatedAt: '', _partial: undefined })
+            )
           ) {
             // Seed changed since last edit (new deployment!): preserve safely in recovery queue without breaking deployed content!
             pendingRecoveries.push({
@@ -363,7 +399,10 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
           const reordered = [];
           idbDrafts._order.order.forEach((id) => { if (byId.has(id)) reordered.push(byId.get(id)); });
           studies.forEach((s) => { if (!idbDrafts._order.order.includes(s.id)) reordered.push(s); });
-          if (reordered.length === studies.length) studies = reordered;
+          if (reordered.length === studies.length) {
+            studies = reordered;
+            hasAppliedLocalDrafts = true;
+          }
         }
 
         // Safely migrate any legacy v1 localStorage edits without silently shadowing new builds
@@ -405,13 +444,79 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
 
   // Trigger hydration asynchronously after initial synchronous mount
   if (typeof window !== 'undefined') {
-    setTimeout(() => { hydrateAsync(); }, 0);
+    hydratePromise = new Promise((resolve) => {
+      setTimeout(() => {
+        hydrateAsync().finally(resolve);
+      }, 0);
+    });
     window.addEventListener('beforeunload', (e) => {
       if (autosaveTimer !== null || saveState.status === 'saving') {
         e.preventDefault();
         e.returnValue = '';
       }
     });
+  }
+
+  async function ensureStudyLoaded(id) {
+    if (hydratePromise) await hydratePromise;
+    const idx = studies.findIndex((s) => s.id === id);
+    if (idx === -1) return null;
+    if (!studies[idx]._partial) return clone(studies[idx]);
+
+    if (inFlightLoads.has(id)) {
+      return inFlightLoads.get(id);
+    }
+
+    const url = studies[idx].contentUrl || `data/cms/studies/${encodeURIComponent(id)}.json`;
+    const loadPromise = (async () => {
+      try {
+        if (typeof fetch !== 'function') return clone(studies[idx]);
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        const full = normalizeStudy(raw, studies[idx].status || 'published');
+        if (!full) return clone(studies[idx]);
+        full._partial = false;
+        if (!studySeedHashes[full.id]) {
+          studySeedHashes[full.id] = computeHash(full);
+        }
+
+        const pubIdx = publishedStudies.findIndex((s) => s.id === id);
+        if (pubIdx !== -1) publishedStudies[pubIdx] = clone(full);
+        else publishedStudies.push(clone(full));
+
+        const curIdx = studies.findIndex((s) => s.id === id);
+        if (curIdx !== -1 && studies[curIdx]._partial) {
+          studies[curIdx] = clone(full);
+        }
+        return getById(id);
+      } catch (err) {
+        console.warn(`[CaseStudiesStore] Could not lazy-load study "${id}" from ${url}:`, err);
+        return getById(id);
+      } finally {
+        inFlightLoads.delete(id);
+      }
+    })();
+
+    inFlightLoads.set(id, loadPromise);
+    return loadPromise;
+  }
+
+  async function ensureAllLoaded() {
+    if (hydratePromise) await hydratePromise;
+    const partialIds = studies.filter((s) => s._partial).map((s) => s.id);
+    if (partialIds.length > 0) {
+      await Promise.all(partialIds.map((id) => ensureStudyLoaded(id)));
+    }
+    return getAll();
+  }
+
+  function prefetchStudy(id) {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const target = studies.find((s) => s.id === id);
+    if (target?._partial && !inFlightLoads.has(id)) {
+      ensureStudyLoaded(id).catch(() => {});
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -463,17 +568,19 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     const matchIdx = pendingRecoveries.findIndex((r) => r.id === id);
     if (matchIdx === -1) return null;
     const rec = pendingRecoveries[matchIdx];
-    pushUndoSnapshot(id, `Recover draft for ${rec.title}`);
+    pushUndoSnapshot(id, `Recover draft for ${rec.title}`, false, 'workspace');
     const existingIdx = studies.findIndex((s) => s.id === id);
-    if (existingIdx !== -1) studies[existingIdx] = clone(rec.study);
-    else studies.unshift(clone(rec.study));
+    const recovered = clone(rec.study);
+    recovered._partial = false;
+    if (existingIdx !== -1) studies[existingIdx] = recovered;
+    else studies.push(recovered);
     pendingRecoveries.splice(matchIdx, 1);
     if (rec.source === 'legacy-browser-storage' && pendingRecoveries.every((r) => r.source !== 'legacy-browser-storage')) {
       storage?.clearLegacyLocalStorage();
     }
     scheduleAutosave('recover-draft', id);
     ctx?.events?.emit('cms:recovery-updated', { pendingRecoveries: getPendingRecoveries() });
-    return clone(rec.study);
+    return clone(recovered);
   }
 
   async function dismissRecovery(id) {
@@ -721,9 +828,14 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   }
 
   function createCaseStudy(preset = 'editorial', overrides = {}) {
-    pushUndoSnapshot(null, 'Create case study');
+    pushUndoSnapshot(null, 'Create case study', false, 'workspace');
     const newStudy = buildTemplateStudy(preset, overrides);
-    studies.unshift(newStudy);
+    newStudy._partial = false;
+    if (overrides.position === 'start') {
+      studies.unshift(newStudy);
+    } else {
+      studies.push(newStudy);
+    }
     scheduleAutosave('create-case-study', newStudy.id);
     return clone(newStudy);
   }
@@ -731,12 +843,14 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   function updateCaseStudy(id, updater, { coalesceUndo = true, reason = 'update-case-study' } = {}) {
     const idx = studies.findIndex((c) => c.id === id);
     if (idx === -1) return null;
-    pushUndoSnapshot(id, reason, coalesceUndo);
+    pushUndoSnapshot(id, reason, coalesceUndo, 'study');
     const current = clone(studies[idx]);
     const updatedRaw = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
     if (!updatedRaw.id) updatedRaw.id = current.id;
     updatedRaw.updatedAt = new Date().toISOString();
-    studies[idx] = normalizeStudy(updatedRaw, current.status || 'published');
+    const norm = normalizeStudy(updatedRaw, current.status || 'published');
+    if (norm && Array.isArray(norm.sections)) norm._partial = false;
+    studies[idx] = norm;
     scheduleAutosave(reason, studies[idx].id);
     return clone(studies[idx]);
   }
@@ -744,7 +858,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   function duplicateCaseStudy(id) {
     const src = studies.find((c) => c.id === id);
     if (!src) return null;
-    pushUndoSnapshot(id, `Duplicate ${src.title}`);
+    pushUndoSnapshot(id, `Duplicate ${src.title}`, false, 'workspace');
     const existingIds = new Set(studies.map((c) => c.id));
     const copy = clone(src);
     copy.id = uniqueId(`${src.id}-copy`, existingIds);
@@ -762,7 +876,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     const target = studies.find((c) => c.id === id);
     if (!target) return false;
 
-    pushUndoSnapshot(id, `Delete ${target.title}`);
+    pushUndoSnapshot(id, `Delete ${target.title}`, false, 'workspace');
     // Save safety backup before delete!
     await createSnapshot(id, `Pre-delete backup of "${target.title}"`, 'pre-delete');
     await createSnapshot('_workspace', `Workspace backup before deleting "${target.title}"`, 'pre-delete');
@@ -785,7 +899,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= studies.length || toIdx >= studies.length) {
       return false;
     }
-    pushUndoSnapshot(studies[fromIdx]?.id, 'Reorder case studies');
+    pushUndoSnapshot(studies[fromIdx]?.id, 'Reorder case studies', false, 'workspace');
     const [item] = studies.splice(fromIdx, 1);
     studies.splice(toIdx, 0, item);
     scheduleAutosave('reorder-case-studies', item?.id);
@@ -960,18 +1074,33 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   }
 
   // -------------------------------------------------------------------------
-  // UNDO / REDO
+  // UNDO / REDO (Per-study scoped for content edits, workspace scoped for list changes)
   // -------------------------------------------------------------------------
   function undo() {
     if (undoStack.length === 0) return null;
     const snap = undoStack.pop();
-    redoStack.push({
-      studies: clone(studies),
-      studyId: snap.studyId,
-      label: snap.label,
-      timestamp: Date.now()
-    });
-    studies = clone(snap.studies);
+    if (snap.scope === 'study' && snap.studyId) {
+      const idx = studies.findIndex((s) => s.id === snap.studyId);
+      redoStack.push({
+        scope: 'study',
+        studyId: snap.studyId,
+        snapshot: idx !== -1 ? clone(studies[idx]) : null,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      if (idx !== -1 && snap.snapshot) {
+        studies[idx] = clone(snap.snapshot);
+      }
+    } else {
+      redoStack.push({
+        scope: 'workspace',
+        studies: clone(studies),
+        studyId: snap.studyId,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      studies = clone(snap.studies);
+    }
     scheduleAutosave('undo', snap.studyId);
     return snap;
   }
@@ -979,13 +1108,28 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   function redo() {
     if (redoStack.length === 0) return null;
     const snap = redoStack.pop();
-    undoStack.push({
-      studies: clone(studies),
-      studyId: snap.studyId,
-      label: snap.label,
-      timestamp: Date.now()
-    });
-    studies = clone(snap.studies);
+    if (snap.scope === 'study' && snap.studyId) {
+      const idx = studies.findIndex((s) => s.id === snap.studyId);
+      undoStack.push({
+        scope: 'study',
+        studyId: snap.studyId,
+        snapshot: idx !== -1 ? clone(studies[idx]) : null,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      if (idx !== -1 && snap.snapshot) {
+        studies[idx] = clone(snap.snapshot);
+      }
+    } else {
+      undoStack.push({
+        scope: 'workspace',
+        studies: clone(studies),
+        studyId: snap.studyId,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      studies = clone(snap.studies);
+    }
     scheduleAutosave('redo', snap.studyId);
     return snap;
   }
@@ -999,6 +1143,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   }
 
   async function publishStudy(studyId) {
+    await ensureStudyLoaded(studyId);
     const idx = studies.findIndex((s) => s.id === studyId);
     if (idx === -1) return { ok: false, error: 'Case study not found.' };
     const candidate = clone(studies[idx]);
@@ -1072,11 +1217,13 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     await storage?.saveDraft(studyId, {
       id: studyId,
       seedHash,
+      studySeedHash: studySeedHashes[studyId] || computeHash(prevPub || candidate),
       savedAt: candidate.updatedAt,
       baseRevision: candidate.revision,
       contentHash: computeHash(candidate),
       study: candidate
     });
+    hasAppliedLocalDrafts = true;
     saveState.lastPublishedAt = candidate.updatedAt;
     saveState.lastSavedAt = candidate.updatedAt;
     saveState.status = 'published';
@@ -1085,6 +1232,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   }
 
   async function publishAll(summary = 'Published all case studies') {
+    await ensureAllLoaded();
     const validation = validator ? validator.validateWorkspace(studies) : { valid: true, errors: [] };
     if (!validation.valid) {
       return { ok: false, error: validation.errors[0]?.message || 'Validation failed.', validation };
@@ -1145,6 +1293,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
         await storage?.saveDraft(s.id, {
           id: s.id,
           seedHash,
+          studySeedHash: studySeedHashes[s.id] || computeHash(defaultById.get(s.id) || s),
           savedAt: nowIso,
           baseRevision: s.revision,
           contentHash: computeHash(s),
@@ -1261,7 +1410,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     const match = revs.find((r) => r.revId === revId);
     if (!match || !match.snapshot) throw new Error('Revision snapshot not found.');
 
-    pushUndoSnapshot(studyId, `Restore version ${revId}`);
+    pushUndoSnapshot(studyId, `Restore version ${revId}`, false, studyId === '_workspace' ? 'workspace' : 'study');
     await createSnapshot(studyId, `Safety backup before restoring ${revId}`, 'pre-restore');
 
     if (studyId === '_workspace' && Array.isArray(match.snapshot)) {
@@ -1293,7 +1442,19 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   // -------------------------------------------------------------------------
   function getAssets() {
     const usageMap = new Map();
+    const loadedIds = new Set(studies.filter((s) => !s._partial).map((s) => s.id));
+    for (const a of assetRecords.values()) {
+      if (Array.isArray(a.usedBy)) {
+        a.usedBy.forEach((sid) => {
+          if (!loadedIds.has(sid)) {
+            if (!usageMap.has(a.path)) usageMap.set(a.path, new Set());
+            usageMap.get(a.path).add(sid);
+          }
+        });
+      }
+    }
     for (const s of studies) {
+      if (s._partial) continue;
       const refs = validator ? validator.extractAssetRefs(s) : [];
       for (const ref of refs) {
         const clean = ref.url.replace(/^\.\//, '');
@@ -1341,7 +1502,8 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
         headers: {
           'Content-Type': file.type || 'application/octet-stream',
           'X-File-Name': encodeURIComponent(filename),
-          'X-Asset-Alt': encodeURIComponent(meta.alt || '')
+          'X-Asset-Alt': encodeURIComponent(meta.alt || ''),
+          ...(meta.studyId ? { 'X-Study-Id': encodeURIComponent(meta.studyId) } : {})
         },
         body: file
       });
@@ -1463,6 +1625,9 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     const issues = [];
     const list = targetStudyId ? studies.filter((s) => s.id === targetStudyId) : studies;
     for (const s of list) {
+      if (s._partial && Array.isArray(missingReferences)) {
+        missingReferences.filter((m) => m.studyId === s.id).forEach((m) => issues.push({ ...m }));
+      }
       const refs = validator ? validator.extractAssetRefs(s) : [];
       for (const ref of refs) {
         const url = ref.url;
@@ -1551,9 +1716,9 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
       throw new Error(check.errors[0]?.message || 'Imported JSON failed schema validation.');
     }
 
-    pushUndoSnapshot(null, 'Import JSON workspace');
+    pushUndoSnapshot(null, 'Import JSON workspace', false, 'workspace');
     await createSnapshot('_workspace', 'Backup before JSON import', 'pre-import');
-    studies = normalized;
+    studies = normalized.map((s) => ({ ...s, _partial: false }));
     scheduleAutosave('import-json');
     return getAll();
   }
@@ -1563,9 +1728,10 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
   }
 
   async function resetToDefaults() {
-    pushUndoSnapshot(null, 'Reset to defaults');
+    pushUndoSnapshot(null, 'Reset to defaults', false, 'workspace');
     await createSnapshot('_workspace', 'Backup before resetting to built-in defaults', 'pre-reset');
     studies = clone(defaultStudies);
+    hasAppliedLocalDrafts = false;
     await storage?.clearAllDrafts();
     storage?.clearLegacyLocalStorage();
     if (serverConnected) {
@@ -1577,7 +1743,7 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
 
   function isCustomized() {
     const { dirtyIds, orderDirty } = computeDirtyState();
-    return dirtyIds.length > 0 || orderDirty || computeHash(studies) !== seedHash;
+    return dirtyIds.length > 0 || orderDirty || hasAppliedLocalDrafts;
   }
 
   return {
@@ -1586,6 +1752,9 @@ export function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, boo
     getPublishedForGallery,
     getById,
     getNext,
+    ensureStudyLoaded,
+    ensureAllLoaded,
+    prefetchStudy,
     resolveAssetUrl,
     getAssetMeta,
     isCustomized,

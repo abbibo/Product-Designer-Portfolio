@@ -35,6 +35,16 @@ export function mount(sectionEl, ctx) {
   let lastProgress = -1;
   let activeCardIndex = 0;
   let rafId = null;
+  let cardCleanups = [];
+
+  function cleanupCardInteractions() {
+    while (cardCleanups.length > 0) {
+      const fn = cardCleanups.pop();
+      try {
+        if (typeof fn === 'function') fn();
+      } catch (_) {}
+    }
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -47,48 +57,6 @@ export function mount(sectionEl, ctx) {
 
   function isHorizontalDisabled() {
     return Boolean((reducedMotionQuery && reducedMotionQuery.matches) || (shortViewportQuery && shortViewportQuery.matches));
-  }
-
-  function renderHudControls(hudType) {
-    if (hudType === 'ring-biometrics') {
-      return `
-        <div class="mockup-controls-row">
-          <button type="button" class="pill-badge mockup-switch-btn active" data-ring-metric="sleep">Sleep</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="recovery">Recovery</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="readiness">Readiness</button>
-        </div>
-      `;
-    }
-    return '';
-  }
-
-  function renderHudOverlay(hudType) {
-    if (hudType === 'ring-biometrics') {
-      return `
-        <div class="mockup-hud-pill mono hud-bottom-right">
-          <div class="hud-sublabel">CIRCADIAN READINESS:</div>
-          <div class="hud-score-row">
-            <span id="ring-score-val" class="hud-score-big">92</span>
-            <span class="hud-score-denom">/ 100</span>
-          </div>
-          <div id="ring-score-desc" class="hud-score-desc">Optimal Sleep Quality: 8h 12m</div>
-        </div>
-      `;
-    }
-    return '';
-  }
-
-  function renderMockupPlaceholder(cs, card) {
-    const label = card.placeholderLabel || `${cs.title} presentation mockup`;
-    const note = card.placeholderNote || 'Add a custom showcase mockup here (1740 × 960 px). Live MVP screens, flows, and V2 designs open inside the case study.';
-    return `
-      <div class="mockup-placeholder-slot" role="region" aria-label="Reserved mockup slot for ${esc(cs.title)}">
-        <div class="mockup-placeholder-kicker mono">Mockup slot &bull; Reserved</div>
-        <div class="mockup-placeholder-title">${esc(label)}</div>
-        <p class="mockup-placeholder-desc">${esc(note)}</p>
-        <span class="mockup-placeholder-spec mono">Placeholder &bull; No generated mockup</span>
-      </div>
-    `;
   }
 
   function getCards() {
@@ -251,64 +219,22 @@ export function mount(sectionEl, ctx) {
       ? ctx.caseStudies.getPublishedForGallery()
       : ctx.caseStudies.getAll();
 
-    listEl.innerHTML = studies.map((cs, idx) => {
-      const card = cs.card || {};
-      const reverseCls = idx % 2 === 1 ? 'reverse-grid' : '';
-      const activeCls = idx === 0 ? 'is-active' : '';
-      const rawCardImg = card.mockupPlaceholder ? '' : (card.image || cs.hero?.frames?.[0]?.image || '');
-      const imgUrl = rawCardImg ? ctx.caseStudies.resolveAssetUrl(rawCardImg) : '';
-      const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${esc(tag)}</span>`).join('');
+    if (ctx.cardRenderer) {
+      listEl.innerHTML = ctx.cardRenderer.renderProjectsCardsHtml(studies, {
+        resolveAssetUrl: (u) => ctx.caseStudies.resolveAssetUrl(u),
+        getModule: (id) => ctx.caseStudyModules?.get(id),
+        getHud: (hudType) => ctx.caseStudyModules?.getHud(hudType),
+        activeIdx: 0
+      });
+    }
 
-      return `
-        <article class="project-editorial-card surface-card ${reverseCls} ${activeCls}" data-cursor="${esc(cs.title.toUpperCase())}" data-case-id="${esc(cs.id)}">
-          <div class="project-visual-col">
-            <div class="mockup-browser-frame">
-              <div class="mockup-browser-header">
-                <div class="mockup-window-dots" aria-hidden="true">
-                  <span class="mockup-dot red"></span>
-                  <span class="mockup-dot yellow"></span>
-                  <span class="mockup-dot green"></span>
-                </div>
-                <div class="mockup-url-bar mono">${esc(card.urlBar || `${cs.id}.app`)}</div>
-                ${renderHudControls(card.hudType)}
-              </div>
-              <div class="mockup-browser-body">
-                ${imgUrl
-                  ? `<img src="${esc(imgUrl)}" data-raw-src="${esc(rawCardImg)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
-                  : renderMockupPlaceholder(cs, card)}
-                ${renderHudOverlay(card.hudType)}
-              </div>
-            </div>
-          </div>
-
-          <div class="project-info-col">
-            <div class="project-meta-pill-strip">
-              <span class="pill-badge">${esc(cs.category)}</span>
-              <span class="project-year-pill mono">${esc(cs.year)}</span>
-            </div>
-            <h3 class="project-title-editorial display-font">${esc(cs.title)}</h3>
-            <p class="project-summary-copy">${esc(card.summary || cs.subtitle)}</p>
-            <div class="project-details-grid">
-              <div class="detail-cell">
-                <div class="detail-unit-title mono">My Role</div>
-                <div class="detail-unit-val">${esc(card.roleLabel || cs.role)}</div>
-              </div>
-              <div class="detail-cell">
-                <div class="detail-unit-title mono">${esc(card.impactLabel || 'Impact')}</div>
-                <div class="detail-unit-val">${esc(card.impactValue || 'Case Study')}</div>
-              </div>
-            </div>
-            <div class="project-stack-tags">${stackHtml}</div>
-            <button type="button" class="btn-open-case-study" data-case-trigger="${esc(cs.id)}" aria-label="Open ${esc(cs.title)} Case Study">
-              <span>View Case Study</span>
-              <svg class="btn-dot-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="15" cy="8" r="1.4"/><circle cx="17" cy="10" r="1.4"/><circle cx="17" cy="14" r="1.4"/><circle cx="15" cy="16" r="1.4"/>
-              </svg>
-            </button>
-          </div>
-        </article>
-      `;
-    }).join('');
+    if (counterEl) {
+      const clampedIdx = Math.min(activeCardIndex, Math.max(0, studies.length - 1));
+      const num = String(clampedIdx + 1).padStart(2, '0');
+      const total = String(studies.length).padStart(2, '0');
+      const title = studies[clampedIdx]?.title ? studies[clampedIdx].title.toUpperCase() : 'SELECTED WORKS';
+      counterEl.textContent = `${num} / ${total} • ${title}`;
+    }
 
     listEl.querySelectorAll('img[data-raw-src]').forEach((img) => {
       const raw = img.getAttribute('data-raw-src');
@@ -323,47 +249,49 @@ export function mount(sectionEl, ctx) {
   }
 
   function bindCardInteractions() {
-    // 1. Live Mockup: Wowra Ring Biometric Switcher
-    const ringModes = sectionEl.querySelectorAll('[data-ring-metric]');
-    const ringScore = sectionEl.querySelector('#ring-score-val');
-    const ringDesc = sectionEl.querySelector('#ring-score-desc');
-    const ringData = {
-      sleep: { val: '92', text: 'Optimal Sleep Quality: 8h 12m' },
-      recovery: { val: '88', text: 'Metabolic Recovery: Ready for Peak Activity' },
-      readiness: { val: '95', text: 'High Circadian Alignment Score' }
-    };
-
-    ringModes.forEach((modeBtn) => {
-      modeBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        ringModes.forEach((b) => b.classList.remove('active'));
-        modeBtn.classList.add('active');
-        const m = modeBtn.getAttribute('data-ring-metric');
-        if (ringScore && ringDesc && ringData[m]) {
-          ringScore.textContent = ringData[m].val;
-          ringDesc.textContent = ringData[m].text;
-        }
-        ctx.audio?.click();
-      });
-    });
-
-    // 3. Open Case Study via button OR clicking anywhere on the card
-    sectionEl.querySelectorAll('[data-case-trigger]').forEach((trigger) => {
-      trigger.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const id = trigger.getAttribute('data-case-trigger');
-        ctx.events.emit('case-study:open', { id, returnFocusEl: trigger });
-      });
-    });
+    cleanupCardInteractions();
 
     sectionEl.querySelectorAll('.project-editorial-card[data-case-id]').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('button, a, .mockup-controls-row')) return;
-        const id = card.getAttribute('data-case-id');
-        const trigger = card.querySelector('[data-case-trigger]') || card;
-        ctx.events.emit('case-study:open', { id, returnFocusEl: trigger });
+      const id = card.getAttribute('data-case-id');
+      const study = ctx.caseStudies?.getById(id) || { id, card: {} };
+
+      if (ctx.caseStudyModules?.mountCard) {
+        const modCleanup = ctx.caseStudyModules.mountCard(card, study, ctx);
+        if (typeof modCleanup === 'function') cardCleanups.push(modCleanup);
+      }
+
+      const triggerPrefetch = () => {
+        if (id && typeof ctx.caseStudies?.prefetchStudy === 'function') {
+          ctx.caseStudies.prefetchStudy(id);
+        }
+        if (id && typeof ctx.caseStudyModules?.ensureLoaded === 'function') {
+          ctx.caseStudyModules.ensureLoaded(id);
+        }
+      };
+
+      const triggerBtn = card.querySelector('[data-case-trigger]');
+      if (triggerBtn) {
+        const onTriggerClick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          ctx.events.emit('case-study:open', { id, returnFocusEl: triggerBtn });
+        };
+        triggerBtn.addEventListener('click', onTriggerClick);
+        cardCleanups.push(() => triggerBtn.removeEventListener('click', onTriggerClick));
+      }
+
+      const onCardClick = (e) => {
+        if (e.target.closest('button, a, [data-card-interactive], .mockup-controls-row')) return;
+        ctx.events.emit('case-study:open', { id, returnFocusEl: triggerBtn || card });
+      };
+
+      card.addEventListener('click', onCardClick);
+      card.addEventListener('pointerenter', triggerPrefetch, { passive: true });
+      card.addEventListener('focusin', triggerPrefetch, { passive: true });
+      cardCleanups.push(() => {
+        card.removeEventListener('click', onCardClick);
+        card.removeEventListener('pointerenter', triggerPrefetch);
+        card.removeEventListener('focusin', triggerPrefetch);
       });
     });
   }
@@ -431,7 +359,7 @@ export function mount(sectionEl, ctx) {
     });
   });
 
-  if (ctx.caseStudies?.isCustomized()) {
+  if (ctx.caseStudies?.isCustomized() || (listEl && !listEl.querySelector('.project-editorial-card'))) {
     renderCardsFromStore();
   } else {
     bindCardInteractions();
@@ -468,6 +396,7 @@ export function mount(sectionEl, ctx) {
   measureAndLayout();
 
   ctx.registerSection(meta, sectionEl, () => {
+    cleanupCardInteractions();
     window.removeEventListener('scroll', scheduleUpdate);
     window.removeEventListener('resize', onResizeOrReady);
     window.removeEventListener('load', onResizeOrReady);

@@ -1,0 +1,213 @@
+{
+  "id": "realistic-green",
+  "title": "Realistic Green",
+  "subtitle": "Gamified climate-tech and ESG curriculum portal for universities and enterprises",
+  "category": "EdTech • Enterprise LMS",
+  "fullCategory": "Interactive Enterprise LMS & Knowledge Platform",
+  "client": "Realistic Green Education Group",
+  "year": "2026",
+  "country": "USA",
+  "role": "Product Designer & Design Strategist",
+  "duration": "3.5 Months (2026)",
+  "card": {
+    "summary": "Gamified enterprise climate technology and environmental engineering curriculum portal built for universities and corporate ESG compliance teams.",
+    "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+    "imageAlt": "Realistic Green Enterprise LMS Platform Mockup",
+    "urlBar": "realisticgreen.edu/curriculum",
+    "roleLabel": "Product Designer & Strategist",
+    "impactLabel": "Completion",
+    "impactValue": "3.4x Module Finish Rate",
+    "stack": [
+      "Enterprise UX",
+      "Gamification Engine",
+      "Component Matrix",
+      "Accessibility AA"
+    ],
+    "hudType": "none"
+  },
+  "hero": {
+    "layout": "browser-frame",
+    "backdropImage": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+    "accentColor": "#22c55e",
+    "urlBar": "realisticgreen.edu/curriculum",
+    "ctaLabel": "View Curriculum System",
+    "ctaUrl": "#system",
+    "frames": [
+      {
+        "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+        "caption": "Unified Course & Sandbox Lab Portal",
+        "deviceLabel": "LMS Web App"
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "tldr",
+      "navLabel": "TL;DR",
+      "eyebrow": "TL;DR",
+      "heading": "Overview",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "rg-ov-p",
+          "type": "paragraph",
+          "text": "Realistic Green is an enterprise education portal delivering interactive climate technology, ESG compliance, and environmental engineering courses for university engineering students, corporate sustainability officers, and academic faculty."
+        },
+        {
+          "id": "rg-meta",
+          "type": "metadata-grid",
+          "items": [
+            {
+              "label": "Role",
+              "values": [
+                "Product Designer",
+                "Design Strategist"
+              ]
+            },
+            {
+              "label": "Timeline",
+              "values": [
+                "3.5 Months (2026)"
+              ]
+            },
+            {
+              "label": "Client",
+              "values": [
+                "Realistic Green Education Group",
+                "USA"
+              ]
+            },
+            {
+              "label": "Skills",
+              "values": [
+                "Enterprise UX",
+                "Gamification Mechanics",
+                "Responsive Web",
+                "Design Systems"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "challenge",
+      "navLabel": "Challenge",
+      "eyebrow": "The Problem",
+      "heading": "Corporate compliance and university LMS platforms suffer from 80%+ dropout rates and passive lecture fatigue.",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "rg-quote",
+          "type": "quote",
+          "quote": "Students watched hours of static sustainability videos without ever testing real-world emissions or supply-chain models — and educators were stuck grading across disconnected tools.",
+          "attribution": "Synthesis from 40 university educator journey mapping sessions"
+        },
+        {
+          "id": "rg-obj",
+          "type": "bullet-list",
+          "title": "Core Project Objectives",
+          "style": "numbered",
+          "items": [
+            "Transform passive video lectures into interactive sandbox learning simulations",
+            "Provide educators with real-time student engagement analytics and automated feedback modules",
+            "Create a responsive web platform that performs smoothly even in low-bandwidth university environments"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "discovery",
+      "navLabel": "Discovery",
+      "eyebrow": "Research",
+      "heading": "Auditing Canvas, Coursera, and Blackboard alongside 40 academic faculty",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "rg-pain-cards",
+          "type": "step-cards-grid",
+          "columns": 3,
+          "cards": [
+            {
+              "label": "[1] WORKFLOW",
+              "title": "Disjointed Submissions",
+              "body": "Assignment uploads, rubrics, and educator comments lived in separate tabs, stalling feedback loops."
+            },
+            {
+              "label": "[2] PEDAGOGY",
+              "title": "Zero Applied Sandboxes",
+              "body": "Lack of real-world problem-solving exercises left ESG compliance trainees disengaged."
+            },
+            {
+              "label": "[3] ACCESSIBILITY",
+              "title": "Broken Mobile Views",
+              "body": "Non-responsive layouts prevented students on campus transit or low-bandwidth networks from studying."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "system",
+      "navLabel": "System & UX",
+      "eyebrow": "Architecture & System",
+      "heading": "Unified Course Dashboard -> Sandbox Lab -> Verified Credentials Vault",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "rg-split",
+          "type": "split-two-col",
+          "left": {
+            "title": "Eco-Tech Design System",
+            "text": "Crafted the Eco-Tech component matrix pairing warm earthy neutrals with crisp WCAG AA accessible typography engineered for low-bandwidth rendering."
+          },
+          "right": {
+            "title": "Gamified Milestone Engine",
+            "text": "Designed a milestone badge rewards system and dynamic cohort progress visualization to sustain momentum across multi-week engineering tracks."
+          }
+        },
+        {
+          "id": "rg-img",
+          "type": "image-showcase",
+          "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
+          "frame": "browser",
+          "caption": "Interactive ESG curriculum workspace combining sandbox simulations with live cohort progress."
+        }
+      ]
+    },
+    {
+      "id": "outcomes",
+      "navLabel": "Outcomes",
+      "eyebrow": "Verified Impact",
+      "heading": "3.4x module completion across 18 North American university departments",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "rg-metrics",
+          "type": "metrics-row",
+          "metrics": [
+            {
+              "value": "3.4x",
+              "label": "Module Completion",
+              "context": "Improvement over passive video baseline"
+            },
+            {
+              "value": "18",
+              "label": "University Depts",
+              "context": "Active adoption across North America"
+            },
+            {
+              "value": "#1",
+              "label": "Student Usability",
+              "context": "Ranked top platform in ESG Academic Reviews"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "status": "published",
+  "updatedAt": "2026-12-05T12:23:06.864Z",
+  "revision": 1,
+  "attachments": []
+}

@@ -24,6 +24,7 @@
       "Usability Audit"
     ],
     "hudType": "none",
+    "layout": "standard",
     "mockupPlaceholder": true,
     "placeholderLabel": "SuperGIG presentation mockup",
     "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."

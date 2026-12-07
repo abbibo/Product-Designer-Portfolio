@@ -1,0 +1,103 @@
+/* [CASE STUDY: wowra-ring] Isolated Styles — Scoped exclusively to Wowra Ring */
+#work .project-editorial-card[data-case-id="wowra-ring"] {
+  .mockup-controls-row {
+    margin-left: auto;
+    display: flex;
+    gap: 5px;
+  }
+
+  .mockup-switch-btn {
+    padding: 3px 8px;
+    font-size: 10.5px;
+    border-radius: 30px;
+    transition: var(--t-fast);
+  }
+
+  .mockup-switch-btn.active {
+    background: var(--color-surface-dark);
+    color: var(--color-white);
+    border-color: var(--color-surface-dark);
+  }
+
+  .mockup-hud-pill {
+    position: absolute;
+    padding: 9px 13px;
+    background: rgba(15, 16, 19, 0.88);
+    backdrop-filter: blur(10px);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+    font-size: 11.5px;
+    z-index: 10;
+  }
+
+  .hud-bottom-left {
+    bottom: 12px;
+    left: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .hud-bottom-right {
+    bottom: 12px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: right;
+  }
+
+  .hud-label,
+  .hud-sublabel,
+  .hud-score-desc {
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .hud-value {
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+
+  .hud-delta {
+    color: #4ADE80;
+    font-weight: 600;
+  }
+
+  .hud-sublabel {
+    font-size: 9.5px;
+  }
+
+  .hud-score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+
+  .hud-score-big {
+    color: #F8F7EB;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .hud-score-denom {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .hud-score-desc {
+    font-size: 10.5px;
+  }
+}
+
+[data-theme="dark"] #work .project-editorial-card[data-case-id="wowra-ring"] {
+  .mockup-switch-btn.active {
+    background: var(--text-main);
+    border-color: var(--text-main);
+    color: #0F1013;
+  }
+}
+
+#case-study-modal[data-case-study="wowra-ring"] {
+  /* Wowra Ring reader-scoped overrides */
+}

@@ -1,17 +1,23 @@
 /**
  * STACURE MODULAR PORTFOLIO ASSEMBLER & VALIDATOR
- * Reads portfolio.manifest.json, validates uniqueness of every Layer and Section,
- * syncs normalized CMS data & assets, generates dynamic #work cards & asset registry,
- * and builds index.html, css/stacure.css, js/stacure.js (plus mirrors in aa/).
+ * Reads portfolio.manifest.json + isolated case-studies/<id>/ modules,
+ * validates Layers, Sections, and per-study CSS isolation boundaries,
+ * renders SSR #work cards via isomorphic cardRenderer, emits lean summary seeds
+ * for lazy runtime hydration, and compiles index.html, css/stacure.css, js/stacure.js (+ mirrors in aa/).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createCmsValidator } from '../layers/01-foundations/cmsValidator.js';
+import { createCaseStudyModuleRegistry } from '../layers/01-foundations/caseStudyModules.js';
+import { createCaseStudyCardRenderer } from '../layers/01-foundations/caseStudyCardRenderer.js';
 import {
   ROOT_DIR,
+  CMS_PATHS,
   ensureMigrated,
   compileCaseStudiesJson,
+  discoverCaseStudyModules,
   loadFullCmsState,
   syncAssetsToAa,
   extractStudyAssetRefs,
@@ -20,6 +26,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const validator = createCmsValidator();
 
 function readText(relPath) {
   return fs.readFileSync(path.join(ROOT_DIR, relPath), 'utf8');
@@ -89,6 +96,244 @@ function validateManifest(manifest) {
   }
 }
 
+function stripCssCommentsPreservingStrings(cssText) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < cssText.length; i++) {
+    const ch = cssText[i];
+    const next = cssText[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < cssText.length) {
+        out += next;
+        i++;
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < cssText.length && !(cssText[i] === '*' && cssText[i + 1] === '/')) {
+        i++;
+      }
+      i++; // Skip closing '/'
+      out += ' ';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function splitTopLevelSelectors(selectorList) {
+  const parts = [];
+  let buf = '';
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let quote = null;
+
+  for (let i = 0; i < selectorList.length; i++) {
+    const ch = selectorList[i];
+    if (quote) {
+      buf += ch;
+      if (ch === '\\' && i + 1 < selectorList.length) {
+        buf += selectorList[++i];
+      } else if (ch === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      buf += ch;
+      continue;
+    }
+    if (ch === '(') parenDepth++;
+    else if (ch === ')' && parenDepth > 0) parenDepth--;
+    else if (ch === '[') bracketDepth++;
+    else if (ch === ']' && bracketDepth > 0) bracketDepth--;
+    else if (ch === ',' && parenDepth === 0 && bracketDepth === 0) {
+      if (buf.trim()) parts.push(buf.trim());
+      buf = '';
+      continue;
+    }
+    buf += ch;
+  }
+  if (buf.trim()) parts.push(buf.trim());
+  return parts;
+}
+
+function hasStudyScopeSelector(sel, studyId) {
+  const scopeRe = /\[data-case-(?:study|id)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s\]]+))\]/g;
+  let m;
+  while ((m = scopeRe.exec(sel)) !== null) {
+    const matchedId = m[1] ?? m[2] ?? m[3];
+    if (matchedId === studyId) return true;
+  }
+  return false;
+}
+
+/**
+ * Enforces strict CSS isolation for per-case-study stylesheets (`case-studies/<id>/study.css`):
+ * - Every top-level selector (including inside @media/@supports/@container/@layer) must scope to
+ *   `[data-case-study="<id>"]` or `[data-case-id="<id>"]`.
+ * - Zero cross-study selectors (`[data-case-study="<other>"]` or `[data-case-id="<other>"]`).
+ * - Any `@keyframes` name must start with `<id>-`.
+ * - Disallows `@import` or arbitrary global at-rules.
+ */
+export function validateCaseStudyCss(studyId, cssText) {
+  const cleaned = stripCssCommentsPreservingStrings(String(cssText || ''));
+
+  const crossRefRe = /\[data-case-(?:study|id)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s\]]+))\]/g;
+  let crossMatch;
+  while ((crossMatch = crossRefRe.exec(cleaned)) !== null) {
+    const referencedId = crossMatch[1] ?? crossMatch[2] ?? crossMatch[3];
+    if (referencedId && referencedId !== studyId) {
+      throw new Error(
+        `[Stacure Builder] CSS isolation violation in case-studies/${studyId}/study.css: references another case study "${referencedId}".`
+      );
+    }
+  }
+
+  function validateBlock(blockCss) {
+    let i = 0;
+    const len = blockCss.length;
+
+    while (i < len) {
+      while (i < len && /\s/.test(blockCss[i])) i++;
+      if (i >= len) break;
+
+      let prelude = '';
+      let quote = null;
+      let parenDepth = 0;
+      let bracketDepth = 0;
+      let foundOpen = false;
+      let foundSemi = false;
+
+      while (i < len) {
+        const ch = blockCss[i];
+        if (quote) {
+          prelude += ch;
+          if (ch === '\\' && i + 1 < len) prelude += blockCss[++i];
+          else if (ch === quote) quote = null;
+          i++;
+          continue;
+        }
+        if (ch === '"' || ch === "'") {
+          quote = ch;
+          prelude += ch;
+          i++;
+          continue;
+        }
+        if (ch === '(') parenDepth++;
+        else if (ch === ')' && parenDepth > 0) parenDepth--;
+        else if (ch === '[') bracketDepth++;
+        else if (ch === ']' && bracketDepth > 0) bracketDepth--;
+        else if (ch === '{' && parenDepth === 0 && bracketDepth === 0) {
+          i++;
+          foundOpen = true;
+          break;
+        } else if (ch === ';' && parenDepth === 0 && bracketDepth === 0) {
+          i++;
+          foundSemi = true;
+          break;
+        }
+        prelude += ch;
+        i++;
+      }
+
+      const header = prelude.trim();
+      if (foundSemi) {
+        if (/^@import\b/i.test(header)) {
+          throw new Error(
+            `[Stacure Builder] Disallowed @import in case-studies/${studyId}/study.css.`
+          );
+        }
+        continue;
+      }
+
+      if (!foundOpen) {
+        if (header) {
+          throw new Error(
+            `[Stacure Builder] Malformed CSS prelude "${header}" in case-studies/${studyId}/study.css.`
+          );
+        }
+        break;
+      }
+
+      // Read balanced block body `{ ... }`
+      const bodyStart = i;
+      let depth = 1;
+      quote = null;
+      while (i < len && depth > 0) {
+        const ch = blockCss[i];
+        if (quote) {
+          if (ch === '\\' && i + 1 < len) i++;
+          else if (ch === quote) quote = null;
+        } else if (ch === '"' || ch === "'") {
+          quote = ch;
+        } else if (ch === '{') {
+          depth++;
+        } else if (ch === '}') {
+          depth--;
+        }
+        i++;
+      }
+      if (depth !== 0) {
+        throw new Error(
+          `[Stacure Builder] Unclosed CSS block "${header}" in case-studies/${studyId}/study.css.`
+        );
+      }
+      const bodyCss = blockCss.slice(bodyStart, i - 1);
+
+      if (/^@(?:-\w+-)?keyframes\b/i.test(header)) {
+        const kfMatch = header.match(/^@(?:-\w+-)?keyframes\s+["']?([^\s"'{}]+)/i);
+        const kfName = kfMatch?.[1] || '';
+        if (!kfName.startsWith(`${studyId}-`)) {
+          throw new Error(
+            `[Stacure Builder] @keyframes "${kfName}" in case-studies/${studyId}/study.css must be prefixed with "${studyId}-".`
+          );
+        }
+        continue;
+      }
+
+      if (/^@(?:media|supports|container|layer)\b/i.test(header)) {
+        validateBlock(bodyCss);
+        continue;
+      }
+
+      if (header.startsWith('@')) {
+        throw new Error(
+          `[Stacure Builder] Disallowed at-rule "${header}" in case-studies/${studyId}/study.css.`
+        );
+      }
+
+      const selectors = splitTopLevelSelectors(header);
+      if (selectors.length === 0) {
+        throw new Error(
+          `[Stacure Builder] Empty CSS selector in case-studies/${studyId}/study.css.`
+        );
+      }
+      for (const sel of selectors) {
+        if (!hasStudyScopeSelector(sel, studyId)) {
+          throw new Error(
+            `[Stacure Builder] Unscoped selector "${sel}" in case-studies/${studyId}/study.css. Scope all top-level selectors with [data-case-study="${studyId}"] or [data-case-id="${studyId}"].`
+          );
+        }
+      }
+    }
+  }
+
+  validateBlock(cleaned);
+  return true;
+}
+
 function minifyCssSafely(cssText) {
   return cssText
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -105,107 +350,19 @@ function minifyCssSafely(cssText) {
     .trim();
 }
 
-function transformEsmToScopedClosure(code, returnNames) {
+function transformEsmToScopedClosure(code, returnNames, label = 'module') {
+  if (/^\s*import\s+/m.test(code)) {
+    throw new Error(
+      `[Stacure Builder] Browser module "${label}" contains a static top-level "import" statement; pass dependencies through ctx instead.`
+    );
+  }
   const cleaned = code
     .replace(/^\s*export\s+(const|let|var|function|async\s+function)\s+/gm, '$1 ')
     .trim();
-  return `(() => {\n${cleaned}\nreturn { ${returnNames.join(', ')} };\n})()`;
-}
-
-function renderProjectsCardsHtml(publishedStudies, existingImageSet) {
-  const dotArrowSvg = `<svg class="btn-dot-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="15" cy="8" r="1.4"/><circle cx="17" cy="10" r="1.4"/><circle cx="17" cy="14" r="1.4"/><circle cx="15" cy="16" r="1.4"/></svg>`;
-
-  return publishedStudies.map((cs, idx) => {
-    const card = cs.card || {};
-    const reverseCls = idx % 2 === 1 ? ' reverse-grid' : '';
-    const activeCls = idx === 0 ? ' is-active' : '';
-    const rawImg = card.mockupPlaceholder ? '' : (card.image || cs.hero?.frames?.[0]?.image || '');
-    const normImg = toPosix(rawImg.replace(/^\.\//, ''));
-    const isRemoteOrData = /^(https?:|data:|blob:)/i.test(rawImg);
-    const hasSafeImg = Boolean(rawImg && (isRemoteOrData || existingImageSet.has(normImg)));
-
-    const hudControls = card.hudType === 'ring-biometrics'
-      ? `
-                    <div class="mockup-controls-row">
-                      <button type="button" class="pill-badge mockup-switch-btn active" data-ring-metric="sleep">Sleep</button>
-                      <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="recovery">Recovery</button>
-                      <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="readiness">Readiness</button>
-                    </div>`
-      : '';
-
-    const hudOverlay = card.hudType === 'ring-biometrics'
-      ? `
-                    <div class="mockup-hud-pill mono hud-bottom-right">
-                      <div class="hud-sublabel">CIRCADIAN READINESS:</div>
-                      <div class="hud-score-row">
-                        <span id="ring-score-val" class="hud-score-big">92</span>
-                        <span class="hud-score-denom">/ 100</span>
-                      </div>
-                      <div id="ring-score-desc" class="hud-score-desc">Optimal Sleep Quality: 8h 12m</div>
-                    </div>`
-      : '';
-
-    const placeholderHtml = `
-                    <div class="mockup-placeholder-slot" role="region" aria-label="Reserved mockup slot for ${escHtml(cs.title)}">
-                      <div class="mockup-placeholder-kicker mono">Mockup slot &bull; Reserved</div>
-                      <div class="mockup-placeholder-title">${escHtml(card.placeholderLabel || `${cs.title} presentation mockup`)}</div>
-                      <p class="mockup-placeholder-desc">${escHtml(card.placeholderNote || 'Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study.')}</p>
-                      <span class="mockup-placeholder-spec mono">Placeholder &bull; No generated mockup</span>
-                    </div>`;
-
-    const bodyHtml = hasSafeImg
-      ? `<img src="${escHtml(rawImg)}" alt="${escHtml(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />${hudOverlay}`
-      : placeholderHtml;
-
-    const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${escHtml(tag)}</span>`).join('\n                  ');
-
-    return `            <!-- Project ${idx + 1}: ${escHtml(cs.title)} -->
-            <article class="project-editorial-card surface-card${reverseCls}${activeCls}" data-cursor="${escHtml(cs.title.toUpperCase())}" data-case-id="${escHtml(cs.id)}">
-              <div class="project-visual-col">
-                <div class="mockup-browser-frame">
-                  <div class="mockup-browser-header">
-                    <div class="mockup-window-dots" aria-hidden="true">
-                      <span class="mockup-dot red"></span>
-                      <span class="mockup-dot yellow"></span>
-                      <span class="mockup-dot green"></span>
-                    </div>
-                    <div class="mockup-url-bar mono">${escHtml(card.urlBar || `${cs.id}.app`)}</div>${hudControls}
-                  </div>
-                  <div class="mockup-browser-body">
-                    ${bodyHtml}
-                  </div>
-                </div>
-              </div>
-
-              <div class="project-info-col">
-                <div class="project-meta-pill-strip">
-                  <span class="pill-badge">${escHtml(cs.category)}</span>
-                  <span class="project-year-pill mono">${escHtml(cs.year)}</span>
-                </div>
-                <h3 class="project-title-editorial display-font">${escHtml(cs.title)}</h3>
-                <p class="project-summary-copy">
-                  ${escHtml(card.summary || cs.subtitle)}
-                </p>
-                <div class="project-details-grid">
-                  <div class="detail-cell">
-                    <div class="detail-unit-title mono">My Role</div>
-                    <div class="detail-unit-val">${escHtml(card.roleLabel || cs.role)}</div>
-                  </div>
-                  <div class="detail-cell">
-                    <div class="detail-unit-title mono">${escHtml(card.impactLabel || 'Impact')}</div>
-                    <div class="detail-unit-val">${escHtml(card.impactValue || 'Case Study')}</div>
-                  </div>
-                </div>
-                <div class="project-stack-tags">
-                  ${stackHtml}
-                </div>
-                <button type="button" class="btn-open-case-study" data-case-trigger="${escHtml(cs.id)}" aria-label="Open ${escHtml(cs.title)} Case Study">
-                  <span>View Case Study</span>
-                  ${dotArrowSvg}
-                </button>
-              </div>
-            </article>`;
-  }).join('\n\n');
+  const returnEntries = returnNames.map(
+    (name) => `${name}: typeof ${name} !== 'undefined' ? ${name} : undefined`
+  );
+  return `(() => {\n${cleaned}\nreturn { ${returnEntries.join(', ')} };\n})()`;
 }
 
 function buildAssetRegistryHtml(cmsState, existingImageSet) {
@@ -223,7 +380,7 @@ function buildAssetRegistryHtml(cmsState, existingImageSet) {
   for (const asset of cmsState.assets || []) {
     if (asset.kind !== 'image' || asset.existsOnDisk === false) continue;
     if (!existingImageSet.has(asset.path)) continue;
-    // Include all uploaded/supergig/cdn/referenced non-variant images so Vite bundles them safely
+    // Include all uploaded/case-study/cdn/referenced non-variant images so Vite bundles them safely
     const include = referencedPaths.has(asset.path) || asset.uploaded || (!asset.isResponsiveVariant && !asset.path.startsWith('images/life/'));
     if (!include || seen.has(asset.path)) continue;
     seen.add(asset.path);
@@ -235,7 +392,7 @@ function buildAssetRegistryHtml(cmsState, existingImageSet) {
     .join('\n');
 }
 
-export function buildPortfolio({ quiet = false } = {}) {
+export async function buildPortfolio({ quiet = false } = {}) {
   ensureMigrated();
   compileCaseStudiesJson();
   const cmsState = loadFullCmsState();
@@ -253,6 +410,53 @@ export function buildPortfolio({ quiet = false } = {}) {
 
   const manifest = JSON.parse(readText('portfolio.manifest.json'));
   validateManifest(manifest);
+
+  // Discover, validate & load all isolated case-studies/<id>/ modules in order
+  const moduleById = discoverCaseStudyModules();
+  const orderedModuleIds = [];
+  const seenModIds = new Set();
+
+  for (const study of cmsState.studies || []) {
+    if (!moduleById.has(study.id)) {
+      throw new Error(`Missing isolated case-study module folder: case-studies/${study.id}/`);
+    }
+    orderedModuleIds.push(study.id);
+    seenModIds.add(study.id);
+  }
+  for (const m of moduleById.values()) {
+    if (!seenModIds.has(m.id)) {
+      orderedModuleIds.push(m.id);
+      seenModIds.add(m.id);
+    }
+  }
+
+  const orderedModules = orderedModuleIds.map((id) => moduleById.get(id)).filter(Boolean);
+  const ssrModuleRegistry = createCaseStudyModuleRegistry({});
+  const studyModulesMeta = [];
+
+  for (const mod of orderedModules) {
+    if (!mod.hasCss || !fs.existsSync(mod.cssPath)) {
+      throw new Error(`Missing study CSS file: case-studies/${mod.id}/study.css`);
+    }
+    if (!mod.hasJs || !fs.existsSync(mod.jsPath)) {
+      throw new Error(`Missing study controller file: case-studies/${mod.id}/study.js`);
+    }
+    const rawCss = fs.readFileSync(mod.cssPath, 'utf8');
+    validateCaseStudyCss(mod.id, rawCss);
+
+    const jsStat = fs.statSync(mod.jsPath);
+    const modUrl = `${pathToFileURL(mod.jsPath).href}?t=${Math.trunc(jsStat.mtimeMs)}`;
+    const importedMod = await import(modUrl);
+    ssrModuleRegistry.register(importedMod);
+
+    studyModulesMeta.push({
+      mod,
+      rawCss,
+      rawJs: fs.readFileSync(mod.jsPath, 'utf8')
+    });
+  }
+
+  const cardRenderer = createCaseStudyCardRenderer();
 
   const layerMap = new Map(manifest.layers.map((l) => [l.id, l]));
   const activeSections = manifest.sections.filter((s) => s.enabled !== false);
@@ -272,15 +476,14 @@ export function buildPortfolio({ quiet = false } = {}) {
     })
     .join('\n');
 
-  const dotsHtml = activeGalleryStudies.map((cs, idx) => {
-    const num = String(idx + 1).padStart(2, '0');
-    const activeCls = idx === 0 ? ' is-active' : '';
-    return `                <button type="button" class="projects-step-dot mono${activeCls}" data-project-step="${idx}" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" aria-label="Jump to Case Study ${num}: ${escHtml(cs.title)}">${num}</button>`;
-  }).join('\n');
-
-  const firstTitle = activeGalleryStudies[0]?.title ? activeGalleryStudies[0].title.toUpperCase() : 'SELECTED WORKS';
-  const counterHtml = `                <div class="works-count-tag mono" data-projects-counter>01 / ${workCountStr} &bull; ${escHtml(firstTitle)}</div>`;
-  const cardsHtml = renderProjectsCardsHtml(activeGalleryStudies, existingImageSet);
+  const dotsHtml = cardRenderer.renderStepDotsHtml(activeGalleryStudies, 0);
+  const counterHtml = cardRenderer.renderCounterHtml(activeGalleryStudies, 0);
+  const cardsHtml = cardRenderer.renderProjectsCardsHtml(activeGalleryStudies, {
+    existingImageSet,
+    getModule: (id) => ssrModuleRegistry.get(id),
+    getHud: (hudType) => ssrModuleRegistry.getHud(hudType),
+    activeIdx: 0
+  });
   const assetRegistryHtml = buildAssetRegistryHtml(cmsState, existingImageSet);
 
   const renderSectionHtml = (sec) => {
@@ -303,10 +506,6 @@ export function buildPortfolio({ quiet = false } = {}) {
         .replace(
           /<!-- \[PROJECTS_CARDS_START\] -->[\s\S]*?<!-- \[PROJECTS_CARDS_END\] -->/,
           `<!-- [PROJECTS_CARDS_START] -->\n${cardsHtml}\n            <!-- [PROJECTS_CARDS_END] -->`
-        )
-        .replace(
-          /<!-- \[ASSET_REGISTRY_START\] -->[\s\S]*?<!-- \[ASSET_REGISTRY_END\] -->/,
-          `<!-- [ASSET_REGISTRY_START] -->\n${assetRegistryHtml}\n    <!-- [ASSET_REGISTRY_END] -->`
         );
     }
     return html;
@@ -451,6 +650,13 @@ export function buildPortfolio({ quiet = false } = {}) {
   <!-- ========================================================================= -->
   ${footerSections.map(renderSectionHtml).join('\n\n  ')}
 
+  <!-- Vite Build Asset Registry for Lazy Case Study & Dynamic Media Resolution -->
+  <template id="stacure-asset-registry" hidden>
+    <!-- [ASSET_REGISTRY_START] -->
+${assetRegistryHtml}
+    <!-- [ASSET_REGISTRY_END] -->
+  </template>
+
   <!-- Modular Runtime Orchestrator -->
   <script type="module" src="js/stacure.js"></script>
 </body>
@@ -461,7 +667,7 @@ export function buildPortfolio({ quiet = false } = {}) {
   writeText('aa/index.html', fullHtml);
 
   // -------------------------------------------------------------------------
-  // 2. ASSEMBLE CSS (LAYER TOKENS -> BASE PRIMITIVES -> ISOLATED SECTIONS)
+  // 2. ASSEMBLE CSS (LAYER TOKENS -> BASE PRIMITIVES -> SECTIONS -> ISOLATED STUDIES)
   // -------------------------------------------------------------------------
   const cssParts = [
     `/* [L01:tokens] */\n` + minifyCssSafely(readText('layers/01-foundations/tokens.css')),
@@ -469,7 +675,13 @@ export function buildPortfolio({ quiet = false } = {}) {
     ...activeSections.map((sec) => {
       const css = minifyCssSafely(readText(`${sec.path}/section.css`));
       return `/* [S:${sec.id}] */\n` + css;
-    })
+    }),
+    ...studyModulesMeta
+      .map(({ mod, rawCss }) => {
+        const minCss = minifyCssSafely(rawCss);
+        return minCss ? `/* [CS:${mod.id}] */\n` + minCss : '';
+      })
+      .filter(Boolean)
   ];
 
   const finalCss = cssParts.join('\n') + '\n';
@@ -478,35 +690,71 @@ export function buildPortfolio({ quiet = false } = {}) {
   writeText('aa/styles.css', finalCss);
 
   // -------------------------------------------------------------------------
-  // 3. ASSEMBLE MODULAR ES6 RUNTIME (FOUNDATIONS + SECTION CONTROLLERS)
+  // 3. ASSEMBLE MODULAR ES6 RUNTIME (FOUNDATIONS + CASE STUDIES + SECTIONS)
   // -------------------------------------------------------------------------
   const caseStudiesSeedJson = readText('data/case-studies.json').trim();
   writeText('aa/data/case-studies.json', caseStudiesSeedJson + '\n');
   writeText('aa/public/data/case-studies.json', caseStudiesSeedJson + '\n');
 
+  const caseStudiesSummarySeedJson = JSON.stringify({
+    version: cmsState.version || '1.0.0',
+    caseStudies: (cmsState.studies || []).map((s) => validator.extractStudySummary(s))
+  });
+
   const cmsBootstrapSeed = JSON.stringify({
     version: cmsState.version,
     seedHash: cmsState.seedHash,
+    studyHashes: cmsState.studyHashes || {},
     updatedAt: cmsState.updatedAt,
     index: cmsState.index,
     assets: cmsState.assets,
     missingReferences: cmsState.missingReferences
   });
 
-  const registryMod = transformEsmToScopedClosure(readText('layers/01-foundations/registry.js'), ['createPortfolioContext']);
-  const themeMod = transformEsmToScopedClosure(readText('layers/01-foundations/theme.js'), ['initThemeEngine']);
-  const audioMod = transformEsmToScopedClosure(readText('layers/01-foundations/audio.js'), ['initSoundSystem']);
-  const cursorMod = transformEsmToScopedClosure(readText('layers/01-foundations/cursor.js'), ['initCustomCursor']);
-  const motionMod = transformEsmToScopedClosure(readText('layers/01-foundations/motion.js'), ['initGlobalMotion']);
-  const cmsStorageMod = transformEsmToScopedClosure(readText('layers/01-foundations/cmsStorage.js'), ['createCmsStorage']);
-  const cmsValidatorMod = transformEsmToScopedClosure(readText('layers/01-foundations/cmsValidator.js'), ['createCmsValidator']);
-  const caseStudiesStoreMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudiesStore.js'), ['initCaseStudiesStore']);
-  const caseStudyStudioMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudyStudio.js'), ['initCaseStudyStudio']);
+  const registryMod = transformEsmToScopedClosure(readText('layers/01-foundations/registry.js'), ['createPortfolioContext'], 'registry.js');
+  const themeMod = transformEsmToScopedClosure(readText('layers/01-foundations/theme.js'), ['initThemeEngine'], 'theme.js');
+  const audioMod = transformEsmToScopedClosure(readText('layers/01-foundations/audio.js'), ['initSoundSystem'], 'audio.js');
+  const cursorMod = transformEsmToScopedClosure(readText('layers/01-foundations/cursor.js'), ['initCustomCursor'], 'cursor.js');
+  const motionMod = transformEsmToScopedClosure(readText('layers/01-foundations/motion.js'), ['initGlobalMotion'], 'motion.js');
+  const cmsStorageMod = transformEsmToScopedClosure(readText('layers/01-foundations/cmsStorage.js'), ['createCmsStorage'], 'cmsStorage.js');
+  const cmsValidatorMod = transformEsmToScopedClosure(readText('layers/01-foundations/cmsValidator.js'), ['createCmsValidator'], 'cmsValidator.js');
+  const caseStudyModulesMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudyModules.js'), ['createCaseStudyModuleRegistry'], 'caseStudyModules.js');
+  const caseStudyCardRendererMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudyCardRenderer.js'), ['createCaseStudyCardRenderer'], 'caseStudyCardRenderer.js');
+  const caseStudyReaderRendererMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudyReaderRenderer.js'), ['createCaseStudyRenderer'], 'caseStudyReaderRenderer.js');
+  const caseStudiesStoreMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudiesStore.js'), ['initCaseStudiesStore'], 'caseStudiesStore.js');
+  const caseStudyStudioMod = transformEsmToScopedClosure(readText('layers/01-foundations/caseStudyStudio.js'), ['initCaseStudyStudio'], 'caseStudyStudio.js');
+
+  const studyReturnNames = [
+    'meta',
+    'presentation',
+    'renderCardControls',
+    'renderCardOverlay',
+    'mountCard',
+    'mountReader',
+    'customHeroLayouts',
+    'customBlocks',
+    'cardHuds'
+  ];
+
+  const studyModulesJs = studyModulesMeta
+    .map(({ mod, rawJs }) => {
+      const safeVar = mod.id.replace(/[^a-zA-Z0-9_]/g, '_');
+      const closure = transformEsmToScopedClosure(rawJs, studyReturnNames, `case-studies/${mod.id}/study.js`);
+      return `  // [CASE STUDY: ${mod.id}]\n  const CaseStudy_${safeVar} = ${closure};`;
+    })
+    .join('\n\n');
+
+  const registerCaseStudyStatementsJs = studyModulesMeta
+    .map(({ mod }) => {
+      const safeVar = mod.id.replace(/[^a-zA-Z0-9_]/g, '_');
+      return `    ctx.caseStudyModules.register(CaseStudy_${safeVar});`;
+    })
+    .join('\n');
 
   const sectionModulesJs = activeSections
     .map((sec) => {
       const safeVar = sec.id.replace(/[^a-zA-Z0-9_]/g, '_');
-      const closure = transformEsmToScopedClosure(readText(`${sec.path}/section.js`), ['meta', 'mount']);
+      const closure = transformEsmToScopedClosure(readText(`${sec.path}/section.js`), ['meta', 'mount'], `${sec.path}/section.js`);
       return `  // [${sec.label}] ${sec.title}\n  const Section_${safeVar} = ${closure};`;
     })
     .join('\n\n');
@@ -520,19 +768,20 @@ export function buildPortfolio({ quiet = false } = {}) {
 
   const manifestSummary = JSON.stringify({
     layers: manifest.layers.map(({ id, title, label }) => ({ id, title, label })),
-    sections: activeSections.map(({ id, anchor, layerId, title, label }) => ({ id, anchor, layerId, title, label }))
+    sections: activeSections.map(({ id, anchor, layerId, title, label }) => ({ id, anchor, layerId, title, label })),
+    caseStudies: orderedModules.map((m) => ({ id: m.id }))
   });
 
   const finalJs = `/**
- * STACURE MODULAR ARCHITECTURE RUNTIME v4.1
- * Generated from portfolio.manifest.json — Layers & Isolated Section Controllers
+ * STACURE MODULAR ARCHITECTURE RUNTIME v5.0
+ * Generated from portfolio.manifest.json + isolated case-studies/<id>/ modules
  */
 
 (function () {
   'use strict';
 
   /* =========================================================================
-     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion, CMS)
+     LAYER 01: FOUNDATIONS (Registry, Theme, Audio, Cursor, Motion, Renderers, CMS)
      ========================================================================= */
   const RegistryModule = ${registryMod};
   const ThemeModule = ${themeMod};
@@ -541,10 +790,18 @@ export function buildPortfolio({ quiet = false } = {}) {
   const MotionModule = ${motionMod};
   const CmsStorageModule = ${cmsStorageMod};
   const CmsValidatorModule = ${cmsValidatorMod};
+  const CaseStudyModulesModule = ${caseStudyModulesMod};
+  const CaseStudyCardRendererModule = ${caseStudyCardRendererMod};
+  const CaseStudyReaderRendererModule = ${caseStudyReaderRendererMod};
   const CaseStudiesStoreModule = ${caseStudiesStoreMod};
   const CaseStudyStudioModule = ${caseStudyStudioMod};
-  const CASE_STUDIES_SEED = ${caseStudiesSeedJson};
+  const CASE_STUDIES_SEED = ${caseStudiesSummarySeedJson};
   const CMS_BOOTSTRAP_SEED = ${cmsBootstrapSeed};
+
+  /* =========================================================================
+     ISOLATED CASE STUDY MODULES (case-studies/<id>/study.js)
+     ========================================================================= */
+${studyModulesJs}
 
   /* =========================================================================
      LAYERS 02-05: ISOLATED SELF-CONTAINED SECTION CONTROLLERS
@@ -562,6 +819,10 @@ ${sectionModulesJs}
     ctx.cursor = CursorModule.initCustomCursor(ctx.audio);
     ctx.cmsValidator = CmsValidatorModule.createCmsValidator();
     ctx.cmsStorage = CmsStorageModule.createCmsStorage();
+    ctx.caseStudyModules = CaseStudyModulesModule.createCaseStudyModuleRegistry(ctx);
+${registerCaseStudyStatementsJs}
+    ctx.cardRenderer = CaseStudyCardRendererModule.createCaseStudyCardRenderer();
+    ctx.caseStudyRenderer = CaseStudyReaderRendererModule.createCaseStudyRenderer();
     ctx.caseStudies = CaseStudiesStoreModule.initCaseStudiesStore(ctx, CASE_STUDIES_SEED, CMS_BOOTSTRAP_SEED);
     ctx.createStudio = CaseStudyStudioModule.initCaseStudyStudio;
     MotionModule.initGlobalMotion();
@@ -575,7 +836,8 @@ ${mountStatementsJs}
       sections: ctx.inspect(),
       getSection: (id) => document.querySelector(\`[data-section-id="\${id}"]\`),
       events: ctx.events,
-      caseStudies: ctx.caseStudies
+      caseStudies: ctx.caseStudies,
+      caseStudyModules: ctx.caseStudyModules
     };
   });
 })();
@@ -592,7 +854,7 @@ ${mountStatementsJs}
   }
 
   if (!quiet) {
-    console.log(`[Stacure Builder] Validated ${manifest.layers.length} layers and ${activeSections.length}/${manifest.sections.length} active sections (${activeGalleryStudies.length} published case studies, ${cmsState.assets.length} indexed assets).`);
+    console.log(`[Stacure Builder] Validated ${manifest.layers.length} layers, ${activeSections.length}/${manifest.sections.length} active sections, and ${orderedModules.length} isolated case study modules (${activeGalleryStudies.length} published, ${cmsState.assets.length} indexed assets).`);
     console.log(`[Stacure Builder] Built HTML (${(fullHtml.length / 1024).toFixed(2)} KB), CSS (${(finalCss.length / 1024).toFixed(2)} KB), JS (${(finalJs.length / 1024).toFixed(2)} KB).`);
   }
 
@@ -601,5 +863,8 @@ ${mountStatementsJs}
 
 // Run directly if executed as CLI script
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  buildPortfolio();
+  buildPortfolio().catch((err) => {
+    console.error(err?.message || err);
+    process.exit(1);
+  });
 }

@@ -1,6 +1,6 @@
-# Modular Layers & Sections Architecture Guide
+# Modular Layers, Sections & Case Studies Architecture Guide
 
-Every part of this portfolio is organized into **5 clearly labeled Architectural Layers** and **12 independent, self-contained Sections** driven by `portfolio.manifest.json`.
+Every part of this portfolio is organized into **5 Architectural Layers**, **12+ self-contained Sections** driven by `portfolio.manifest.json`, and **strictly isolated Case Study Modules** under `case-studies/<id>/`.
 
 ---
 
@@ -8,15 +8,41 @@ Every part of this portfolio is organized into **5 clearly labeled Architectural
 
 | Layer ID | Title | Label | Purpose |
 | :--- | :--- | :--- | :--- |
-| `layer-01-foundations` | Global Design Foundations & Runtime | `LAYER 01 / FOUNDATIONS` | Theme tokens (`tokens.css`), shared UI primitives & automatic alternating surface parity (`base.css`), Theme engine, Web Audio synthesizer, Custom Cursor, Scroll Motion, Module Registry. |
+| `layer-01-foundations` | Global Design Foundations & Runtime | `LAYER 01 / FOUNDATIONS` | Theme tokens (`tokens.css`), shared UI primitives (`base.css`), Theme engine, Web Audio synthesizer, Custom Cursor, Scroll Motion, Case Study Module Registry, Card & Reader Renderers, and CMS Store. |
 | `layer-02-navigation` | Persistent Site Header & Navigation | `LAYER 02 / NAVIGATION` | Sticky frosted-glass header (`00-header`), theme toggle, sound toggle, mobile drawer, and dynamic nav links synced automatically to `portfolio.manifest.json`. |
 | `layer-03-content` | Editorial Story & Portfolio Sections | `LAYER 03 / PAGE SECTIONS` | All numbered page sections (`01` to `09`) inside `<main>`. Each can be edited, reordered, hidden, or replaced independently. |
-| `layer-04-overlays` | Interactive Overlays & Dialogs | `LAYER 04 / OVERLAYS` | Accessible fullscreen modals (`10-case-study-modal`) reacting via decoupled `ctx.events.on('case-study:open', ...)`. |
+| `layer-04-overlays` | Interactive Overlays & Dialogs | `LAYER 04 / OVERLAYS` | Accessible fullscreen modal reader & Studio (`10-case-study-modal`) reacting via `ctx.events.on('case-study:open', ...)`. |
 | `layer-05-footer` | Site Footer & Colophon | `LAYER 05 / FOOTER` | Closing colophon, social channels, IST live clock, and Back-to-Top action (`11-footer`). |
 
 ---
 
-## 2. Section Inventory
+## 2. Isolated Case Study Module Architecture (`case-studies/<id>/`)
+
+Each case study lives in its own isolated module folder under `case-studies/<id>/`, completely decoupled from SuperGIG and shared section controllers:
+
+```text
+case-studies/
+  manifest.json            # Ordered registry of case study modules
+  supergig/
+    study.json             # Canonical structured chapters, hero, & card metadata
+    study.css              # Strictly scoped CSS (#case-study-modal[data-case-study="supergig"] / #work .project-editorial-card[data-case-id="supergig"])
+    study.js               # Isolated presentation & optional mountCard/mountReader/customBlocks hooks
+  wowra-ring/
+    study.json
+    study.css              # Scoped Biometric HUD styles
+    study.js               # Scoped `ring-biometrics` HUD plugin (card-scoped selectors, clean teardown)
+```
+
+### Key Isolation Guarantees
+1. **Zero Shared Controller Hardcoding**: Neither `sections/03-projects/` nor `sections/10-case-study-modal/` contains study-ID conditionals (`study.id === 'supergig'`, `#ring-score-val`, etc.). Custom framing, card HUDs, custom hero layouts, and custom reader blocks live inside `case-studies/<id>/study.js`.
+2. **Build-Time CSS Isolation Enforcement**: `validateCaseStudyCss()` in `scripts/build-portfolio.mjs` rejects any top-level unscoped selector, non-prefixed `@keyframes`, `@import`, or cross-study attribute selector in `case-studies/<id>/study.css`.
+3. **Surgical Persistence & Per-Study Drafts**: Publishing or editing one study only writes that study's `case-studies/<id>/study.json` and `data/cms/studies/<id>.json`. Existing studies (like `supergig`) are never rewritten or stamped with unrelated `updatedAt` changes, and undo/redo + IndexedDB seed hashes (`studySeedHashes[id]`) are scoped per study.
+4. **Append-by-Default Ordering & Explicit Card Layouts**: Creating a new case study (via Studio CMS or CLI) appends it to the end of `index.order` and respects explicit `card.layout` (`standard` | `reverse` | `auto`), ensuring SuperGIG stays pinned in slot `01` with its exact grid orientation.
+5. **Summary-First Seed & Lazy Loading**: `js/stacure.js` embeds only lightweight summary cards in `CASE_STUDIES_SEED` for SSR card hydration; full `study.json` chapter payloads are loaded lazily on hover/focus (`prefetchStudy`) or when opening the reader (`ensureStudyLoaded`).
+
+---
+
+## 3. Section Inventory
 
 | Order | Folder | `id` / `#anchor` | Unique Title (`data-section-title`) | Unique Label (`data-section-label`) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -36,27 +62,26 @@ Every part of this portfolio is organized into **5 clearly labeled Architectural
 
 ---
 
-## 3. Common Tasks
+## 4. Common Tasks
 
-### Edit or Redesign Any Section
-Open its dedicated folder under `sections/<xx-name>/`:
-- **Markup:** `section.html`
-- **Scoped Styling:** `section.css` (all rules are prefixed with `#<anchor>`, guaranteeing zero impact on other sections)
-- **Interactive Behavior:** `section.js` (isolated closure subscribing to Foundation APIs `ctx.audio`, `ctx.theme`, `ctx.events`)
+### Add a Brand New Case Study (CLI)
+```powershell
+node scripts/new-case-study.mjs my-new-product --title "My New Product" --category "B2B SaaS • 0→1" --year 2026
+```
+This creates an isolated folder `case-studies/my-new-product/` (`study.json`, `study.css`, `study.js`), creates `images/my-new-product/` (plus `case-studies/my-new-product/assets/`), appends it after existing studies in `case-studies/manifest.json` and `data/cms/index.json`, and rebuilds the portfolio without modifying SuperGIG.
 
-### Reorder or Toggle Any Section
-1. Open `portfolio.manifest.json`.
-2. Move any section object up/down inside `"sections"`, or set `"enabled": false` / `"showInNav": false`.
-3. Run `node scripts/build-portfolio.mjs` (or save while running `npm run dev` in `aa/`).
-   - Header links, DOM order, ScrollSpy tracking, alternating surface parity (`--canvas` vs `--surface-1`), CSS, and JS bundles all update automatically!
+### Customize a Case Study's Layout, HUD, or Custom Blocks
+Edit only that study's isolated files:
+- `case-studies/<id>/study.json`: Card metadata (`card.layout`: `auto` | `standard` | `reverse`, `card.hudType`), hero frames, chapters, and blocks.
+- `case-studies/<id>/study.css`: Styles scoped strictly with `#case-study-modal[data-case-study="<id>"]` or `#work .project-editorial-card[data-case-id="<id>"]` (plus `@keyframes <id>-*`).
+- `case-studies/<id>/study.js`: Export `presentation`, `cardHuds`, `customHeroLayouts`, `customBlocks`, `mountCard(cardEl, study, ctx)`, or `mountReader(readerEl, study, ctx)`. Do **not** use top-level static `import` statements inside `study.js`.
 
-### Add a Brand New Section
-1. Copy `templates/section_scaffold/` to `sections/12-testimonials/`.
-2. Assign a unique `id`, `anchor`, `title`, and `label` in its files and add an entry to `portfolio.manifest.json`.
-3. Run `node scripts/build-portfolio.mjs` (or `npm run build` inside `aa/`).
+### Edit or Reorder Sections
+1. Edit section files in `sections/<xx-name>/` (`section.html`, `section.css`, `section.js`) or adjust `"sections"` in `portfolio.manifest.json`.
+2. Run `node scripts/build-portfolio.mjs` (or run `npm.cmd run dev` inside `aa/` for live HMR).
 
 ### Inspect Architecture in the Browser Console
-Open DevTools Console and run:
 ```js
 console.table(StacureArchitecture.sections);
+console.log(StacureArchitecture.caseStudyModules.getAll());
 ```

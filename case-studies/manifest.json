@@ -1,0 +1,56 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-06T18:30:08.796Z",
+  "studies": [
+    {
+      "id": "supergig",
+      "title": "SuperGIG",
+      "path": "case-studies/supergig",
+      "entryData": "study.json",
+      "entryStyle": "study.css",
+      "entryScript": "study.js",
+      "isolated": true,
+      "enabled": true
+    },
+    {
+      "id": "wowra-ring",
+      "title": "Wowra Ring",
+      "path": "case-studies/wowra-ring",
+      "entryData": "study.json",
+      "entryStyle": "study.css",
+      "entryScript": "study.js",
+      "isolated": true,
+      "enabled": true
+    },
+    {
+      "id": "realistic-green",
+      "title": "Realistic Green",
+      "path": "case-studies/realistic-green",
+      "entryData": "study.json",
+      "entryStyle": "study.css",
+      "entryScript": "study.js",
+      "isolated": true,
+      "enabled": true
+    },
+    {
+      "id": "ese-agency",
+      "title": "Ese Agency",
+      "path": "case-studies/ese-agency",
+      "entryData": "study.json",
+      "entryStyle": "study.css",
+      "entryScript": "study.js",
+      "isolated": true,
+      "enabled": true
+    },
+    {
+      "id": "dark-redone",
+      "title": "Dark RedOne",
+      "path": "case-studies/dark-redone",
+      "entryData": "study.json",
+      "entryStyle": "study.css",
+      "entryScript": "study.js",
+      "isolated": true,
+      "enabled": true
+    }
+  ]
+}

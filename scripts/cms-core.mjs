@@ -1,22 +1,27 @@
 /**
  * STACURE CASE STUDY CMS CORE (Node ESM)
- * Separates case study index, individual study content/metadata, centralized assets,
- * unpublished drafts, and revision history under `data/cms/`, while keeping
- * `data/case-studies.json` and `aa/` mirrors synchronized with zero breaking changes.
+ * Modular per-study architecture (`case-studies/<id>/`) synchronized with
+ * normalized CMS runtime stores (`data/cms/`), `data/case-studies.json`, and `aa/`.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createCmsValidator } from '../layers/01-foundations/cmsValidator.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const ROOT_DIR = path.resolve(__dirname, '..');
 
+const validator = createCmsValidator();
+
 export const CMS_PATHS = {
   rootDir: ROOT_DIR,
   legacyJson: path.join(ROOT_DIR, 'data', 'case-studies.json'),
+  caseStudiesDir: path.join(ROOT_DIR, 'case-studies'),
+  caseStudiesManifest: path.join(ROOT_DIR, 'case-studies', 'manifest.json'),
+  scaffoldDir: path.join(ROOT_DIR, 'templates', 'case_study_scaffold'),
   cmsDir: path.join(ROOT_DIR, 'data', 'cms'),
   indexFile: path.join(ROOT_DIR, 'data', 'cms', 'index.json'),
   assetsFile: path.join(ROOT_DIR, 'data', 'cms', 'assets.json'),
@@ -57,26 +62,31 @@ const MIME_BY_EXT = {
 };
 
 export function toPosix(p) {
-  return String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  return validator.toPosix(p);
 }
 
 export function slugify(text, fallback = 'item') {
-  return String(text || fallback)
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || `${fallback}-${Date.now().toString(36)}`;
+  return validator.slugify(text, fallback);
 }
 
 export function safeId(id, fallback = 'study') {
-  const cleaned = slugify(id, fallback);
-  if (!cleaned || cleaned === '.' || cleaned === '..') return `${fallback}-${Date.now().toString(36)}`;
-  return cleaned;
+  return validator.slugify(id, fallback);
 }
 
 export function computeHash(value) {
-  const str = typeof value === 'string' ? value : JSON.stringify(value);
-  return crypto.createHash('sha256').update(str).digest('hex').slice(0, 12);
+  return validator.computeHash(value);
+}
+
+export function computeStudyContentHash(study) {
+  return validator.computeStudyContentHash(study);
+}
+
+export function normalizeStudy(raw, fallbackStatus = 'published') {
+  return validator.normalizeStudy(raw, fallbackStatus);
+}
+
+export function extractStudyAssetRefs(study) {
+  return validator.extractAssetRefs(study);
 }
 
 export function writeFileAtomic(targetPath, content) {
@@ -199,129 +209,123 @@ function getImageDimensionsFromBuffer(buf, ext) {
   return { width: null, height: null };
 }
 
-export function normalizeStudy(raw, fallbackStatus = 'published') {
-  if (!raw || typeof raw !== 'object') return null;
-  const copy = JSON.parse(JSON.stringify(raw));
-  const id = safeId(copy.id || copy.title || 'case-study');
-  copy.id = id;
-  copy.title = String(copy.title || 'Untitled Case Study').trim();
-  copy.subtitle = String(copy.subtitle ?? '').trim();
-  copy.category = String(copy.category || 'Product Design • UX').trim();
-  copy.fullCategory = String(copy.fullCategory || copy.category).trim();
-  copy.client = String(copy.client ?? '').trim();
-  copy.year = String(copy.year || String(new Date().getFullYear())).trim();
-  copy.country = String(copy.country ?? '').trim();
-  copy.role = String(copy.role || 'Product Designer').trim();
-  copy.duration = String(copy.duration ?? '').trim();
-  copy.status = copy.status === 'draft' ? 'draft' : (copy.status === 'published' ? 'published' : fallbackStatus);
-  copy.updatedAt = copy.updatedAt || new Date().toISOString();
-  copy.revision = Number.isFinite(Number(copy.revision)) ? Number(copy.revision) : 1;
-
-  copy.card = {
-    summary: copy.card?.summary ?? copy.subtitle ?? '',
-    image: copy.card?.image ?? '',
-    imageAlt: copy.card?.imageAlt ?? `${copy.title} Case Study Mockup`,
-    urlBar: copy.card?.urlBar ?? `${id}.app`,
-    roleLabel: copy.card?.roleLabel ?? copy.role,
-    impactLabel: copy.card?.impactLabel ?? 'Impact',
-    impactValue: copy.card?.impactValue ?? '',
-    stack: Array.isArray(copy.card?.stack) ? copy.card.stack.filter(Boolean) : [],
-    hudType: copy.card?.hudType ?? 'none',
-    ...copy.card
+function buildStudySummary(study) {
+  return {
+    id: study.id,
+    title: study.title,
+    category: study.category,
+    year: study.year,
+    status: study.status,
+    updatedAt: study.updatedAt,
+    revision: study.revision
   };
-
-  const defaultHeroFrames = Array.isArray(copy.hero?.frames) && copy.hero.frames.length
-    ? copy.hero.frames
-    : [{ image: copy.card.image || '', caption: copy.title, deviceLabel: 'Preview' }];
-
-  copy.hero = {
-    layout: 'browser-frame',
-    backdropImage: copy.hero?.backdropImage ?? copy.card.image ?? '',
-    accentColor: '#A29C5D',
-    urlBar: copy.hero?.urlBar ?? copy.card.urlBar ?? `${id}.app`,
-    ctaLabel: copy.hero?.ctaLabel ?? '',
-    ctaUrl: copy.hero?.ctaUrl ?? '#solution',
-    ...copy.hero,
-    frames: defaultHeroFrames.map((f) => ({
-      image: f?.image ?? '',
-      caption: f?.caption ?? '',
-      deviceLabel: f?.deviceLabel ?? ''
-    }))
-  };
-
-  copy.attachments = Array.isArray(copy.attachments)
-    ? copy.attachments.filter((a) => a && (a.url || a.assetId)).map((a) => ({
-        id: a.id || `att-${computeHash(a.url || a.assetId || Math.random().toString())}`,
-        title: String(a.title || a.filename || 'Attachment'),
-        kind: a.kind || 'document',
-        url: String(a.url || ''),
-        assetId: a.assetId || '',
-        caption: String(a.caption || ''),
-        size: Number(a.size) || 0,
-        mimeType: String(a.mimeType || '')
-      }))
-    : [];
-
-  copy.sections = Array.isArray(copy.sections)
-    ? copy.sections.map((sec, sIdx) => ({
-        id: safeId(sec?.id || sec?.navLabel || `section-${sIdx + 1}`),
-        navLabel: String(sec?.navLabel || sec?.eyebrow || `Section ${sIdx + 1}`),
-        eyebrow: String(sec?.eyebrow ?? ''),
-        heading: String(sec?.heading ?? ''),
-        variant: sec?.variant === 'callout-band' ? 'callout-band' : 'default',
-        blocks: Array.isArray(sec?.blocks)
-          ? sec.blocks.filter((b) => b && b.type).map((b, bIdx) => ({
-              ...b,
-              id: b.id || `${id}-s${sIdx}-b${bIdx}`
-            }))
-          : []
-      }))
-    : [];
-
-  return copy;
 }
 
-export function extractStudyAssetRefs(study) {
-  const refs = [];
-  if (!study) return refs;
-  const pushRef = (url, location, kind = 'image') => {
-    if (!url || typeof url !== 'string') return;
-    const trimmed = url.trim();
-    if (!trimmed) return;
-    refs.push({ url: trimmed, location, kind });
-  };
+function ensureStudyModuleScaffold(study) {
+  const id = safeId(study?.id);
+  const modDir = path.join(CMS_PATHS.caseStudiesDir, id);
+  fs.mkdirSync(modDir, { recursive: true });
 
-  pushRef(study.card?.image, `${study.title} → Card Thumbnail`, 'image');
-  pushRef(study.hero?.backdropImage, `${study.title} → Hero Backdrop`, 'image');
-  (study.hero?.frames || []).forEach((f, idx) => {
-    pushRef(f?.image, `${study.title} → Hero Frame ${idx + 1}`, 'image');
-  });
-  (study.attachments || []).forEach((att, idx) => {
-    pushRef(att?.url, `${study.title} → Attachment ${idx + 1} (${att?.title || 'Document'})`, att?.kind || 'document');
-  });
+  const studyJsonPath = path.join(modDir, 'study.json');
+  writeJsonAtomic(studyJsonPath, study);
 
-  (study.sections || []).forEach((sec, sIdx) => {
-    const secName = sec.navLabel || `Section ${sIdx + 1}`;
-    (sec.blocks || []).forEach((blk, bIdx) => {
-      if (blk.type === 'image-showcase') {
-        pushRef(blk.image, `${study.title} → ${secName} → Image Showcase #${bIdx + 1}`, 'image');
-      } else if (blk.type === 'media-grid') {
-        (blk.items || []).forEach((item, i) => {
-          pushRef(item?.image, `${study.title} → ${secName} → Media Grid #${bIdx + 1} (${item?.title || `Item ${i + 1}`})`, 'image');
-        });
-      } else if (blk.type === 'carousel') {
-        (blk.slides || []).forEach((sl, i) => {
-          pushRef(sl?.image, `${study.title} → ${secName} → Carousel #${bIdx + 1} (Slide ${i + 1})`, 'image');
-        });
-      } else if (blk.type === 'attachments') {
-        (blk.items || []).forEach((att, i) => {
-          pushRef(att?.url, `${study.title} → ${secName} → Attachments #${bIdx + 1} (${att?.title || `Doc ${i + 1}`})`, 'document');
-        });
-      }
+  const studyCssPath = path.join(modDir, 'study.css');
+  if (!fs.existsSync(studyCssPath)) {
+    const tplCssPath = path.join(CMS_PATHS.scaffoldDir, 'study.css');
+    const cssTpl = fs.existsSync(tplCssPath)
+      ? fs.readFileSync(tplCssPath, 'utf8')
+      : `/* [CASE STUDY: __ID__] Scoped Reader & Card Styles */\n#case-study-modal[data-case-study="__ID__"] {\n}\n\n#work .project-editorial-card[data-case-id="__ID__"] {\n}\n`;
+    writeFileAtomic(
+      studyCssPath,
+      cssTpl.replace(/__ID__/g, id).replace(/__TITLE__/g, String(study?.title || id))
+    );
+  }
+
+  const studyJsPath = path.join(modDir, 'study.js');
+  if (!fs.existsSync(studyJsPath)) {
+    const tplJsPath = path.join(CMS_PATHS.scaffoldDir, 'study.js');
+    const jsTpl = fs.existsSync(tplJsPath)
+      ? fs.readFileSync(tplJsPath, 'utf8')
+      : `/* [CASE STUDY: __ID__] Isolated Module Controller */\nexport const meta = {\n  id: '__ID__',\n  title: '__TITLE__',\n  isolated: true\n};\n`;
+    writeFileAtomic(
+      studyJsPath,
+      jsTpl.replace(/__ID__/g, id).replace(/__TITLE__/g, String(study?.title || id).replace(/'/g, "\\'"))
+    );
+  }
+}
+
+export function discoverCaseStudyModules() {
+  fs.mkdirSync(CMS_PATHS.caseStudiesDir, { recursive: true });
+  const modules = new Map();
+  for (const entry of fs.readdirSync(CMS_PATHS.caseStudiesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name.startsWith('_')) continue;
+    const id = safeId(entry.name);
+    const dir = path.join(CMS_PATHS.caseStudiesDir, entry.name);
+    const dataPath = path.join(dir, 'study.json');
+    const cssPath = path.join(dir, 'study.css');
+    const jsPath = path.join(dir, 'study.js');
+    modules.set(id, {
+      id,
+      dirName: entry.name,
+      relDir: toPosix(path.relative(ROOT_DIR, dir)),
+      dir,
+      hasData: fs.existsSync(dataPath),
+      hasCss: fs.existsSync(cssPath),
+      hasJs: fs.existsSync(jsPath),
+      dataPath,
+      cssPath,
+      jsPath
     });
+  }
+  return modules;
+}
+
+export function syncCaseStudyManifest(indexObj = null) {
+  const index = indexObj || readJsonSafe(CMS_PATHS.indexFile, { version: '1.0.0', order: [], studies: {} });
+  const discovered = discoverCaseStudyModules();
+  const order = Array.isArray(index.order) ? index.order : [];
+  const orderedIds = [];
+  const seen = new Set();
+
+  for (const id of order) {
+    if (discovered.has(id) && !seen.has(id)) {
+      orderedIds.push(id);
+      seen.add(id);
+    }
+  }
+  for (const id of discovered.keys()) {
+    if (!seen.has(id)) {
+      orderedIds.push(id);
+      seen.add(id);
+    }
+  }
+
+  const nextEntries = orderedIds.map((id) => {
+    const mod = discovered.get(id);
+    const summary = index.studies?.[id] || {};
+    return {
+      id,
+      title: summary.title || id,
+      path: mod.relDir,
+      entryData: mod.hasData ? 'study.json' : null,
+      entryStyle: mod.hasCss ? 'study.css' : null,
+      entryScript: mod.hasJs ? 'study.js' : null,
+      isolated: true,
+      enabled: true
+    };
   });
 
-  return refs;
+  const existing = readJsonSafe(CMS_PATHS.caseStudiesManifest, null);
+  const sameEntries = existing && JSON.stringify(existing.studies) === JSON.stringify(nextEntries);
+  if (sameEntries) return existing;
+
+  const manifest = {
+    version: '1.0.0',
+    updatedAt: new Date().toISOString(),
+    studies: nextEntries
+  };
+  writeJsonAtomic(CMS_PATHS.caseStudiesManifest, manifest);
+  return manifest;
 }
 
 export function scanDiskAssets({ save = true } = {}) {
@@ -359,7 +363,7 @@ export function scanDiskAssets({ save = true } = {}) {
         }
 
         const folder = toPosix(path.dirname(relPath));
-        const assetId = prev?.id || `ast-${computeHash(relPath)}`;
+        const assetId = prev?.id || `ast-${crypto.createHash('sha256').update(relPath).digest('hex').slice(0, 12)}`;
 
         discovered.set(relPath, {
           id: assetId,
@@ -386,7 +390,18 @@ export function scanDiskAssets({ save = true } = {}) {
   walk(CMS_PATHS.imagesDir, 'image');
   walk(CMS_PATHS.documentsDir, 'document');
 
-  // Preserve any registered assets whose disk file went missing so missing-file detection surfaces them!
+  // Also scan per-module assets directories (case-studies/<id>/assets/)
+  if (fs.existsSync(CMS_PATHS.caseStudiesDir)) {
+    for (const entry of fs.readdirSync(CMS_PATHS.caseStudiesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name.startsWith('_')) continue;
+      const modAssetsDir = path.join(CMS_PATHS.caseStudiesDir, entry.name, 'assets');
+      if (fs.existsSync(modAssetsDir)) {
+        walk(modAssetsDir, 'image');
+      }
+    }
+  }
+
+  // Preserve any registered assets whose disk file went missing so missing-file detection surfaces them
   for (const [relPath, prev] of prevByPath.entries()) {
     if (!discovered.has(relPath)) {
       const fullPath = path.join(ROOT_DIR, relPath);
@@ -406,13 +421,14 @@ export function scanDiskAssets({ save = true } = {}) {
     return a.path.localeCompare(b.path);
   });
 
+  const unchanged = existingManifest && JSON.stringify(existingManifest.assets) === JSON.stringify(assets);
   const payload = {
     version: '1.0.0',
-    updatedAt: new Date().toISOString(),
+    updatedAt: unchanged && existingManifest.updatedAt ? existingManifest.updatedAt : new Date().toISOString(),
     assets
   };
 
-  if (save) {
+  if (save && !unchanged) {
     writeJsonAtomic(CMS_PATHS.assetsFile, payload);
   }
 
@@ -484,6 +500,18 @@ export function syncAssetsToAa() {
     );
   }
 
+  // Mirror per-module case-studies/<id>/assets/ -> aa/case-studies/<id>/assets/ & aa/public/case-studies/<id>/assets/
+  if (fs.existsSync(CMS_PATHS.caseStudiesDir)) {
+    for (const entry of fs.readdirSync(CMS_PATHS.caseStudiesDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name.startsWith('_')) continue;
+      const modAssets = path.join(CMS_PATHS.caseStudiesDir, entry.name, 'assets');
+      if (fs.existsSync(modAssets)) {
+        copyDirIncremental(modAssets, path.join(CMS_PATHS.aaDir, 'case-studies', entry.name, 'assets'), { removeExtra: true });
+        copyDirIncremental(modAssets, path.join(CMS_PATHS.aaDir, 'public', 'case-studies', entry.name, 'assets'), { removeExtra: true });
+      }
+    }
+  }
+
   // Mirror documents/ -> aa/public/documents/ so PDF/doc links always work in dev and dist/
   if (fs.existsSync(CMS_PATHS.documentsDir)) {
     copyDirIncremental(
@@ -493,7 +521,7 @@ export function syncAssetsToAa() {
     );
   }
 
-  // Mirror data/cms/ -> aa/public/data/cms/ (excluding heavy revisions/drafts if desired, keep index, assets, studies)
+  // Mirror data/cms/ -> aa/public/data/cms/ (index, assets, studies)
   if (fs.existsSync(CMS_PATHS.cmsDir)) {
     const pubCms = path.join(CMS_PATHS.aaDir, 'public', 'data', 'cms');
     fs.mkdirSync(pubCms, { recursive: true });
@@ -515,6 +543,7 @@ export function ensureMigrated() {
   fs.mkdirSync(CMS_PATHS.revisionsDir, { recursive: true });
   fs.mkdirSync(CMS_PATHS.imageUploadsDir, { recursive: true });
   fs.mkdirSync(CMS_PATHS.documentUploadsDir, { recursive: true });
+  fs.mkdirSync(CMS_PATHS.caseStudiesDir, { recursive: true });
 
   const indexExists = fs.existsSync(CMS_PATHS.indexFile);
   const legacy = readJsonSafe(CMS_PATHS.legacyJson, { version: '1.0.0', caseStudies: [] });
@@ -528,16 +557,9 @@ export function ensureMigrated() {
       const normalized = normalizeStudy(raw, 'published');
       if (!normalized) continue;
       order.push(normalized.id);
-      summaries[normalized.id] = {
-        id: normalized.id,
-        title: normalized.title,
-        category: normalized.category,
-        year: normalized.year,
-        status: normalized.status,
-        updatedAt: normalized.updatedAt,
-        revision: normalized.revision
-      };
+      summaries[normalized.id] = buildStudySummary(normalized);
       writeJsonAtomic(path.join(CMS_PATHS.studiesDir, `${normalized.id}.json`), normalized);
+      ensureStudyModuleScaffold(normalized);
     }
 
     writeJsonAtomic(CMS_PATHS.indexFile, {
@@ -548,9 +570,78 @@ export function ensureMigrated() {
     });
   }
 
+  // Synchronize modular case-studies/<id>/study.json <-> data/cms/studies/<id>.json
+  const index = readJsonSafe(CMS_PATHS.indexFile, { version: '1.0.0', order: [], studies: {} });
+  const modules = discoverCaseStudyModules();
+  let indexDirty = false;
+  const nextOrder = Array.isArray(index.order) ? [...index.order] : [];
+  const nextSummaries = { ...(index.studies || {}) };
+
+  // 1. Discover any new or edited modular studies under case-studies/<id>/study.json
+  for (const [id, mod] of modules.entries()) {
+    if (!mod.hasData) continue;
+    const cmsPath = path.join(CMS_PATHS.studiesDir, `${id}.json`);
+    const modRaw = readJsonSafe(mod.dataPath);
+    const modNorm = normalizeStudy(modRaw, 'published');
+    if (!modNorm) continue;
+
+    if (!fs.existsSync(cmsPath)) {
+      writeJsonAtomic(cmsPath, modNorm);
+      if (!nextOrder.includes(modNorm.id)) {
+        nextOrder.push(modNorm.id); // Append at end so existing studies (e.g. SuperGIG) never shift
+      }
+      nextSummaries[modNorm.id] = buildStudySummary(modNorm);
+      indexDirty = true;
+    } else {
+      const cmsRaw = readJsonSafe(cmsPath);
+      const cmsNorm = normalizeStudy(cmsRaw, 'published');
+      if (!cmsNorm || computeStudyContentHash(modNorm) !== computeStudyContentHash(cmsNorm)) {
+        const modMtime = fs.statSync(mod.dataPath).mtimeMs;
+        const cmsMtime = fs.statSync(cmsPath).mtimeMs;
+        if (modMtime > cmsMtime + 50) {
+          writeJsonAtomic(cmsPath, modNorm);
+          nextSummaries[modNorm.id] = buildStudySummary(modNorm);
+          indexDirty = true;
+        } else if (cmsNorm) {
+          writeJsonAtomic(mod.dataPath, cmsNorm);
+        }
+      }
+    }
+  }
+
+  // 2. Ensure every CMS study on disk has its modular directory synced if missing
+  if (fs.existsSync(CMS_PATHS.studiesDir)) {
+    for (const file of fs.readdirSync(CMS_PATHS.studiesDir)) {
+      if (!file.endsWith('.json')) continue;
+      const cmsPath = path.join(CMS_PATHS.studiesDir, file);
+      const norm = normalizeStudy(readJsonSafe(cmsPath), 'published');
+      if (!norm) continue;
+      const mod = modules.get(norm.id);
+      if (!mod || !mod.hasData) {
+        ensureStudyModuleScaffold(norm);
+      }
+      if (!nextOrder.includes(norm.id)) {
+        nextOrder.push(norm.id);
+        nextSummaries[norm.id] = buildStudySummary(norm);
+        indexDirty = true;
+      }
+    }
+  }
+
+  if (indexDirty) {
+    writeJsonAtomic(CMS_PATHS.indexFile, {
+      version: index.version || '1.0.0',
+      updatedAt: new Date().toISOString(),
+      order: nextOrder,
+      studies: nextSummaries
+    });
+  }
+
+  const finalIndex = readJsonSafe(CMS_PATHS.indexFile, { version: '1.0.0', order: nextOrder, studies: nextSummaries });
+  syncCaseStudyManifest(finalIndex);
   const assetsManifest = scanDiskAssets({ save: true });
   return {
-    index: readJsonSafe(CMS_PATHS.indexFile, { version: '1.0.0', order: [], studies: {} }),
+    index: finalIndex,
     assetsManifest
   };
 }
@@ -587,9 +678,11 @@ export function readAllPublishedStudies() {
 
 export function compileCaseStudiesJson() {
   const { index, studies } = readAllPublishedStudies();
+  const existing = readJsonSafe(CMS_PATHS.legacyJson, null);
+  const sameStudies = existing && JSON.stringify(existing.caseStudies) === JSON.stringify(studies);
   const payload = {
     version: index?.version || '1.0.0',
-    updatedAt: index?.updatedAt || new Date().toISOString(),
+    updatedAt: sameStudies && existing?.updatedAt ? existing.updatedAt : (index?.updatedAt || new Date().toISOString()),
     caseStudies: studies
   };
   writeJsonAtomic(CMS_PATHS.legacyJson, payload);
@@ -702,31 +795,27 @@ export function publishStudy(rawStudy, { order = null, source = 'publish', summa
     updatedAt: new Date().toISOString()
   }, rawStudy?.status || 'published');
 
+  // Write ONLY the target study to CMS store + its isolated case-studies/<id>/ folder
   writeJsonAtomic(path.join(CMS_PATHS.studiesDir, `${id}.json`), nextStudy);
+  ensureStudyModuleScaffold(nextStudy);
 
+  // Append newly added studies to the end of index.order so existing studies (like SuperGIG) never shift!
   const nextOrder = Array.isArray(order) && order.length
     ? order.map((x) => safeId(x))
-    : (index.order.includes(id) ? index.order : [id, ...index.order]);
+    : (index.order.includes(id) ? index.order : [...index.order, id]);
 
   const nextSummaries = { ...(index.studies || {}) };
-  nextSummaries[id] = {
-    id,
-    title: nextStudy.title,
-    category: nextStudy.category,
-    year: nextStudy.year,
-    status: nextStudy.status,
-    updatedAt: nextStudy.updatedAt,
-    revision: nextStudy.revision
-  };
+  nextSummaries[id] = buildStudySummary(nextStudy);
 
-  writeJsonAtomic(CMS_PATHS.indexFile, {
+  const nextIndex = {
     version: index.version || '1.0.0',
     updatedAt: new Date().toISOString(),
     order: nextOrder,
     studies: nextSummaries
-  });
+  };
+  writeJsonAtomic(CMS_PATHS.indexFile, nextIndex);
+  syncCaseStudyManifest(nextIndex);
 
-  // Record published version revision as well if it wasn't backed up yet (e.g. new study)
   if (!existing) {
     appendRevision(id, nextStudy, { source, summary: summary || `Initial publish of "${nextStudy.title}"` });
   }
@@ -741,37 +830,47 @@ export function publishWorkspace(rawStudies, { source = 'publish', summary = 'Wo
   const { studies: prevStudies, index } = readAllPublishedStudies();
   appendRevision('_workspace', prevStudies, { source: `pre-${source}`, summary: `Workspace backup before ${summary}` });
 
+  const prevById = new Map(prevStudies.map((s) => [s.id, s]));
   const nextOrder = [];
   const nextSummaries = {};
   const validIds = new Set();
 
   for (const raw of rawStudies) {
     const id = safeId(raw?.id || raw?.title);
-    const prev = prevStudies.find((s) => s.id === id);
-    const rev = prev ? Number(prev.revision || 1) + (computeHash(prev) !== computeHash(raw) ? 1 : 0) : 1;
-    const norm = normalizeStudy({ ...raw, id, revision: rev, updatedAt: new Date().toISOString() }, raw?.status || 'published');
-    if (!norm) continue;
+    const prev = prevById.get(id);
+    const normalizedCandidate = normalizeStudy({ ...raw, id }, raw?.status || 'published');
+    if (!normalizedCandidate) continue;
 
-    if (prev && computeHash(prev) !== computeHash(norm)) {
-      appendRevision(id, prev, { source, summary: summary || `Updated "${norm.title}"` });
+    // Surgical isolation: if an existing study's canonical content did NOT change,
+    // preserve its exact file, timestamp, and revision without touching it on disk!
+    const contentChanged = !prev || computeStudyContentHash(prev) !== computeStudyContentHash(normalizedCandidate);
+    let finalStudy;
+
+    if (!contentChanged && prev) {
+      finalStudy = prev;
+    } else {
+      const nextRev = prev ? Number(prev.revision || 1) + 1 : 1;
+      finalStudy = normalizeStudy({
+        ...raw,
+        id,
+        revision: nextRev,
+        updatedAt: new Date().toISOString()
+      }, raw?.status || 'published');
+
+      if (prev) {
+        appendRevision(id, prev, { source, summary: summary || `Updated "${finalStudy.title}"` });
+      }
+      writeJsonAtomic(path.join(CMS_PATHS.studiesDir, `${finalStudy.id}.json`), finalStudy);
+      ensureStudyModuleScaffold(finalStudy);
     }
 
-    validIds.add(norm.id);
-    nextOrder.push(norm.id);
-    nextSummaries[norm.id] = {
-      id: norm.id,
-      title: norm.title,
-      category: norm.category,
-      year: norm.year,
-      status: norm.status,
-      updatedAt: norm.updatedAt,
-      revision: norm.revision
-    };
-    writeJsonAtomic(path.join(CMS_PATHS.studiesDir, `${norm.id}.json`), norm);
-    discardDraft(norm.id);
+    validIds.add(finalStudy.id);
+    nextOrder.push(finalStudy.id);
+    nextSummaries[finalStudy.id] = buildStudySummary(finalStudy);
+    discardDraft(finalStudy.id);
   }
 
-  // Remove studies deleted from workspace (after _workspace backup above!)
+  // Remove studies deleted from workspace (after _workspace backup above)
   if (fs.existsSync(CMS_PATHS.studiesDir)) {
     for (const file of fs.readdirSync(CMS_PATHS.studiesDir)) {
       const id = file.replace(/\.json$/, '');
@@ -782,12 +881,14 @@ export function publishWorkspace(rawStudies, { source = 'publish', summary = 'Wo
     }
   }
 
-  writeJsonAtomic(CMS_PATHS.indexFile, {
+  const nextIndex = {
     version: index?.version || '1.0.0',
     updatedAt: new Date().toISOString(),
     order: nextOrder,
     studies: nextSummaries
-  });
+  };
+  writeJsonAtomic(CMS_PATHS.indexFile, nextIndex);
+  syncCaseStudyManifest(nextIndex);
 
   return compileCaseStudiesJson();
 }
@@ -815,18 +916,22 @@ export function deleteStudyFromDisk(studyId) {
 
   const studyPath = path.join(CMS_PATHS.studiesDir, `${id}.json`);
   if (fs.existsSync(studyPath)) fs.rmSync(studyPath, { force: true });
+  const modDataPath = path.join(CMS_PATHS.caseStudiesDir, id, 'study.json');
+  if (fs.existsSync(modDataPath)) fs.rmSync(modDataPath, { force: true });
   discardDraft(id);
 
   const nextOrder = (index.order || []).filter((item) => item !== id);
   const nextSummaries = { ...(index.studies || {}) };
   delete nextSummaries[id];
 
-  writeJsonAtomic(CMS_PATHS.indexFile, {
+  const nextIndex = {
     ...index,
     updatedAt: new Date().toISOString(),
     order: nextOrder,
     studies: nextSummaries
-  });
+  };
+  writeJsonAtomic(CMS_PATHS.indexFile, nextIndex);
+  syncCaseStudyManifest(nextIndex);
 
   compileCaseStudiesJson();
   return true;
@@ -844,11 +949,13 @@ export function reorderStudiesOnDisk(nextOrder) {
   for (const s of studies) {
     if (!cleaned.includes(s.id)) cleaned.push(s.id);
   }
-  writeJsonAtomic(CMS_PATHS.indexFile, {
+  const nextIndex = {
     ...index,
     updatedAt: new Date().toISOString(),
     order: cleaned
-  });
+  };
+  writeJsonAtomic(CMS_PATHS.indexFile, nextIndex);
+  syncCaseStudyManifest(nextIndex);
   return compileCaseStudiesJson();
 }
 
@@ -872,7 +979,7 @@ export function restoreRevisionOnDisk(studyId, revId) {
   return { restoredType: 'study', study: restored, revId };
 }
 
-export function saveUploadedAsset({ buffer, originalName, mimeType = '', alt = '', tags = [] }) {
+export function saveUploadedAsset({ buffer, originalName, mimeType = '', alt = '', tags = [], studyId = '' }) {
   ensureMigrated();
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
     throw new Error('Upload payload is empty.');
@@ -892,7 +999,9 @@ export function saveUploadedAsset({ buffer, originalName, mimeType = '', alt = '
   const baseSlug = slugify(path.basename(rawName, ext), isImg ? 'image' : 'document').slice(0, 48);
   const hash8 = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 8);
   const fileName = `${baseSlug}-${hash8}${ext}`;
-  const targetDir = isImg ? CMS_PATHS.imageUploadsDir : CMS_PATHS.documentUploadsDir;
+  const baseUploadDir = isImg ? CMS_PATHS.imageUploadsDir : CMS_PATHS.documentUploadsDir;
+  const scopedStudyId = studyId ? safeId(studyId) : '';
+  const targetDir = scopedStudyId ? path.join(baseUploadDir, scopedStudyId) : baseUploadDir;
   const fullPath = path.join(targetDir, fileName);
   const relPath = toPosix(path.relative(ROOT_DIR, fullPath));
 
@@ -908,6 +1017,7 @@ export function saveUploadedAsset({ buffer, originalName, mimeType = '', alt = '
       manifest.assets[idx].mimeType = mimeType;
     }
   }
+  manifest.updatedAt = new Date().toISOString();
   writeJsonAtomic(CMS_PATHS.assetsFile, manifest);
   syncAssetsToAa();
 
@@ -924,7 +1034,6 @@ export function updateAssetMetaOnDisk(assetId, patch = {}) {
   if (typeof patch.alt === 'string') target.alt = patch.alt.trim();
   if (Array.isArray(patch.tags)) target.tags = patch.tags.map((t) => String(t).trim()).filter(Boolean);
 
-  // Relinking a missing asset path to another valid existing disk path
   if (typeof patch.relinkPath === 'string' && patch.relinkPath.trim()) {
     const relinked = toPosix(patch.relinkPath.trim());
     const full = path.join(ROOT_DIR, relinked);
@@ -933,6 +1042,7 @@ export function updateAssetMetaOnDisk(assetId, patch = {}) {
   }
 
   target.updatedAt = new Date().toISOString();
+  manifest.updatedAt = new Date().toISOString();
   writeJsonAtomic(CMS_PATHS.assetsFile, manifest);
   return target;
 }
@@ -952,7 +1062,6 @@ export function deleteAssetOnDisk(assetId, { force = false } = {}) {
     throw err;
   }
 
-  // Only unlink physical file if inside uploads/ (never accidentally delete core built-in theme assets unless missing)
   const fullPath = path.resolve(ROOT_DIR, target.path);
   const uploadsImgRoot = path.resolve(CMS_PATHS.imageUploadsDir);
   const uploadsDocRoot = path.resolve(CMS_PATHS.documentUploadsDir);
@@ -976,10 +1085,12 @@ export function loadFullCmsState() {
   const drafts = readAllDrafts();
   const assetsManifest = scanDiskAssets({ save: true });
   const { assets, missingReferences } = auditAssetReferences(studies, assetsManifest);
+  const studyHashes = Object.fromEntries(studies.map((s) => [s.id, computeHash(s)]));
 
   return {
     version: index.version || '1.0.0',
     seedHash: computeHash(studies),
+    studyHashes,
     updatedAt: index.updatedAt,
     index,
     studies,

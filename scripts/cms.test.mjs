@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 import { createCmsValidator } from '../layers/01-foundations/cmsValidator.js';
 import { createCmsStorage } from '../layers/01-foundations/cmsStorage.js';
@@ -18,6 +19,9 @@ import {
   CMS_PATHS,
   readAllPublishedStudies,
   loadFullCmsState,
+  scanDiskAssets,
+  publishStudy,
+  deleteStudyFromDisk,
   compileCaseStudiesJson,
   syncAssetsToAa
 } from './cms-core.mjs';
@@ -124,10 +128,17 @@ test('caseStudiesStore CRUD, drag-and-drop moves, undo/redo, missing-asset detec
   assert.equal(store.getAll().length, 5);
   assert.equal(store.scanMissingAssets().length, 0);
 
-  // Create & move
+  // Create appends by default so SuperGIG remains pinned at index 0; position: 'start' is opt-in
   const created = store.createCaseStudy('editorial', { title: 'Test CMS Study', category: 'Test • UI' });
   assert.equal(store.getAll().length, 6);
-  assert.equal(store.getAll()[0].id, created.id);
+  assert.equal(store.getAll()[0].id, 'supergig');
+  assert.equal(store.getAll()[5].id, created.id);
+
+  const prepended = store.createCaseStudy('blank', { title: 'Front Study', position: 'start' });
+  assert.equal(store.getAll().length, 7);
+  assert.equal(store.getAll()[0].id, prepended.id);
+  store.undo(); // Undo prepended study so subsequent checks run cleanly on created
+  assert.equal(store.getAll().length, 6);
 
   // Reorder section & block
   const beforeOrder = store.getById(created.id).sections.map((s) => s.id);
@@ -178,10 +189,12 @@ test('caseStudiesStore CRUD, drag-and-drop moves, undo/redo, missing-asset detec
 });
 
 test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF upload, publish, revision restore & cleanup', async () => {
-  // Backup original supergig.json & index.json & revisions so disk returns cleanly after test
+  // Backup original supergig & manifest files so disk returns cleanly after test
   const origIndex = fs.readFileSync(CMS_PATHS.indexFile, 'utf8');
   const origAssets = fs.readFileSync(CMS_PATHS.assetsFile, 'utf8');
+  const origManifest = fs.readFileSync(CMS_PATHS.caseStudiesManifest, 'utf8');
   const origSupergig = fs.readFileSync(path.join(CMS_PATHS.studiesDir, 'supergig.json'), 'utf8');
+  const origSupergigModJson = fs.readFileSync(path.join(CMS_PATHS.caseStudiesDir, 'supergig', 'study.json'), 'utf8');
   const origRevFile = path.join(CMS_PATHS.revisionsDir, 'supergig.json');
   const hadRevFile = fs.existsSync(origRevFile);
   const origRevData = hadRevFile ? fs.readFileSync(origRevFile, 'utf8') : null;
@@ -210,7 +223,7 @@ test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF uploa
     assert.equal(state.ok, true);
     assert.equal(state.studies.length, 5);
 
-    // 3. Upload PNG binary (1x1 valid PNG)
+    // 3. Upload PNG binary (1x1 valid PNG) scoped to supergig subfolder
     const png1x1 = Buffer.from(
       '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
       'hex'
@@ -219,7 +232,8 @@ test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF uploa
       method: 'POST',
       headers: {
         'Content-Type': 'image/png',
-        'X-File-Name': encodeURIComponent('test-pixel.png')
+        'X-File-Name': encodeURIComponent('test-pixel.png'),
+        'X-Study-Id': 'supergig'
       },
       body: png1x1
     }).then((r) => r.json());
@@ -227,6 +241,7 @@ test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF uploa
     assert.equal(upImg.asset.kind, 'image');
     assert.equal(upImg.asset.width, 1);
     assert.equal(upImg.asset.height, 1);
+    assert.ok(upImg.asset.path.startsWith('images/uploads/supergig/'));
     assert.ok(fs.existsSync(path.join(ROOT_DIR, upImg.asset.path)));
     createdUploadIds.push(upImg.asset.id);
 
@@ -291,7 +306,13 @@ test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF uploa
     server.close();
     fs.writeFileSync(CMS_PATHS.indexFile, origIndex, 'utf8');
     fs.writeFileSync(CMS_PATHS.assetsFile, origAssets, 'utf8');
+    fs.writeFileSync(CMS_PATHS.caseStudiesManifest, origManifest, 'utf8');
     fs.writeFileSync(path.join(CMS_PATHS.studiesDir, 'supergig.json'), origSupergig, 'utf8');
+    fs.writeFileSync(path.join(CMS_PATHS.caseStudiesDir, 'supergig', 'study.json'), origSupergigModJson, 'utf8');
+    const sgUploadDir = path.join(CMS_PATHS.imageUploadsDir, 'supergig');
+    if (fs.existsSync(sgUploadDir) && fs.readdirSync(sgUploadDir).length === 0) {
+      fs.rmSync(sgUploadDir, { recursive: true, force: true });
+    }
     if (hadRevFile && origRevData !== null) fs.writeFileSync(origRevFile, origRevData, 'utf8');
     else if (fs.existsSync(origRevFile)) fs.rmSync(origRevFile, { force: true });
     const draftPath = path.join(CMS_PATHS.draftsDir, 'supergig.json');
@@ -356,4 +377,116 @@ test('caseStudyStudio renders all 5 tabs and all 14 block types without errors',
   studio.render(drawerEl, testStudy.id, 'sections');
   assert.ok(drawerEl.innerHTML.includes('Comparison Table'), 'Table block editor rendered');
   assert.ok(drawerEl.innerHTML.includes('Documents &amp; Links') || drawerEl.innerHTML.includes('Documents'), 'Attachments block editor rendered');
+});
+
+test('Surgical publish/delete of an isolated study never mutates SuperGIG on disk and scanDiskAssets stays clean', () => {
+  const sgJsonPath = path.join(CMS_PATHS.studiesDir, 'supergig.json');
+  const sgModPath = path.join(CMS_PATHS.caseStudiesDir, 'supergig', 'study.json');
+  const origSgBytes = fs.readFileSync(sgJsonPath);
+  const origSgModBytes = fs.readFileSync(sgModPath);
+  const origIndexRaw = fs.readFileSync(CMS_PATHS.indexFile, 'utf8');
+  const origManifestRaw = fs.readFileSync(CMS_PATHS.caseStudiesManifest, 'utf8');
+  const origAssetsRaw = fs.readFileSync(CMS_PATHS.assetsFile, 'utf8');
+  const workspaceRevPath = path.join(CMS_PATHS.revisionsDir, '_workspace.json');
+  const hadWorkspaceRev = fs.existsSync(workspaceRevPath);
+  const origWorkspaceRev = hadWorkspaceRev ? fs.readFileSync(workspaceRevPath, 'utf8') : null;
+
+  scanDiskAssets({ save: true });
+  const afterFirstScan = fs.readFileSync(CMS_PATHS.assetsFile, 'utf8');
+  scanDiskAssets({ save: true });
+  assert.equal(fs.readFileSync(CMS_PATHS.assetsFile, 'utf8'), afterFirstScan, 'scanDiskAssets must not churn timestamp when unchanged');
+
+  const tempId = 'isolation-smoke-study';
+  const tempStudy = {
+    id: tempId,
+    title: 'Isolation Smoke Study',
+    subtitle: 'Temporary surgical persistence verification',
+    category: 'QA • Architecture',
+    year: '2026',
+    role: 'Lead Product Designer',
+    status: 'draft',
+    card: { summary: 'Temp summary', urlBar: 'temp.app', layout: 'auto' },
+    hero: { layout: 'mockup-placeholder' },
+    sections: [{ id: 'overview', navLabel: '1. Overview', eyebrow: '01 / TEST', heading: 'Isolated Test', blocks: [] }]
+  };
+
+  try {
+    publishStudy(tempStudy, { summary: 'Test surgical publish' });
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, tempId, 'study.json')));
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, tempId, 'study.css')));
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, tempId, 'study.js')));
+
+    assert.equal(fs.readFileSync(sgJsonPath).equals(origSgBytes), true);
+    assert.equal(fs.readFileSync(sgModPath).equals(origSgModBytes), true);
+
+    assert.equal(deleteStudyFromDisk(tempId), true);
+    assert.equal(fs.existsSync(path.join(CMS_PATHS.studiesDir, `${tempId}.json`)), false);
+  } finally {
+    if (fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, tempId))) {
+      fs.rmSync(path.join(CMS_PATHS.caseStudiesDir, tempId), { recursive: true, force: true });
+    }
+    const revPath = path.join(CMS_PATHS.revisionsDir, `${tempId}.json`);
+    if (fs.existsSync(revPath)) fs.rmSync(revPath, { force: true });
+    fs.writeFileSync(CMS_PATHS.indexFile, origIndexRaw, 'utf8');
+    fs.writeFileSync(CMS_PATHS.caseStudiesManifest, origManifestRaw, 'utf8');
+    fs.writeFileSync(CMS_PATHS.assetsFile, origAssetsRaw, 'utf8');
+    if (hadWorkspaceRev && origWorkspaceRev !== null) fs.writeFileSync(workspaceRevPath, origWorkspaceRev, 'utf8');
+    else if (fs.existsSync(workspaceRevPath)) fs.rmSync(workspaceRevPath, { force: true });
+    compileCaseStudiesJson();
+    syncAssetsToAa();
+  }
+});
+
+test('new-case-study CLI scaffolds isolated module without altering SuperGIG', () => {
+  const cliId = 'cli-smoke-study';
+  const sgModPath = path.join(CMS_PATHS.caseStudiesDir, 'supergig', 'study.json');
+  const origSgModBytes = fs.readFileSync(sgModPath);
+  const origIndexRaw = fs.readFileSync(CMS_PATHS.indexFile, 'utf8');
+  const origManifestRaw = fs.readFileSync(CMS_PATHS.caseStudiesManifest, 'utf8');
+  const origAssetsRaw = fs.readFileSync(CMS_PATHS.assetsFile, 'utf8');
+  const workspaceRevPath = path.join(CMS_PATHS.revisionsDir, '_workspace.json');
+  const hadWorkspaceRev = fs.existsSync(workspaceRevPath);
+  const origWorkspaceRev = hadWorkspaceRev ? fs.readFileSync(workspaceRevPath, 'utf8') : null;
+
+  try {
+    execFileSync(
+      'node',
+      [
+        path.join(ROOT_DIR, 'scripts', 'new-case-study.mjs'),
+        cliId,
+        '--title',
+        'CLI Smoke Study',
+        '--category',
+        'QA • CLI',
+        '--year',
+        '2026',
+        '--status',
+        'draft',
+        '--no-build'
+      ],
+      { cwd: ROOT_DIR, stdio: 'pipe' }
+    );
+
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, cliId, 'study.json')));
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, cliId, 'study.css')));
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.caseStudiesDir, cliId, 'study.js')));
+    assert.ok(fs.existsSync(path.join(CMS_PATHS.imagesDir, cliId)));
+
+    const manifest = JSON.parse(fs.readFileSync(CMS_PATHS.caseStudiesManifest, 'utf8'));
+    assert.equal(manifest.studies[0].id, 'supergig');
+    assert.equal(manifest.studies[manifest.studies.length - 1].id, cliId);
+    assert.equal(fs.readFileSync(sgModPath).equals(origSgModBytes), true);
+  } finally {
+    fs.rmSync(path.join(CMS_PATHS.caseStudiesDir, cliId), { recursive: true, force: true });
+    fs.rmSync(path.join(CMS_PATHS.imagesDir, cliId), { recursive: true, force: true });
+    fs.rmSync(path.join(CMS_PATHS.studiesDir, `${cliId}.json`), { force: true });
+    fs.rmSync(path.join(CMS_PATHS.revisionsDir, `${cliId}.json`), { force: true });
+    fs.writeFileSync(CMS_PATHS.indexFile, origIndexRaw, 'utf8');
+    fs.writeFileSync(CMS_PATHS.caseStudiesManifest, origManifestRaw, 'utf8');
+    fs.writeFileSync(CMS_PATHS.assetsFile, origAssetsRaw, 'utf8');
+    if (hadWorkspaceRev && origWorkspaceRev !== null) fs.writeFileSync(workspaceRevPath, origWorkspaceRev, 'utf8');
+    else if (fs.existsSync(workspaceRevPath)) fs.rmSync(workspaceRevPath, { force: true });
+    compileCaseStudiesJson();
+    syncAssetsToAa();
+  }
 });

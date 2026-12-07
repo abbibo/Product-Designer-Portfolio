@@ -241,18 +241,21 @@ export function createCmsMiddleware({ onBeforeDiskWrite = null, onRebuildPortfol
             originalName: body.filename,
             mimeType: body.mimeType || '',
             alt: body.alt || '',
-            tags: Array.isArray(body.tags) ? body.tags : []
+            tags: Array.isArray(body.tags) ? body.tags : [],
+            studyId: body.studyId || ''
           };
         } else {
           const buf = await readRawBody(req, MAX_BINARY_BYTES);
           const headerName = req.headers['x-file-name'];
           const decodedName = headerName ? decodeURIComponent(String(headerName)) : 'upload.bin';
           const altHeader = req.headers['x-asset-alt'] ? decodeURIComponent(String(req.headers['x-asset-alt'])) : '';
+          const studyHeader = req.headers['x-study-id'] ? decodeURIComponent(String(req.headers['x-study-id'])) : '';
           assetInput = {
             buffer: buf,
             originalName: decodedName,
             mimeType: contentType.split(';')[0].trim(),
-            alt: altHeader
+            alt: altHeader,
+            studyId: studyHeader
           };
         }
 

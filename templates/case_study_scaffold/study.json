@@ -1,0 +1,104 @@
+{
+  "id": "__ID__",
+  "title": "__TITLE__",
+  "subtitle": "End-to-end product design case study",
+  "category": "Product Design • UX",
+  "fullCategory": "Product Design & Systems Architecture",
+  "client": "Independent / Client Project",
+  "year": "2026",
+  "country": "Global",
+  "role": "Lead Product Designer",
+  "duration": "8 Weeks",
+  "status": "published",
+  "revision": 1,
+  "card": {
+    "summary": "Describe the core user challenge, product strategy, and measurable outcome for this case study.",
+    "image": "",
+    "imageAlt": "__TITLE__ Case Study Mockup",
+    "urlBar": "__ID__.app/overview",
+    "roleLabel": "Lead Product Designer",
+    "impactLabel": "Impact",
+    "impactValue": "Measurable Outcome",
+    "stack": [
+      "Product Design",
+      "UX Research",
+      "Design Systems"
+    ],
+    "hudType": "none",
+    "layout": "auto"
+  },
+  "hero": {
+    "layout": "mockup-placeholder",
+    "backdropImage": "",
+    "accentColor": "#A29C5D",
+    "urlBar": "__ID__.app/overview",
+    "ctaLabel": "Explore Solution",
+    "ctaUrl": "#solution",
+    "placeholderTitle": "__TITLE__ presentation mockup",
+    "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here.",
+    "slotDimensions": "1740 × 960 px (16:9)",
+    "captureSummary": "5 chapters below",
+    "frames": [
+      {
+        "image": "",
+        "caption": "__TITLE__ Overview",
+        "deviceLabel": "Preview"
+      }
+    ]
+  },
+  "attachments": [],
+  "sections": [
+    {
+      "id": "tldr",
+      "navLabel": "TL;DR",
+      "eyebrow": "TL;DR",
+      "heading": "Overview",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "__ID__-ov",
+          "type": "paragraph",
+          "text": "Introduce the product context, user audience, constraints, and key design outcomes."
+        },
+        {
+          "id": "__ID__-meta",
+          "type": "metadata-grid",
+          "items": [
+            { "label": "Role", "values": ["Lead Product Designer"] },
+            { "label": "Timeline", "values": ["8 Weeks"] },
+            { "label": "Scope", "values": ["Research, Architecture, UI/UX"] },
+            { "label": "Tools", "values": ["Figma", "Prototyping"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "navLabel": "Problem",
+      "eyebrow": "The Problem",
+      "heading": "Define the core user and business friction.",
+      "variant": "callout-band",
+      "blocks": [
+        {
+          "id": "__ID__-prob-p",
+          "type": "paragraph",
+          "text": "Articulate the primary pain points discovered during research and how they shaped the problem framing."
+        }
+      ]
+    },
+    {
+      "id": "solution",
+      "navLabel": "Solution",
+      "eyebrow": "The Solution",
+      "heading": "System architecture, flows, and refined product execution.",
+      "variant": "default",
+      "blocks": [
+        {
+          "id": "__ID__-sol-p",
+          "type": "paragraph",
+          "text": "Detail the design decisions, interaction flows, and component patterns introduced in the solution."
+        }
+      ]
+    }
+  ]
+}

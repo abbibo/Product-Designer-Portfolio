@@ -1,13 +1,13 @@
 /**
- * STACURE MODULAR ARCHITECTURE RUNTIME v4.1
- * Generated from portfolio.manifest.json — Layers & Isolated Section Controllers
+ * STACURE MODULAR ARCHITECTURE RUNTIME v5.0
+ * Generated from portfolio.manifest.json + isolated case-studies/<id>/ modules
  */
 
 (function () {
   'use strict';
 
   /* =========================================================================
-     LAYER 01: FOUNDATIONS (Registry, Theme, Web Audio, Cursor, Motion, CMS)
+     LAYER 01: FOUNDATIONS (Registry, Theme, Audio, Cursor, Motion, Renderers, CMS)
      ========================================================================= */
   const RegistryModule = (() => {
 /* [LAYER 01] Modular Section Registry & Inter-Layer Event Bus */
@@ -44,7 +44,7 @@ function createPortfolioContext() {
     }
   };
 }
-return { createPortfolioContext };
+return { createPortfolioContext: typeof createPortfolioContext !== 'undefined' ? createPortfolioContext : undefined };
 })();
   const ThemeModule = (() => {
 /* [LAYER 01] Theme Engine (Archival Paper Light Default / Dark / System + Cross-Tab & OS Sync) */
@@ -130,7 +130,7 @@ function initThemeEngine(ctx) {
 
   return { applyTheme, getEffectiveTheme };
 }
-return { initThemeEngine };
+return { initThemeEngine: typeof initThemeEngine !== 'undefined' ? initThemeEngine : undefined };
 })();
   const AudioModule = (() => {
 /* [LAYER 01] Zero-Latency Web Audio API Micro-Sound Synthesizer (Default OFF) */
@@ -229,7 +229,7 @@ function initSoundSystem() {
 
   return { hover, click, chime };
 }
-return { initSoundSystem };
+return { initSoundSystem: typeof initSoundSystem !== 'undefined' ? initSoundSystem : undefined };
 })();
   const CursorModule = (() => {
 /* [LAYER 01] Custom Follower Cursor & Context Awareness */
@@ -294,7 +294,7 @@ function initCustomCursor(audio) {
   window.rebindCursor = () => bindCursorContext(document);
   return { rebind: bindCursorContext };
 }
-return { initCustomCursor };
+return { initCustomCursor: typeof initCustomCursor !== 'undefined' ? initCustomCursor : undefined };
 })();
   const MotionModule = (() => {
 /* [LAYER 01] Global Motion Primitives: Scroll Progress, Reveals, Magnetic Pull & IST Clock */
@@ -362,7 +362,7 @@ function initGlobalMotion() {
     setInterval(updateTime, 1000);
   }
 }
-return { initGlobalMotion };
+return { initGlobalMotion: typeof initGlobalMotion !== 'undefined' ? initGlobalMotion : undefined };
 })();
   const CmsStorageModule = (() => {
 /* [LAYER 01] IndexedDB + LocalStorage Persistence Adapter for Drafts, Offline Blobs & Revisions */
@@ -632,10 +632,10 @@ function createCmsStorage() {
     clearLegacyLocalStorage
   };
 }
-return { createCmsStorage };
+return { createCmsStorage: typeof createCmsStorage !== 'undefined' ? createCmsStorage : undefined };
 })();
   const CmsValidatorModule = (() => {
-/* [LAYER 01] CMS Schema Normalization, Validation, Diffing & Asset Reference Scanner */
+/* [LAYER 01] Canonical CMS Schema Normalization, Validation, Diffing & Asset Reference Scanner */
 function createCmsValidator() {
   const BLOCK_CATALOG = [
     { type: 'paragraph', category: 'text', label: 'Paragraph', hint: 'Editorial prose block' },
@@ -658,12 +658,20 @@ function createCmsValidator() {
     return JSON.parse(JSON.stringify(val));
   }
 
+  function toPosix(p) {
+    return String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  }
+
   function slugify(text, fallback = 'case-study') {
-    return String(text || fallback)
+    const cleaned = String(text || fallback)
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || `${fallback}-${Date.now().toString(36)}`;
+      .replace(/^-+|-+$/g, '');
+    if (!cleaned || cleaned === '.' || cleaned === '..') {
+      return `${fallback}-${Date.now().toString(36)}`;
+    }
+    return cleaned;
   }
 
   function uniqueId(base, existingIds) {
@@ -684,6 +692,12 @@ function createCmsValidator() {
       h = Math.imul(h, 0x01000193);
     }
     return (h >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function computeStudyContentHash(study) {
+    if (!study || typeof study !== 'object') return computeHash('');
+    const { updatedAt: _u, revision: _r, _partial: _p, _loaded: _l, ...rest } = study;
+    return computeHash(rest);
   }
 
   function isSafeUrl(url) {
@@ -854,8 +868,12 @@ function createCmsValidator() {
       impactValue: copy.card?.impactValue ?? '',
       stack: Array.isArray(copy.card?.stack) ? copy.card.stack.filter(Boolean) : [],
       hudType: copy.card?.hudType ?? 'none',
+      layout: copy.card?.layout === 'standard' || copy.card?.layout === 'reverse' ? copy.card.layout : 'auto',
       ...copy.card
     };
+    if (copy.card.layout !== 'standard' && copy.card.layout !== 'reverse') {
+      copy.card.layout = 'auto';
+    }
 
     const defaultFrames = Array.isArray(copy.hero?.frames) && copy.hero.frames.length
       ? copy.hero.frames
@@ -877,9 +895,9 @@ function createCmsValidator() {
     };
 
     copy.attachments = Array.isArray(copy.attachments)
-      ? copy.attachments.filter(Boolean).map((a, idx) => ({
+      ? copy.attachments.filter((a) => a && typeof a === 'object').map((a, idx) => ({
           id: a.id || `att-${idx}-${computeHash(a.url || a.title || idx)}`,
-          title: String(a.title || 'Attachment'),
+          title: String(a.title || a.filename || 'Attachment'),
           kind: a.kind || 'document',
           url: String(a.url || ''),
           assetId: a.assetId || '',
@@ -889,23 +907,36 @@ function createCmsValidator() {
         }))
       : [];
 
-    copy.sections = Array.isArray(copy.sections)
-      ? copy.sections.map((sec, sIdx) => ({
-          id: slugify(sec?.id || sec?.navLabel || `section-${sIdx + 1}`),
-          navLabel: String(sec?.navLabel || sec?.eyebrow || `Section ${sIdx + 1}`),
-          eyebrow: String(sec?.eyebrow ?? ''),
-          heading: String(sec?.heading ?? ''),
-          variant: sec?.variant === 'callout-band' ? 'callout-band' : 'default',
-          blocks: Array.isArray(sec?.blocks)
-            ? sec.blocks.filter((b) => b && b.type).map((b, bIdx) => ({
-                ...b,
-                id: b.id || `${id}-s${sIdx}-b${bIdx}`
-              }))
-            : []
-        }))
-      : [];
+    if (Array.isArray(copy.sections)) {
+      copy.sections = copy.sections.map((sec, sIdx) => ({
+        id: slugify(sec?.id || sec?.navLabel || `section-${sIdx + 1}`),
+        navLabel: String(sec?.navLabel || sec?.eyebrow || `Section ${sIdx + 1}`),
+        eyebrow: String(sec?.eyebrow ?? ''),
+        heading: String(sec?.heading ?? ''),
+        variant: sec?.variant === 'callout-band' ? 'callout-band' : 'default',
+        blocks: Array.isArray(sec?.blocks)
+          ? sec.blocks.filter((b) => b && b.type).map((b, bIdx) => ({
+              ...b,
+              id: b.id || `${id}-s${sIdx}-b${bIdx}`
+            }))
+          : []
+      }));
+    } else if (!copy._partial) {
+      copy.sections = [];
+    }
 
     return copy;
+  }
+
+  function extractStudySummary(study) {
+    if (!study || typeof study !== 'object') return null;
+    const { sections, attachments, _partial, _loaded, ...rest } = study;
+    return {
+      ...clone(rest),
+      sectionCount: Array.isArray(sections) ? sections.length : (Number(study.sectionCount) || 0),
+      attachmentCount: Array.isArray(attachments) ? attachments.length : (Number(study.attachmentCount) || 0),
+      _partial: true
+    };
   }
 
   function validateStudy(study, existingIds = null) {
@@ -923,19 +954,21 @@ function createCmsValidator() {
     if (existingIds && existingIds.filter((x) => x === study.id).length > 1) {
       errors.push({ field: 'id', message: `Duplicate case study ID "${study.id}".` });
     }
-    if (!Array.isArray(study.sections) || study.sections.length === 0) {
-      errors.push({ field: 'sections', message: 'At least one section/chapter is required.' });
-    } else {
-      const secIds = new Set();
-      study.sections.forEach((sec, idx) => {
-        if (!String(sec.navLabel || '').trim() && !String(sec.eyebrow || '').trim()) {
-          warnings.push({ field: `sections[${idx}]`, message: `Section ${idx + 1} has no sidebar or eyebrow label.` });
-        }
-        if (secIds.has(sec.id)) {
-          warnings.push({ field: `sections[${idx}].id`, message: `Duplicate section ID "${sec.id}".` });
-        }
-        secIds.add(sec.id);
-      });
+    if (!study._partial) {
+      if (!Array.isArray(study.sections) || study.sections.length === 0) {
+        errors.push({ field: 'sections', message: 'At least one section/chapter is required.' });
+      } else {
+        const secIds = new Set();
+        study.sections.forEach((sec, idx) => {
+          if (!String(sec.navLabel || '').trim() && !String(sec.eyebrow || '').trim()) {
+            warnings.push({ field: `sections[${idx}]`, message: `Section ${idx + 1} has no sidebar or eyebrow label.` });
+          }
+          if (secIds.has(sec.id)) {
+            warnings.push({ field: `sections[${idx}].id`, message: `Duplicate section ID "${sec.id}".` });
+          }
+          secIds.add(sec.id);
+        });
+      }
     }
     if (!isSafeUrl(study.hero?.ctaUrl)) {
       errors.push({ field: 'hero.ctaUrl', message: 'CTA link contains an unsafe URL scheme.' });
@@ -966,6 +999,7 @@ function createCmsValidator() {
   function extractAssetRefs(study) {
     const refs = [];
     if (!study || typeof study !== 'object') return refs;
+    const titlePrefix = study.title ? `${study.title} → ` : '';
 
     const addRef = (url, location, kind, setUrl) => {
       if (!url || typeof url !== 'string') return;
@@ -974,21 +1008,29 @@ function createCmsValidator() {
       refs.push({ url: clean, location, kind, setUrl });
     };
 
-    addRef(study.card?.image, 'Portfolio Card → Thumbnail', 'image', (cs, v) => {
+    addRef(study.card?.image, `${titlePrefix}Portfolio Card → Thumbnail`, 'image', (cs, v) => {
       cs.card = cs.card || {};
       cs.card.image = v;
     });
-    addRef(study.hero?.backdropImage, 'Hero Banner → Backdrop', 'image', (cs, v) => {
+    addRef(study.hero?.backdropImage, `${titlePrefix}Hero Banner → Backdrop`, 'image', (cs, v) => {
       cs.hero = cs.hero || {};
       cs.hero.backdropImage = v;
     });
     (study.hero?.frames || []).forEach((f, idx) => {
-      addRef(f?.image, `Hero Banner → Frame ${idx + 1}`, 'image', (cs, v) => {
+      addRef(f?.image, `${titlePrefix}Hero Banner → Frame ${idx + 1}`, 'image', (cs, v) => {
         if (cs.hero?.frames?.[idx]) cs.hero.frames[idx].image = v;
       });
     });
+    (study.hero?.galleryImages || []).forEach((g, idx) => {
+      addRef(g?.src || g?.image, `${titlePrefix}Hero Gallery → Image ${idx + 1}`, 'image', (cs, v) => {
+        if (cs.hero?.galleryImages?.[idx]) {
+          if ('src' in cs.hero.galleryImages[idx]) cs.hero.galleryImages[idx].src = v;
+          else cs.hero.galleryImages[idx].image = v;
+        }
+      });
+    });
     (study.attachments || []).forEach((att, idx) => {
-      addRef(att?.url, `Documents → ${att?.title || `Attachment ${idx + 1}`}`, att?.kind || 'document', (cs, v) => {
+      addRef(att?.url, `${titlePrefix}Documents → ${att?.title || `Attachment ${idx + 1}`}`, att?.kind || 'document', (cs, v) => {
         if (cs.attachments?.[idx]) cs.attachments[idx].url = v;
       });
     });
@@ -997,26 +1039,40 @@ function createCmsValidator() {
       const secLabel = sec.navLabel || `Section ${sIdx + 1}`;
       (sec.blocks || []).forEach((blk, bIdx) => {
         if (blk.type === 'image-showcase') {
-          addRef(blk.image, `${secLabel} → Image Showcase #${bIdx + 1}`, 'image', (cs, v) => {
+          addRef(blk.image, `${titlePrefix}${secLabel} → Image Showcase #${bIdx + 1}`, 'image', (cs, v) => {
             if (cs.sections?.[sIdx]?.blocks?.[bIdx]) cs.sections[sIdx].blocks[bIdx].image = v;
           });
         } else if (blk.type === 'media-grid') {
           (blk.items || []).forEach((it, i) => {
-            addRef(it?.image, `${secLabel} → Media Grid #${bIdx + 1} (${it?.title || `Card ${i + 1}`})`, 'image', (cs, v) => {
+            addRef(it?.image, `${titlePrefix}${secLabel} → Media Grid #${bIdx + 1} (${it?.title || `Card ${i + 1}`})`, 'image', (cs, v) => {
               if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].image = v;
             });
           });
         } else if (blk.type === 'carousel') {
           (blk.slides || []).forEach((sl, i) => {
-            addRef(sl?.image, `${secLabel} → Carousel #${bIdx + 1} (Slide ${i + 1})`, 'image', (cs, v) => {
+            addRef(sl?.image, `${titlePrefix}${secLabel} → Carousel #${bIdx + 1} (Slide ${i + 1})`, 'image', (cs, v) => {
               if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.slides?.[i]) cs.sections[sIdx].blocks[bIdx].slides[i].image = v;
             });
           });
         } else if (blk.type === 'attachments') {
           (blk.items || []).forEach((it, i) => {
-            addRef(it?.url, `${secLabel} → Documents #${bIdx + 1} (${it?.title || `Doc ${i + 1}`})`, 'document', (cs, v) => {
+            addRef(it?.url, `${titlePrefix}${secLabel} → Documents #${bIdx + 1} (${it?.title || `Doc ${i + 1}`})`, 'document', (cs, v) => {
               if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].url = v;
             });
+          });
+        } else {
+          // Extensible support for custom module block media fields
+          if (typeof blk.image === 'string') {
+            addRef(blk.image, `${titlePrefix}${secLabel} → ${blk.type} #${bIdx + 1}`, 'image', (cs, v) => {
+              if (cs.sections?.[sIdx]?.blocks?.[bIdx]) cs.sections[sIdx].blocks[bIdx].image = v;
+            });
+          }
+          (blk.items || []).forEach((it, i) => {
+            if (typeof it?.image === 'string') {
+              addRef(it.image, `${titlePrefix}${secLabel} → ${blk.type} #${bIdx + 1} (Item ${i + 1})`, 'image', (cs, v) => {
+                if (cs.sections?.[sIdx]?.blocks?.[bIdx]?.items?.[i]) cs.sections[sIdx].blocks[bIdx].items[i].image = v;
+              });
+            }
           });
         }
       });
@@ -1056,19 +1112,912 @@ function createCmsValidator() {
   return {
     BLOCK_CATALOG,
     clone,
+    toPosix,
     slugify,
     uniqueId,
     computeHash,
+    computeStudyContentHash,
     isSafeUrl,
     createDefaultBlock,
     normalizeStudy,
+    extractStudySummary,
     validateStudy,
     validateWorkspace,
     extractAssetRefs,
     summarizeChanges
   };
 }
-return { createCmsValidator };
+return { createCmsValidator: typeof createCmsValidator !== 'undefined' ? createCmsValidator : undefined };
+})();
+  const CaseStudyModulesModule = (() => {
+/* [LAYER 01] Isolated Case Study Module Registry & Lifecycle Manager */
+function createCaseStudyModuleRegistry(ctx = {}) {
+  const modules = new Map();
+  const loaders = new Map();
+  const hudPlugins = new Map();
+
+  function register(mod) {
+    if (!mod || typeof mod !== 'object') return null;
+    const id = mod.meta?.id || mod.id;
+    if (!id) return null;
+
+    const normalizedMod = {
+      id,
+      meta: { id, title: id, isolated: true, ...(mod.meta || {}) },
+      presentation: mod.presentation || {},
+      renderCardControls: typeof mod.renderCardControls === 'function' ? mod.renderCardControls : null,
+      renderCardOverlay: typeof mod.renderCardOverlay === 'function' ? mod.renderCardOverlay : null,
+      mountCard: typeof mod.mountCard === 'function' ? mod.mountCard : null,
+      mountReader: typeof mod.mountReader === 'function' ? mod.mountReader : null,
+      customHeroLayouts: mod.customHeroLayouts && typeof mod.customHeroLayouts === 'object' ? mod.customHeroLayouts : {},
+      customBlocks: mod.customBlocks && typeof mod.customBlocks === 'object' ? mod.customBlocks : {},
+      cardHuds: Array.isArray(mod.cardHuds) ? mod.cardHuds : []
+    };
+
+    modules.set(id, normalizedMod);
+
+    for (const hud of normalizedMod.cardHuds) {
+      if (hud && hud.id) {
+        hudPlugins.set(hud.id, {
+          id: hud.id,
+          label: hud.label || hud.id,
+          ownerId: id,
+          renderControls: typeof hud.renderControls === 'function' ? hud.renderControls : null,
+          renderOverlay: typeof hud.renderOverlay === 'function' ? hud.renderOverlay : null,
+          mountCard: typeof hud.mountCard === 'function' ? hud.mountCard : null
+        });
+      }
+    }
+
+    return normalizedMod;
+  }
+
+  function registerLoader(id, loaderFn) {
+    if (!id || typeof loaderFn !== 'function') return;
+    loaders.set(id, loaderFn);
+  }
+
+  async function ensureLoaded(id) {
+    if (!id) return null;
+    if (modules.has(id)) return modules.get(id);
+    const loader = loaders.get(id);
+    if (!loader) return null;
+    try {
+      const loaded = await loader();
+      return register(loaded?.default || loaded);
+    } catch (err) {
+      console.warn(`[CaseStudyModules] Failed to load isolated module "${id}":`, err);
+      return null;
+    }
+  }
+
+  function get(id) {
+    return id ? (modules.get(id) || null) : null;
+  }
+
+  function getAll() {
+    return Array.from(modules.values());
+  }
+
+  function getHud(hudType) {
+    if (!hudType || hudType === 'none') return null;
+    return hudPlugins.get(hudType) || null;
+  }
+
+  function getHudOptions() {
+    const opts = [{ id: 'none', label: 'None (Clean Visual)' }];
+    for (const hud of hudPlugins.values()) {
+      opts.push({ id: hud.id, label: hud.label });
+    }
+    return opts;
+  }
+
+  function mountCard(cardEl, study, runtimeCtx = ctx) {
+    if (!cardEl || !study?.id) return () => {};
+    const cleanups = [];
+    const mod = get(study.id);
+    const hudType = study.card?.hudType;
+    const hud = getHud(hudType);
+
+    if (mod?.mountCard) {
+      const fn = mod.mountCard(cardEl, study, runtimeCtx);
+      if (typeof fn === 'function') cleanups.push(fn);
+    }
+    if (hud?.mountCard && (!mod?.mountCard || hud.ownerId !== study.id)) {
+      const fn = hud.mountCard(cardEl, study, runtimeCtx);
+      if (typeof fn === 'function') cleanups.push(fn);
+    }
+
+    return () => {
+      cleanups.forEach((fn) => {
+        try { fn(); } catch (_) {}
+      });
+    };
+  }
+
+  function mountReader(readerEl, study, runtimeCtx = ctx) {
+    if (!readerEl || !study?.id) return () => {};
+    const mod = get(study.id);
+    if (!mod?.mountReader) return () => {};
+    const cleanup = mod.mountReader(readerEl, study, runtimeCtx);
+    return typeof cleanup === 'function' ? cleanup : () => {};
+  }
+
+  return {
+    register,
+    registerLoader,
+    ensureLoaded,
+    get,
+    getAll,
+    getHud,
+    getHudOptions,
+    mountCard,
+    mountReader
+  };
+}
+return { createCaseStudyModuleRegistry: typeof createCaseStudyModuleRegistry !== 'undefined' ? createCaseStudyModuleRegistry : undefined };
+})();
+  const CaseStudyCardRendererModule = (() => {
+/* [LAYER 01] Isomorphic Case Study Gallery Card Renderer (Shared by Build SSR & Browser Runtime) */
+function createCaseStudyCardRenderer() {
+  const DOT_ARROW_SVG = `<svg class="btn-dot-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="15" cy="8" r="1.4"/><circle cx="17" cy="10" r="1.4"/><circle cx="17" cy="14" r="1.4"/><circle cx="15" cy="16" r="1.4"/></svg>`;
+
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderMockupPlaceholder(cs, card) {
+    const label = card.placeholderLabel || `${cs.title} presentation mockup`;
+    const note = card.placeholderNote || 'Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study.';
+    return `
+                    <div class="mockup-placeholder-slot" role="region" aria-label="Reserved mockup slot for ${escHtml(cs.title)}">
+                      <div class="mockup-placeholder-kicker mono">Mockup slot &bull; Reserved</div>
+                      <div class="mockup-placeholder-title">${escHtml(label)}</div>
+                      <p class="mockup-placeholder-desc">${escHtml(note)}</p>
+                      <span class="mockup-placeholder-spec mono">Placeholder &bull; No generated mockup</span>
+                    </div>`;
+  }
+
+  function renderProjectCard(cs, idx, options = {}) {
+    const {
+      isActive = idx === 0,
+      resolveAssetUrl = (u) => u || '',
+      existingImageSet = null,
+      getModule = null,
+      getHud = null
+    } = options;
+
+    const card = cs.card || {};
+    const mod = typeof getModule === 'function' ? getModule(cs.id) : null;
+    const hud = (card.hudType && card.hudType !== 'none' && typeof getHud === 'function')
+      ? getHud(card.hudType)
+      : null;
+
+    const layoutPref = card.layout || mod?.presentation?.cardLayout || 'auto';
+    const isReversed = layoutPref === 'reverse' || (layoutPref === 'auto' && idx % 2 === 1);
+    const reverseCls = isReversed ? ' reverse-grid' : '';
+    const activeCls = isActive ? ' is-active' : '';
+
+    const rawImg = card.mockupPlaceholder ? '' : (card.image || cs.hero?.frames?.[0]?.image || '');
+    const normImg = String(rawImg || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
+    const isRemoteOrSpecial = /^(https?:|data:|blob:|idb:)/i.test(rawImg);
+
+    let resolvedImg = '';
+    if (rawImg) {
+      if (existingImageSet) {
+        if (isRemoteOrSpecial || existingImageSet.has(normImg)) {
+          resolvedImg = rawImg;
+        }
+      } else {
+        resolvedImg = resolveAssetUrl(rawImg);
+      }
+    }
+
+    const helpers = { escHtml, resolveAssetUrl };
+    const hudControls = mod?.renderCardControls
+      ? mod.renderCardControls(cs, helpers)
+      : (hud?.renderControls ? hud.renderControls(cs, helpers) : '');
+
+    const hudOverlay = mod?.renderCardOverlay
+      ? mod.renderCardOverlay(cs, helpers)
+      : (hud?.renderOverlay ? hud.renderOverlay(cs, helpers) : '');
+
+    const rawSrcAttr = !existingImageSet && rawImg ? ` data-raw-src="${escHtml(rawImg)}"` : '';
+    const bodyHtml = resolvedImg
+      ? `<img src="${escHtml(resolvedImg)}"${rawSrcAttr} alt="${escHtml(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />${hudOverlay}`
+      : `${renderMockupPlaceholder(cs, card)}${hudOverlay}`;
+
+    const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${escHtml(tag)}</span>`).join('\n                  ');
+    const hudAttr = card.hudType && card.hudType !== 'none' ? ` data-hud-type="${escHtml(card.hudType)}"` : '';
+
+    return `            <!-- Project ${idx + 1}: ${escHtml(cs.title)} -->
+            <article class="project-editorial-card surface-card${reverseCls}${activeCls}" data-cursor="${escHtml(cs.title.toUpperCase())}" data-case-id="${escHtml(cs.id)}" data-case-card="${escHtml(cs.id)}">
+              <div class="project-visual-col">
+                <div class="mockup-browser-frame"${hudAttr}>
+                  <div class="mockup-browser-header">
+                    <div class="mockup-window-dots" aria-hidden="true">
+                      <span class="mockup-dot red"></span>
+                      <span class="mockup-dot yellow"></span>
+                      <span class="mockup-dot green"></span>
+                    </div>
+                    <div class="mockup-url-bar mono">${escHtml(card.urlBar || `${cs.id}.app`)}</div>${hudControls}
+                  </div>
+                  <div class="mockup-browser-body">
+                    ${bodyHtml}
+                  </div>
+                </div>
+              </div>
+
+              <div class="project-info-col">
+                <div class="project-meta-pill-strip">
+                  <span class="pill-badge">${escHtml(cs.category)}</span>
+                  <span class="project-year-pill mono">${escHtml(cs.year)}</span>
+                </div>
+                <h3 class="project-title-editorial display-font">${escHtml(cs.title)}</h3>
+                <p class="project-summary-copy">
+                  ${escHtml(card.summary || cs.subtitle)}
+                </p>
+                <div class="project-details-grid">
+                  <div class="detail-cell">
+                    <div class="detail-unit-title mono">My Role</div>
+                    <div class="detail-unit-val">${escHtml(card.roleLabel || cs.role)}</div>
+                  </div>
+                  <div class="detail-cell">
+                    <div class="detail-unit-title mono">${escHtml(card.impactLabel || 'Impact')}</div>
+                    <div class="detail-unit-val">${escHtml(card.impactValue || 'Case Study')}</div>
+                  </div>
+                </div>
+                <div class="project-stack-tags">
+                  ${stackHtml}
+                </div>
+                <button type="button" class="btn-open-case-study" data-case-trigger="${escHtml(cs.id)}" aria-label="Open ${escHtml(cs.title)} Case Study">
+                  <span>View Case Study</span>
+                  ${DOT_ARROW_SVG}
+                </button>
+              </div>
+            </article>`;
+  }
+
+  function renderProjectsCardsHtml(studies = [], options = {}) {
+    return studies.map((cs, idx) => renderProjectCard(cs, idx, {
+      ...options,
+      isActive: idx === (options.activeIdx ?? 0)
+    })).join('\n\n');
+  }
+
+  function renderStepDotsHtml(studies = [], activeIdx = 0) {
+    return studies.map((cs, idx) => {
+      const num = String(idx + 1).padStart(2, '0');
+      const isActive = idx === activeIdx;
+      return `                <button type="button" class="projects-step-dot mono${isActive ? ' is-active' : ''}" data-project-step="${idx}" role="tab" aria-selected="${isActive ? 'true' : 'false'}" aria-label="Jump to Case Study ${num}: ${escHtml(cs.title)}">${num}</button>`;
+    }).join('\n');
+  }
+
+  function renderCounterHtml(studies = [], activeIdx = 0) {
+    const total = String(studies.length).padStart(2, '0');
+    const num = String(Math.min(Math.max(activeIdx, 0), Math.max(0, studies.length - 1)) + 1).padStart(2, '0');
+    const title = studies[activeIdx]?.title ? studies[activeIdx].title.toUpperCase() : 'SELECTED WORKS';
+    return `                <div class="works-count-tag mono" data-projects-counter>${num} / ${total} &bull; ${escHtml(title)}</div>`;
+  }
+
+  return {
+    escHtml,
+    renderProjectCard,
+    renderProjectsCardsHtml,
+    renderStepDotsHtml,
+    renderCounterHtml
+  };
+}
+return { createCaseStudyCardRenderer: typeof createCaseStudyCardRenderer !== 'undefined' ? createCaseStudyCardRenderer : undefined };
+})();
+  const CaseStudyReaderRendererModule = (() => {
+/* [LAYER 01] Modular Case Study Reader Renderer (Zero Study-Specific Hardcoding) */
+function createCaseStudyRenderer() {
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function inlineAttr(inlineEditing, pathSpec) {
+    if (!inlineEditing) return '';
+    return `contenteditable="true" data-inline-path="${esc(pathSpec)}"`;
+  }
+
+  function renderHeroStage(study, helpers) {
+    const { resolveImg, renderImgTag, studyModule } = helpers;
+    const hero = study.hero || {};
+    const frames = Array.isArray(hero.frames) && hero.frames.length
+      ? hero.frames
+      : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
+    const layout = hero.layout || 'browser-frame';
+
+    if (studyModule?.customHeroLayouts?.[layout]) {
+      return studyModule.customHeroLayouts[layout](study, { esc, resolveImg, renderImgTag });
+    }
+
+    if (layout === 'mockup-placeholder' || (!frames[0]?.image && !study.card?.image)) {
+      const sectionCount = Array.isArray(study.sections)
+        ? study.sections.length
+        : (Number(study.sectionCount) || 0);
+      const specText = hero.slotDimensions || '1740 × 960 px (16:9)';
+      const countLabel = hero.captureSummary || (sectionCount ? `${sectionCount} chapters below` : 'Case study below');
+      return `
+        <div class="cs-hero-mockup-slot" role="region" aria-label="Reserved mockup slot">
+          <div class="cs-mockup-slot-corners" aria-hidden="true"></div>
+          <div class="cs-mockup-slot-kicker">Presentation mockup slot &bull; Reserved</div>
+          <div class="cs-mockup-slot-title">${esc(hero.placeholderTitle || `${study.title} presentation mockup`)}</div>
+          <p class="cs-mockup-slot-desc">${esc(hero.placeholderNote || 'Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. Live product screens, flows, and V2 explorations appear below.')}</p>
+          <div class="cs-mockup-slot-specs">
+            <span>${esc(specText)}</span>
+            <span>No generated mockup</span>
+            <span>${esc(countLabel)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (layout === 'triple-mockup') {
+      const displayFrames = frames.length >= 3
+        ? frames.slice(0, 3)
+        : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
+      const frameCls = hero.frameStyle === 'direct'
+        ? 'cs-hero-direct-item'
+        : (studyModule?.presentation?.heroTripleFrameClass || 'cs-phone-mockup');
+      return `
+        <div class="cs-hero-triple">
+          ${displayFrames.map((f) => `
+            <div class="${esc(frameCls)}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
+              ${renderImgTag(f.image, f.caption || f.deviceLabel || study.title)}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    if (layout === 'single-frame') {
+      const f = frames[0];
+      return `
+        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
+          ${renderImgTag(f.image, f.caption || study.title)}
+        </div>
+      `;
+    }
+
+    if (layout === 'editorial-banner') {
+      const f = frames[0];
+      return `
+        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
+          ${renderImgTag(f.image, f.caption || study.title)}
+        </div>
+      `;
+    }
+
+    const f = frames[0];
+    return `
+      <div class="cs-hero-browser">
+        <div class="cs-browser-bar">
+          <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
+        </div>
+        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}"`)}
+      </div>
+    `;
+  }
+
+  function renderBlock(blk, context, helpers) {
+    if (!blk || !blk.type) return '';
+    const { sIdx, bIdx, totalBlocks, inlineEditing, carouselIndexMap, study } = context;
+    const { resolveImg, renderImgTag, isSafeUrl, studyModule } = helpers;
+    const inline = (p) => inlineAttr(inlineEditing, p);
+
+    let innerHtml = '';
+
+    if (studyModule?.customBlocks?.[blk.type]) {
+      innerHtml = studyModule.customBlocks[blk.type](blk, context, { esc, inline, resolveImg, renderImgTag, isSafeUrl });
+      if (!innerHtml) return '';
+    } else {
+      switch (blk.type) {
+        case 'paragraph':
+          innerHtml = `<p class="cs-paragraph" ${inline(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>`;
+          break;
+
+        case 'subheading':
+          innerHtml = `
+            <div class="cs-subheading-block">
+              ${(blk.title || inlineEditing) ? `<h3 class="cs-lead-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
+              ${(blk.text || inlineEditing) ? `<p class="cs-paragraph" ${inline(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
+            </div>
+          `;
+          break;
+
+        case 'metadata-grid':
+          innerHtml = `
+            <div class="cs-metadata-grid">
+              ${(blk.items || []).map((item) => `
+                <div class="cs-meta-col">
+                  <div class="cs-meta-key">${esc(item.label)}</div>
+                  <div>
+                    ${(item.values || []).map((v) => `<div class="cs-meta-val">${esc(v)}</div>`).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          break;
+
+        case 'callout':
+          innerHtml = `
+            <div class="cs-callout-box">
+              ${(blk.eyebrow || inlineEditing) ? `<div class="cs-callout-eyebrow" ${inline(`sec:${sIdx}.blk:${bIdx}.eyebrow`)}>${esc(blk.eyebrow)}</div>` : ''}
+              ${(blk.title || inlineEditing) ? `<h3 class="cs-callout-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
+              ${(blk.text || inlineEditing) ? `<p class="cs-callout-text" ${inline(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
+            </div>
+          `;
+          break;
+
+        case 'step-cards-grid': {
+          const cols = Number(blk.columns) === 2 ? 2 : 3;
+          innerHtml = `
+            <div class="cs-step-grid" style="--cols:${cols}">
+              ${(blk.cards || []).map((card, cIdx) => `
+                <div class="cs-step-item">
+                  ${(card.label || inlineEditing) ? `<div class="cs-step-label" ${inline(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.label`)}>${esc(card.label)}</div>` : ''}
+                  <div class="cs-step-card">
+                    ${(card.title || inlineEditing) ? `<div class="cs-step-card-title" ${inline(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.title`)}>${esc(card.title)}</div>` : ''}
+                    ${(card.body || inlineEditing) ? `<p class="cs-step-card-body" ${inline(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.body`)}>${esc(card.body)}</p>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          break;
+        }
+
+        case 'media-grid': {
+          const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
+          const effectiveAspect = studyModule?.presentation?.mediaGridAspectOverrides?.[blk.aspect] || blk.aspect;
+          const isDirect = effectiveAspect === 'direct';
+          const aspectCls = isDirect ? 'is-direct' : effectiveAspect === 'phone' ? 'is-phone' : effectiveAspect === 'wide' ? 'is-wide' : '';
+          const gridCls = (effectiveAspect === 'phone' || isDirect) ? 'is-phone-grid' : '';
+          innerHtml = `
+            <div class="cs-media-block">
+              ${(blk.title || inlineEditing) ? `<div class="cs-media-group-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
+              <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
+                ${(blk.items || []).map((item, mIdx) => `
+                  <figure class="cs-media-card">
+                    <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-title="${esc(item.title || '')}" data-zoom-cap="${esc(item.caption || '')}">
+                      ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
+                    </div>
+                    ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inline(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
+                    ${(item.caption || inlineEditing) ? `<figcaption class="cs-media-caption" ${inline(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.caption`)}>${esc(item.caption)}</figcaption>` : ''}
+                  </figure>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          break;
+        }
+
+        case 'carousel': {
+          const slides = Array.isArray(blk.slides) ? blk.slides : [];
+          if (slides.length === 0) return '';
+          const cid = blk.id || `car-${sIdx}-${bIdx}`;
+          const currIdx = Math.min(slides.length - 1, carouselIndexMap?.get(cid) || 0);
+          innerHtml = `
+            <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
+              <div class="cs-carousel-viewport">
+                <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
+                  ${slides.map((sl, slIdx) => {
+                    const rawFrame = studyModule?.presentation?.carouselFrameOverrides?.[sl.frame] || sl.frame;
+                    const frameClass = rawFrame === 'phone' ? 'is-phone' : rawFrame === 'none' ? 'is-none' : 'is-browser';
+                    return `
+                      <div class="cs-carousel-slide">
+                        <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-title="${esc(sl.title || '')}" data-zoom-cap="${esc(sl.caption || '')}">
+                          ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
+                        </div>
+                        <div class="cs-slide-meta">
+                          ${(sl.title || inlineEditing) ? `<div class="cs-slide-title" ${inline(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.title`)}>${esc(sl.title)}</div>` : ''}
+                          ${(sl.caption || inlineEditing) ? `<p class="cs-slide-caption" ${inline(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.caption`)}>${esc(sl.caption)}</p>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              ${slides.length > 1 ? `
+                <div class="cs-carousel-controls">
+                  <div class="cs-carousel-arrows">
+                    <button type="button" class="cs-carousel-arrow" data-car-prev="${esc(cid)}" aria-label="Previous slide">&#8592;</button>
+                    <button type="button" class="cs-carousel-arrow" data-car-next="${esc(cid)}" aria-label="Next slide">&#8594;</button>
+                  </div>
+                  <div class="cs-carousel-dots" role="tablist" aria-label="Carousel slides">
+                    ${slides.map((_, i) => `
+                      <button type="button" class="cs-carousel-dot ${i === currIdx ? 'is-active' : ''}" data-car-dot="${esc(cid)}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+          break;
+        }
+
+        case 'image-showcase': {
+          const containCls = blk.fit === 'contain' ? 'is-contain' : '';
+          innerHtml = `
+            <figure class="cs-image-showcase">
+              ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
+              <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-title="${esc(blk.title || '')}" data-zoom-cap="${esc(blk.caption || '')}">
+                ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
+              </div>
+              ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inline(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
+            </figure>
+          `;
+          break;
+        }
+
+        case 'attachments': {
+          const items = (blk.items || []).filter((it) => it && (it.url || inlineEditing));
+          if (items.length === 0 && !inlineEditing) return '';
+          innerHtml = `
+            <div class="cs-attachments-block">
+              ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title || 'Supporting Documents')}</div>` : ''}
+              <div class="cs-attachments-grid">
+                ${items.map((att) => {
+                  const resolved = resolveImg(att.url);
+                  const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'LINK';
+                  const safe = isSafeUrl ? isSafeUrl(resolved) : true;
+                  return `
+                    <div class="cs-attachment-card">
+                      <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
+                      <div class="cs-attachment-info">
+                        <div class="cs-attachment-title">${esc(att.title || 'Document')}</div>
+                        ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
+                      </div>
+                      ${resolved && safe ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : `<span class="cs-attachment-missing">No file linked</span>`}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+          break;
+        }
+
+        case 'bullet-list': {
+          const tag = blk.style === 'numbered' ? 'ol' : 'ul';
+          innerHtml = `
+            <div class="cs-list-wrap">
+              ${(blk.title || inlineEditing) ? `<div class="cs-list-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
+              <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
+                ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
+              </${tag}>
+            </div>
+          `;
+          break;
+        }
+
+        case 'metrics-row':
+          innerHtml = `
+            <div class="cs-metrics-grid">
+              ${(blk.metrics || []).map((m, mIdx) => `
+                <div class="cs-metric-card">
+                  <div class="cs-metric-val" ${inline(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.value`)}>${esc(m.value)}</div>
+                  <div class="cs-metric-label" ${inline(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.label`)}>${esc(m.label)}</div>
+                  ${(m.context || inlineEditing) ? `<p class="cs-metric-ctx" ${inline(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.context`)}>${esc(m.context)}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `;
+          break;
+
+        case 'quote':
+          innerHtml = `
+            <blockquote class="cs-quote-card">
+              <p class="cs-quote-text" ${inline(`sec:${sIdx}.blk:${bIdx}.quote`)}>${esc(blk.quote)}</p>
+              ${(blk.attribution || inlineEditing) ? `<footer class="cs-quote-attr" ${inline(`sec:${sIdx}.blk:${bIdx}.attribution`)}>${esc(blk.attribution)}</footer>` : ''}
+            </blockquote>
+          `;
+          break;
+
+        case 'split-two-col':
+          innerHtml = `
+            <div class="cs-split-grid">
+              <div class="cs-split-col">
+                ${(blk.left?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inline(`sec:${sIdx}.blk:${bIdx}.left.title`)}>${esc(blk.left?.title)}</h3>` : ''}
+                ${(blk.left?.text || inlineEditing) ? `<p class="cs-split-text" ${inline(`sec:${sIdx}.blk:${bIdx}.left.text`)}>${esc(blk.left?.text)}</p>` : ''}
+              </div>
+              <div class="cs-split-col">
+                ${(blk.right?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inline(`sec:${sIdx}.blk:${bIdx}.right.title`)}>${esc(blk.right?.title)}</h3>` : ''}
+                ${(blk.right?.text || inlineEditing) ? `<p class="cs-split-text" ${inline(`sec:${sIdx}.blk:${bIdx}.right.text`)}>${esc(blk.right?.text)}</p>` : ''}
+              </div>
+            </div>
+          `;
+          break;
+
+        case 'table': {
+          const cols = Array.isArray(blk.columns) ? blk.columns : [];
+          const rows = Array.isArray(blk.rows) ? blk.rows : [];
+          innerHtml = `
+            <div class="cs-table-block">
+              ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inline(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
+              <div class="cs-table-wrap">
+                <table class="cs-table">
+                  ${cols.length ? `
+                    <thead>
+                      <tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>
+                    </thead>
+                  ` : ''}
+                  <tbody>
+                    ${rows.map((row) => `
+                      <tr>${(Array.isArray(row) ? row : []).map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+              ${(blk.caption || inlineEditing) ? `<div class="cs-table-caption" ${inline(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</div>` : ''}
+            </div>
+          `;
+          break;
+        }
+
+        default:
+          return '';
+      }
+    }
+
+    if (!inlineEditing) {
+      return `<div class="cs-block-shell" data-cs-blk-id="${esc(blk.id)}">${innerHtml}</div>`;
+    }
+
+    return `
+      <div class="cs-block-shell is-editable" data-cs-blk-id="${esc(blk.id)}">
+        <div class="cs-inline-blk-bar">
+          <span class="cs-inline-blk-type">${esc(blk.type)}</span>
+          <div class="cs-inline-blk-btns">
+            <button type="button" data-inline-blk="edit" data-s="${sIdx}" data-b="${bIdx}">Edit in Studio</button>
+            <button type="button" data-inline-blk="up" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === 0 ? 'disabled' : ''}>&uarr;</button>
+            <button type="button" data-inline-blk="down" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === totalBlocks - 1 ? 'disabled' : ''}>&darr;</button>
+            <button type="button" data-inline-blk="dup" data-s="${sIdx}" data-b="${bIdx}">Dup</button>
+            <button type="button" data-inline-blk="del" data-s="${sIdx}" data-b="${bIdx}" class="danger">&times;</button>
+          </div>
+        </div>
+        ${innerHtml}
+      </div>
+    `;
+  }
+
+  function renderCaseStudyDocument(study, state, helpers) {
+    const {
+      nextStudy,
+      currentTheme = 'light',
+      inlineEditing = false,
+      studioOpen = false,
+      carouselIndexMap
+    } = state;
+    const { resolveImg } = helpers;
+
+    const sections = study.sections || [];
+    const backdropImg = (study.hero?.layout === 'mockup-placeholder' && !study.hero?.backdropImage)
+      ? ''
+      : resolveImg(study.hero?.backdropImage || study.card?.image);
+    const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
+    const ctaUrl = study.hero?.ctaUrl || '#';
+    const ctaIsHash = ctaUrl.startsWith('#');
+
+    const tocLinksHtml = sections.map((sec, idx) => `
+      <button type="button" class="cs-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
+        <span>${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}</span>
+      </button>
+    `).join('');
+
+    const mobilePillsHtml = sections.map((sec, idx) => `
+      <button type="button" class="cs-mobile-pill ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
+        ${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}
+      </button>
+    `).join('');
+
+    const sectionsHtml = sections.map((sec, sIdx) => {
+      const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
+      const blocks = sec.blocks || [];
+      const blocksHtml = blocks.map((b, bIdx) => renderBlock(b, {
+        sIdx,
+        bIdx,
+        totalBlocks: blocks.length,
+        inlineEditing,
+        carouselIndexMap,
+        study
+      }, helpers)).join('');
+      const inline = (p) => inlineAttr(inlineEditing, p);
+
+      return `
+        <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
+          <header class="cs-section-head">
+            ${(sec.eyebrow || inlineEditing) ? `<div class="cs-eyebrow" ${inline(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
+            ${(sec.heading || inlineEditing) ? `<h2 class="cs-section-heading" ${inline(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
+          </header>
+          <div class="cs-section-blocks">${blocksHtml}</div>
+          ${inlineEditing ? `
+            <div class="cs-inline-sec-add">
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="paragraph">+ Paragraph</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="subheading">+ Subheading</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="image-showcase">+ Image</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="callout">+ Callout</button>
+              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="table">+ Table</button>
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }).join('');
+
+    const studyAttachments = (study.attachments || []).filter((a) => a && a.url);
+    const studyAttachmentsHtml = studyAttachments.length > 0 ? `
+      <section class="cs-section cs-attachments-section">
+        <header class="cs-section-head">
+          <div class="cs-eyebrow">RESOURCES &amp; DELIVERABLES</div>
+          <h2 class="cs-section-heading">Attached Specifications &amp; Artifacts</h2>
+        </header>
+        <div class="cs-attachments-grid">
+          ${studyAttachments.map((att) => {
+            const resolved = resolveImg(att.url);
+            const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'FILE';
+            return `
+              <div class="cs-attachment-card">
+                <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
+                <div class="cs-attachment-info">
+                  <div class="cs-attachment-title">${esc(att.title)}</div>
+                  ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
+                </div>
+                ${resolved ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    ` : '';
+
+    const inlineBanner = inlineEditing ? `
+      <div class="cs-inline-edit-banner">
+        <span><strong>Inline Edit Mode Active</strong> &mdash; Click any heading, paragraph, callout, metric, or caption to edit directly. Changes autosave automatically.</span>
+        <button type="button" class="cs-topbar-btn" data-cs-toggle-inline>Done Editing</button>
+      </div>
+    ` : '';
+
+    return `
+      <div class="cs-hero">
+        <div class="cs-topbar">
+          <div class="cs-topbar-left">
+            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Back to Selected Work">
+              <span>&larr;</span>
+              <span>Back to Work</span>
+            </button>
+            <span class="cs-topbar-brand">${esc(study.title)}</span>
+          </div>
+          <div class="cs-topbar-right">
+            <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
+              <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
+            </button>
+            <button type="button" class="cs-topbar-btn ${inlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
+              <span>${inlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
+            </button>
+            <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
+              <span>Studio CMS</span>
+            </button>
+            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
+              <span>ESC &times;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cs-hero-backdrop" aria-hidden="true">
+          ${backdropImg ? `<img src="${esc(backdropImg)}" alt="" />` : ''}
+        </div>
+        <div class="cs-hero-scrim" aria-hidden="true"></div>
+
+        <div class="cs-hero-stage">${renderHeroStage(study, helpers)}</div>
+      </div>
+
+      ${inlineBanner}
+
+      <div class="cs-mobile-sticky-bar">
+        <div class="cs-mobile-bar-top">
+          <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
+          <div class="cs-mobile-title">${esc(study.title)}</div>
+          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>
+        </div>
+        <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
+          ${mobilePillsHtml}
+        </div>
+      </div>
+
+      <div class="cs-body-shell">
+        <aside class="cs-sidebar" aria-label="Case Study Navigation">
+          <button type="button" class="cs-back-link" data-cs-close>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+              <path d="M13 7H1M1 7L6.5 1.5M1 7L6.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>BACK</span>
+          </button>
+
+          <div class="cs-sidebar-header">
+            <h1 class="cs-sidebar-title">${esc(study.title)}</h1>
+            <div class="cs-sidebar-meta">${esc(study.category)} &bull; ${esc(study.year)}</div>
+          </div>
+
+          <nav class="cs-toc-nav" aria-label="Section Jump Links">
+            ${tocLinksHtml}
+          </nav>
+
+          <div class="cs-sidebar-actions">
+            ${study.hero?.ctaLabel ? (
+              ctaIsHash
+                ? `<button type="button" class="cs-sidebar-cta" data-toc-target="${esc(ctaUrl.replace(/^#/, ''))}">${esc(study.hero.ctaLabel)}</button>`
+                : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
+            ) : ''}
+            <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
+              <span>Open Case Study CMS</span>
+            </button>
+          </div>
+        </aside>
+
+        <article class="cs-content-col">
+          ${sectionsHtml}
+          ${studyAttachmentsHtml}
+
+          ${nextStudy && nextStudy.id !== study.id ? `
+            <div class="cs-next-row">
+              <button type="button" class="cs-next-btn" data-cs-next="${esc(nextStudy.id)}">
+                <span>${esc(nextStudy.title)}: ${esc(nextStudy.category.split('•')[0].trim())}</span>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M1 7H13M13 7L7.5 1.5M13 7L7.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+          ` : ''}
+        </article>
+      </div>
+
+      <footer class="cs-reader-footer">
+        <div class="cs-reader-footer-inner">
+          <div class="cs-footer-statement">Making digital products intuitive, scalable, and memorable.</div>
+          <div class="cs-footer-cols">
+            <div>
+              <div class="cs-footer-col-label">Navigate</div>
+              <div class="cs-footer-links">
+                <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
+                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>
+              </div>
+            </div>
+            <div>
+              <div class="cs-footer-col-label">Connect</div>
+              <div class="cs-footer-links">
+                <a href="mailto:Abeypaul13@gmail.com" class="cs-footer-link">Email Abey Paul</a>
+                <a href="https://www.linkedin.com/in/abeypaul" target="_blank" rel="noopener noreferrer" class="cs-footer-link">LinkedIn</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </footer>
+    `;
+  }
+
+  return {
+    esc,
+    renderHeroStage,
+    renderBlock,
+    renderCaseStudyDocument
+  };
+}
+return { createCaseStudyRenderer: typeof createCaseStudyRenderer !== 'undefined' ? createCaseStudyRenderer : undefined };
 })();
   const CaseStudiesStoreModule = (() => {
 /* [LAYER 01] Canonical Case Studies Store, Draft/Publish State Machine, Asset Library & Revision Engine */
@@ -1087,6 +2036,12 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     .filter(Boolean);
 
   const seedHash = bootstrapSeed?.seedHash || computeHash(defaultStudies);
+  const studySeedHashes = { ...(bootstrapSeed?.studyHashes || {}) };
+  defaultStudies.forEach((s) => {
+    if (!s._partial && !studySeedHashes[s.id]) {
+      studySeedHashes[s.id] = computeHash(s);
+    }
+  });
 
   // Asset URL Resolution Index (Vite hashed assets + DOM registry + disk assets + IndexedDB blobs)
   const assetMap = new Map();
@@ -1169,6 +2124,9 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   let pendingRecoveries = []; // [{ id, title, savedAt, source, study, order }]
   let missingReferences = Array.isArray(bootstrapSeed?.missingReferences) ? [...bootstrapSeed.missingReferences] : [];
   const serverRevisionsCache = new Map();
+  const inFlightLoads = new Map();
+  let hydratePromise = null;
+  let hasAppliedLocalDrafts = false;
 
   // Undo / Redo Stacks
   const undoStack = [];
@@ -1179,23 +2137,41 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   let autosaveTimer = null;
   let lastAutoSnapshotAt = 0;
 
-  function pushUndoSnapshot(studyId, label = 'Edit', coalesce = false) {
+  function pushUndoSnapshot(studyId, label = 'Edit', coalesce = false, scope = null) {
     const now = Date.now();
+    const resolvedScope = scope || (studyId ? 'study' : 'workspace');
+
     if (
       coalesce &&
       undoStack.length > 0 &&
       lastUndoStudyId === studyId &&
+      undoStack[undoStack.length - 1]?.scope === resolvedScope &&
       now - lastUndoTimestamp < 900
     ) {
       lastUndoTimestamp = now;
       return;
     }
-    undoStack.push({
-      studies: clone(studies),
-      studyId,
-      label,
-      timestamp: now
-    });
+
+    if (resolvedScope === 'study' && studyId) {
+      const target = studies.find((s) => s.id === studyId);
+      if (!target) return;
+      undoStack.push({
+        scope: 'study',
+        studyId,
+        snapshot: clone(target),
+        label,
+        timestamp: now
+      });
+    } else {
+      undoStack.push({
+        scope: 'workspace',
+        studies: clone(studies),
+        studyId,
+        label,
+        timestamp: now
+      });
+    }
+
     if (undoStack.length > 40) undoStack.shift();
     redoStack.length = 0;
     lastUndoTimestamp = now;
@@ -1259,6 +2235,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
           const draftRecord = {
             id: s.id,
             seedHash,
+            studySeedHash: studySeedHashes[s.id] || computeHash(pub || s),
             savedAt: nowIso,
             baseRevision: Number(pub?.revision || s.revision || 1),
             contentHash: computeHash(s),
@@ -1409,16 +2386,24 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
         Object.entries(idbDrafts).forEach(([id, rec]) => {
           if (id === '_order' || !rec?.study) return;
           const norm = normalizeStudy(rec.study, rec.study.status || 'published');
+          if (norm) norm._partial = false;
           const pub = pubById.get(id);
-          if (rec.seedHash === seedHash) {
-            // Matching deployment seed: auto-apply editor draft seamlessly & flag recovery info
+          const expectedStudyHash = studySeedHashes[id] || '';
+          const matchesStudySeed = rec.studySeedHash
+            ? Boolean(expectedStudyHash && rec.studySeedHash === expectedStudyHash)
+            : (rec.seedHash === seedHash);
+          if (matchesStudySeed && norm) {
+            // Matching per-study deployment seed: auto-apply editor draft seamlessly without cross-study invalidation
             const idx = studies.findIndex((s) => s.id === id);
             if (idx !== -1) studies[idx] = norm;
             else studies.push(norm);
             appliedCurrentSeedDrafts = true;
+            hasAppliedLocalDrafts = true;
           } else if (
-            !pub ||
-            computeHash({ ...pub, revision: 0, updatedAt: '' }) !== computeHash({ ...norm, revision: 0, updatedAt: '' })
+            norm && (
+              !pub ||
+              computeHash({ ...pub, revision: 0, updatedAt: '', _partial: undefined }) !== computeHash({ ...norm, revision: 0, updatedAt: '', _partial: undefined })
+            )
           ) {
             // Seed changed since last edit (new deployment!): preserve safely in recovery queue without breaking deployed content!
             pendingRecoveries.push({
@@ -1436,7 +2421,10 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
           const reordered = [];
           idbDrafts._order.order.forEach((id) => { if (byId.has(id)) reordered.push(byId.get(id)); });
           studies.forEach((s) => { if (!idbDrafts._order.order.includes(s.id)) reordered.push(s); });
-          if (reordered.length === studies.length) studies = reordered;
+          if (reordered.length === studies.length) {
+            studies = reordered;
+            hasAppliedLocalDrafts = true;
+          }
         }
 
         // Safely migrate any legacy v1 localStorage edits without silently shadowing new builds
@@ -1478,13 +2466,79 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
 
   // Trigger hydration asynchronously after initial synchronous mount
   if (typeof window !== 'undefined') {
-    setTimeout(() => { hydrateAsync(); }, 0);
+    hydratePromise = new Promise((resolve) => {
+      setTimeout(() => {
+        hydrateAsync().finally(resolve);
+      }, 0);
+    });
     window.addEventListener('beforeunload', (e) => {
       if (autosaveTimer !== null || saveState.status === 'saving') {
         e.preventDefault();
         e.returnValue = '';
       }
     });
+  }
+
+  async function ensureStudyLoaded(id) {
+    if (hydratePromise) await hydratePromise;
+    const idx = studies.findIndex((s) => s.id === id);
+    if (idx === -1) return null;
+    if (!studies[idx]._partial) return clone(studies[idx]);
+
+    if (inFlightLoads.has(id)) {
+      return inFlightLoads.get(id);
+    }
+
+    const url = studies[idx].contentUrl || `data/cms/studies/${encodeURIComponent(id)}.json`;
+    const loadPromise = (async () => {
+      try {
+        if (typeof fetch !== 'function') return clone(studies[idx]);
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        const full = normalizeStudy(raw, studies[idx].status || 'published');
+        if (!full) return clone(studies[idx]);
+        full._partial = false;
+        if (!studySeedHashes[full.id]) {
+          studySeedHashes[full.id] = computeHash(full);
+        }
+
+        const pubIdx = publishedStudies.findIndex((s) => s.id === id);
+        if (pubIdx !== -1) publishedStudies[pubIdx] = clone(full);
+        else publishedStudies.push(clone(full));
+
+        const curIdx = studies.findIndex((s) => s.id === id);
+        if (curIdx !== -1 && studies[curIdx]._partial) {
+          studies[curIdx] = clone(full);
+        }
+        return getById(id);
+      } catch (err) {
+        console.warn(`[CaseStudiesStore] Could not lazy-load study "${id}" from ${url}:`, err);
+        return getById(id);
+      } finally {
+        inFlightLoads.delete(id);
+      }
+    })();
+
+    inFlightLoads.set(id, loadPromise);
+    return loadPromise;
+  }
+
+  async function ensureAllLoaded() {
+    if (hydratePromise) await hydratePromise;
+    const partialIds = studies.filter((s) => s._partial).map((s) => s.id);
+    if (partialIds.length > 0) {
+      await Promise.all(partialIds.map((id) => ensureStudyLoaded(id)));
+    }
+    return getAll();
+  }
+
+  function prefetchStudy(id) {
+    if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+    const target = studies.find((s) => s.id === id);
+    if (target?._partial && !inFlightLoads.has(id)) {
+      ensureStudyLoaded(id).catch(() => {});
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -1536,17 +2590,19 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     const matchIdx = pendingRecoveries.findIndex((r) => r.id === id);
     if (matchIdx === -1) return null;
     const rec = pendingRecoveries[matchIdx];
-    pushUndoSnapshot(id, `Recover draft for ${rec.title}`);
+    pushUndoSnapshot(id, `Recover draft for ${rec.title}`, false, 'workspace');
     const existingIdx = studies.findIndex((s) => s.id === id);
-    if (existingIdx !== -1) studies[existingIdx] = clone(rec.study);
-    else studies.unshift(clone(rec.study));
+    const recovered = clone(rec.study);
+    recovered._partial = false;
+    if (existingIdx !== -1) studies[existingIdx] = recovered;
+    else studies.push(recovered);
     pendingRecoveries.splice(matchIdx, 1);
     if (rec.source === 'legacy-browser-storage' && pendingRecoveries.every((r) => r.source !== 'legacy-browser-storage')) {
       storage?.clearLegacyLocalStorage();
     }
     scheduleAutosave('recover-draft', id);
     ctx?.events?.emit('cms:recovery-updated', { pendingRecoveries: getPendingRecoveries() });
-    return clone(rec.study);
+    return clone(recovered);
   }
 
   async function dismissRecovery(id) {
@@ -1794,9 +2850,14 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   }
 
   function createCaseStudy(preset = 'editorial', overrides = {}) {
-    pushUndoSnapshot(null, 'Create case study');
+    pushUndoSnapshot(null, 'Create case study', false, 'workspace');
     const newStudy = buildTemplateStudy(preset, overrides);
-    studies.unshift(newStudy);
+    newStudy._partial = false;
+    if (overrides.position === 'start') {
+      studies.unshift(newStudy);
+    } else {
+      studies.push(newStudy);
+    }
     scheduleAutosave('create-case-study', newStudy.id);
     return clone(newStudy);
   }
@@ -1804,12 +2865,14 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   function updateCaseStudy(id, updater, { coalesceUndo = true, reason = 'update-case-study' } = {}) {
     const idx = studies.findIndex((c) => c.id === id);
     if (idx === -1) return null;
-    pushUndoSnapshot(id, reason, coalesceUndo);
+    pushUndoSnapshot(id, reason, coalesceUndo, 'study');
     const current = clone(studies[idx]);
     const updatedRaw = typeof updater === 'function' ? updater(current) : { ...current, ...updater };
     if (!updatedRaw.id) updatedRaw.id = current.id;
     updatedRaw.updatedAt = new Date().toISOString();
-    studies[idx] = normalizeStudy(updatedRaw, current.status || 'published');
+    const norm = normalizeStudy(updatedRaw, current.status || 'published');
+    if (norm && Array.isArray(norm.sections)) norm._partial = false;
+    studies[idx] = norm;
     scheduleAutosave(reason, studies[idx].id);
     return clone(studies[idx]);
   }
@@ -1817,7 +2880,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   function duplicateCaseStudy(id) {
     const src = studies.find((c) => c.id === id);
     if (!src) return null;
-    pushUndoSnapshot(id, `Duplicate ${src.title}`);
+    pushUndoSnapshot(id, `Duplicate ${src.title}`, false, 'workspace');
     const existingIds = new Set(studies.map((c) => c.id));
     const copy = clone(src);
     copy.id = uniqueId(`${src.id}-copy`, existingIds);
@@ -1835,7 +2898,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     const target = studies.find((c) => c.id === id);
     if (!target) return false;
 
-    pushUndoSnapshot(id, `Delete ${target.title}`);
+    pushUndoSnapshot(id, `Delete ${target.title}`, false, 'workspace');
     // Save safety backup before delete!
     await createSnapshot(id, `Pre-delete backup of "${target.title}"`, 'pre-delete');
     await createSnapshot('_workspace', `Workspace backup before deleting "${target.title}"`, 'pre-delete');
@@ -1858,7 +2921,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= studies.length || toIdx >= studies.length) {
       return false;
     }
-    pushUndoSnapshot(studies[fromIdx]?.id, 'Reorder case studies');
+    pushUndoSnapshot(studies[fromIdx]?.id, 'Reorder case studies', false, 'workspace');
     const [item] = studies.splice(fromIdx, 1);
     studies.splice(toIdx, 0, item);
     scheduleAutosave('reorder-case-studies', item?.id);
@@ -2033,18 +3096,33 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   }
 
   // -------------------------------------------------------------------------
-  // UNDO / REDO
+  // UNDO / REDO (Per-study scoped for content edits, workspace scoped for list changes)
   // -------------------------------------------------------------------------
   function undo() {
     if (undoStack.length === 0) return null;
     const snap = undoStack.pop();
-    redoStack.push({
-      studies: clone(studies),
-      studyId: snap.studyId,
-      label: snap.label,
-      timestamp: Date.now()
-    });
-    studies = clone(snap.studies);
+    if (snap.scope === 'study' && snap.studyId) {
+      const idx = studies.findIndex((s) => s.id === snap.studyId);
+      redoStack.push({
+        scope: 'study',
+        studyId: snap.studyId,
+        snapshot: idx !== -1 ? clone(studies[idx]) : null,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      if (idx !== -1 && snap.snapshot) {
+        studies[idx] = clone(snap.snapshot);
+      }
+    } else {
+      redoStack.push({
+        scope: 'workspace',
+        studies: clone(studies),
+        studyId: snap.studyId,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      studies = clone(snap.studies);
+    }
     scheduleAutosave('undo', snap.studyId);
     return snap;
   }
@@ -2052,13 +3130,28 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   function redo() {
     if (redoStack.length === 0) return null;
     const snap = redoStack.pop();
-    undoStack.push({
-      studies: clone(studies),
-      studyId: snap.studyId,
-      label: snap.label,
-      timestamp: Date.now()
-    });
-    studies = clone(snap.studies);
+    if (snap.scope === 'study' && snap.studyId) {
+      const idx = studies.findIndex((s) => s.id === snap.studyId);
+      undoStack.push({
+        scope: 'study',
+        studyId: snap.studyId,
+        snapshot: idx !== -1 ? clone(studies[idx]) : null,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      if (idx !== -1 && snap.snapshot) {
+        studies[idx] = clone(snap.snapshot);
+      }
+    } else {
+      undoStack.push({
+        scope: 'workspace',
+        studies: clone(studies),
+        studyId: snap.studyId,
+        label: snap.label,
+        timestamp: Date.now()
+      });
+      studies = clone(snap.studies);
+    }
     scheduleAutosave('redo', snap.studyId);
     return snap;
   }
@@ -2072,6 +3165,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   }
 
   async function publishStudy(studyId) {
+    await ensureStudyLoaded(studyId);
     const idx = studies.findIndex((s) => s.id === studyId);
     if (idx === -1) return { ok: false, error: 'Case study not found.' };
     const candidate = clone(studies[idx]);
@@ -2145,11 +3239,13 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     await storage?.saveDraft(studyId, {
       id: studyId,
       seedHash,
+      studySeedHash: studySeedHashes[studyId] || computeHash(prevPub || candidate),
       savedAt: candidate.updatedAt,
       baseRevision: candidate.revision,
       contentHash: computeHash(candidate),
       study: candidate
     });
+    hasAppliedLocalDrafts = true;
     saveState.lastPublishedAt = candidate.updatedAt;
     saveState.lastSavedAt = candidate.updatedAt;
     saveState.status = 'published';
@@ -2158,6 +3254,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   }
 
   async function publishAll(summary = 'Published all case studies') {
+    await ensureAllLoaded();
     const validation = validator ? validator.validateWorkspace(studies) : { valid: true, errors: [] };
     if (!validation.valid) {
       return { ok: false, error: validation.errors[0]?.message || 'Validation failed.', validation };
@@ -2218,6 +3315,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
         await storage?.saveDraft(s.id, {
           id: s.id,
           seedHash,
+          studySeedHash: studySeedHashes[s.id] || computeHash(defaultById.get(s.id) || s),
           savedAt: nowIso,
           baseRevision: s.revision,
           contentHash: computeHash(s),
@@ -2334,7 +3432,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     const match = revs.find((r) => r.revId === revId);
     if (!match || !match.snapshot) throw new Error('Revision snapshot not found.');
 
-    pushUndoSnapshot(studyId, `Restore version ${revId}`);
+    pushUndoSnapshot(studyId, `Restore version ${revId}`, false, studyId === '_workspace' ? 'workspace' : 'study');
     await createSnapshot(studyId, `Safety backup before restoring ${revId}`, 'pre-restore');
 
     if (studyId === '_workspace' && Array.isArray(match.snapshot)) {
@@ -2366,7 +3464,19 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   // -------------------------------------------------------------------------
   function getAssets() {
     const usageMap = new Map();
+    const loadedIds = new Set(studies.filter((s) => !s._partial).map((s) => s.id));
+    for (const a of assetRecords.values()) {
+      if (Array.isArray(a.usedBy)) {
+        a.usedBy.forEach((sid) => {
+          if (!loadedIds.has(sid)) {
+            if (!usageMap.has(a.path)) usageMap.set(a.path, new Set());
+            usageMap.get(a.path).add(sid);
+          }
+        });
+      }
+    }
     for (const s of studies) {
+      if (s._partial) continue;
       const refs = validator ? validator.extractAssetRefs(s) : [];
       for (const ref of refs) {
         const clean = ref.url.replace(/^\.\//, '');
@@ -2414,7 +3524,8 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
         headers: {
           'Content-Type': file.type || 'application/octet-stream',
           'X-File-Name': encodeURIComponent(filename),
-          'X-Asset-Alt': encodeURIComponent(meta.alt || '')
+          'X-Asset-Alt': encodeURIComponent(meta.alt || ''),
+          ...(meta.studyId ? { 'X-Study-Id': encodeURIComponent(meta.studyId) } : {})
         },
         body: file
       });
@@ -2536,6 +3647,9 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     const issues = [];
     const list = targetStudyId ? studies.filter((s) => s.id === targetStudyId) : studies;
     for (const s of list) {
+      if (s._partial && Array.isArray(missingReferences)) {
+        missingReferences.filter((m) => m.studyId === s.id).forEach((m) => issues.push({ ...m }));
+      }
       const refs = validator ? validator.extractAssetRefs(s) : [];
       for (const ref of refs) {
         const url = ref.url;
@@ -2624,9 +3738,9 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
       throw new Error(check.errors[0]?.message || 'Imported JSON failed schema validation.');
     }
 
-    pushUndoSnapshot(null, 'Import JSON workspace');
+    pushUndoSnapshot(null, 'Import JSON workspace', false, 'workspace');
     await createSnapshot('_workspace', 'Backup before JSON import', 'pre-import');
-    studies = normalized;
+    studies = normalized.map((s) => ({ ...s, _partial: false }));
     scheduleAutosave('import-json');
     return getAll();
   }
@@ -2636,9 +3750,10 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
   }
 
   async function resetToDefaults() {
-    pushUndoSnapshot(null, 'Reset to defaults');
+    pushUndoSnapshot(null, 'Reset to defaults', false, 'workspace');
     await createSnapshot('_workspace', 'Backup before resetting to built-in defaults', 'pre-reset');
     studies = clone(defaultStudies);
+    hasAppliedLocalDrafts = false;
     await storage?.clearAllDrafts();
     storage?.clearLegacyLocalStorage();
     if (serverConnected) {
@@ -2650,7 +3765,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
 
   function isCustomized() {
     const { dirtyIds, orderDirty } = computeDirtyState();
-    return dirtyIds.length > 0 || orderDirty || computeHash(studies) !== seedHash;
+    return dirtyIds.length > 0 || orderDirty || hasAppliedLocalDrafts;
   }
 
   return {
@@ -2659,6 +3774,9 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     getPublishedForGallery,
     getById,
     getNext,
+    ensureStudyLoaded,
+    ensureAllLoaded,
+    prefetchStudy,
     resolveAssetUrl,
     getAssetMeta,
     isCustomized,
@@ -2726,7 +3844,7 @@ function initCaseStudiesStore(ctx, seedPayload = { caseStudies: [] }, bootstrapS
     resetToDefaults
   };
 }
-return { initCaseStudiesStore };
+return { initCaseStudiesStore: typeof initCaseStudiesStore !== 'undefined' ? initCaseStudiesStore : undefined };
 })();
   const CaseStudyStudioModule = (() => {
 /* [LAYER 01] Redesigned Modular Case Study CMS Studio Controller */
@@ -3431,6 +4549,18 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       ? `<div class="studio-status studio-status-error">${esc(validation.errors.map((e) => e.message).join(' • '))}</div>`
       : '';
 
+    const hudOptionsRaw = typeof ctx.caseStudyModules?.getHudOptions === 'function'
+      ? ctx.caseStudyModules.getHudOptions()
+      : [{ id: 'none', label: 'None (Clean Visual)' }];
+    const currentHud = study.card?.hudType || 'none';
+    const hudOptions = hudOptionsRaw.some((opt) => opt.id === currentHud)
+      ? hudOptionsRaw
+      : [...hudOptionsRaw, { id: currentHud, label: currentHud }];
+    const hudOptionsHtml = hudOptions
+      .map((opt) => `<option value="${esc(opt.id)}" ${currentHud === opt.id ? 'selected' : ''}>${esc(opt.label)}</option>`)
+      .join('');
+    const currentLayout = study.card?.layout || 'auto';
+
     return `
       <div class="studio-panel-stack">
         ${validationBanner}
@@ -3542,8 +4672,15 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
             <div class="studio-field">
               <label class="studio-label">Interactive HUD Overlay</label>
               <select class="studio-select" data-card-field="hudType">
-                <option value="none" ${study.card?.hudType !== 'ring-biometrics' ? 'selected' : ''}>None (Clean Visual)</option>
-                <option value="ring-biometrics" ${study.card?.hudType === 'ring-biometrics' ? 'selected' : ''}>Biometric Readiness Switcher</option>
+                ${hudOptionsHtml}
+              </select>
+            </div>
+            <div class="studio-field">
+              <label class="studio-label">Card Alternating Layout</label>
+              <select class="studio-select" data-card-field="layout">
+                <option value="auto" ${currentLayout === 'auto' ? 'selected' : ''}>Auto (Alternate by Index)</option>
+                <option value="standard" ${currentLayout === 'standard' ? 'selected' : ''}>Standard (Visual Right / Text Left)</option>
+                <option value="reverse" ${currentLayout === 'reverse' ? 'selected' : ''}>Reverse (Visual Left / Text Right)</option>
               </select>
             </div>
           </div>
@@ -3910,6 +5047,13 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
     const study = ctx.caseStudies.getById(activeStudyId) || allStudies[0];
     if (!study) return;
     lastRenderStudyId = study.id;
+    if (study._partial && typeof ctx.caseStudies.ensureStudyLoaded === 'function') {
+      ctx.caseStudies.ensureStudyLoaded(study.id).then((loaded) => {
+        if (loaded && !loaded._partial && lastRenderEl === drawerEl && lastRenderStudyId === study.id) {
+          render(drawerEl, study.id);
+        }
+      });
+    }
 
     const prevScrollEl = drawerEl.querySelector('.studio-scroll');
     const prevScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
@@ -4248,6 +5392,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       const targetId = e.target.value;
       if (targetId && targetId !== studyId) {
         expandedSections = new Set([0]);
+        assetPickerTarget = null;
         historyLoadedFor = null;
         callbacks.onSwitchStudy?.(targetId);
       }
@@ -4305,7 +5450,11 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
           if (activeTab !== 'assets') assetPickerTarget = null;
           setStatus('');
           if (activeTab === 'assets') {
+            await ctx.caseStudies.ensureAllLoaded?.();
             await ctx.caseStudies.refreshAssetsFromServer();
+          }
+          if (activeTab === 'library') {
+            await ctx.caseStudies.ensureAllLoaded?.();
           }
           if (activeTab === 'history') {
             historyLoadedFor = null;
@@ -4618,6 +5767,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         if (act === 'cs-open') {
           const targetId = btn.getAttribute('data-cs-id');
           expandedSections = new Set([0]);
+          assetPickerTarget = null;
           historyLoadedFor = null;
           activeTab = 'sections';
           callbacks.onSwitchStudy?.(targetId);
@@ -4626,7 +5776,9 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         if (act === 'cs-up') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), -1); refreshLive(); return; }
         if (act === 'cs-down') { ctx.caseStudies.moveCaseStudy(btn.getAttribute('data-cs-id'), 1); refreshLive(); return; }
         if (act === 'cs-dup') {
-          const copy = ctx.caseStudies.duplicateCaseStudy(btn.getAttribute('data-cs-id'));
+          const srcId = btn.getAttribute('data-cs-id');
+          await ctx.caseStudies.ensureStudyLoaded?.(srcId);
+          const copy = ctx.caseStudies.duplicateCaseStudy(srcId);
           if (copy) {
             setStatus(`Duplicated "${copy.title}".`, 'success');
             callbacks.onSwitchStudy?.(copy.id);
@@ -4672,6 +5824,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
           return;
         }
         if (act === 'json-export') {
+          await ctx.caseStudies.ensureAllLoaded?.();
           const blob = new Blob([ctx.caseStudies.exportJson()], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -4949,7 +6102,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         if (!file) return;
         try {
           setStatus(`Uploading "${file.name}"...`, 'info');
-          const asset = await ctx.caseStudies.uploadAsset(file);
+          const asset = await ctx.caseStudies.uploadAsset(file, { studyId });
           applyFieldAssetChange(fileInp, asset.path);
           setStatus(`Uploaded & linked "${asset.filename}"!`, 'success');
           refreshLive();
@@ -4969,7 +6122,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
       let lastErr = null;
       for (const f of files) {
         try {
-          lastAsset = await ctx.caseStudies.uploadAsset(f);
+          lastAsset = await ctx.caseStudies.uploadAsset(f, { studyId });
           okCount++;
         } catch (err) {
           lastErr = err;
@@ -5012,7 +6165,7 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
         const targetSid = inp.getAttribute('data-relink-study');
         if (!file || !oldPath) return;
         try {
-          const asset = await ctx.caseStudies.uploadAsset(file);
+          const asset = await ctx.caseStudies.uploadAsset(file, { studyId: targetSid || studyId });
           const count = ctx.caseStudies.relinkAssetPath(oldPath, asset.path, targetSid);
           setStatus(`Replaced missing file across ${count} reference${count === 1 ? '' : 's'}!`, 'success');
           refreshLive();
@@ -5081,1755 +6234,185 @@ function initCaseStudyStudio(ctx, callbacks = {}) {
     }
   };
 }
-return { initCaseStudyStudio };
+return { initCaseStudyStudio: typeof initCaseStudyStudio !== 'undefined' ? initCaseStudyStudio : undefined };
 })();
-  const CASE_STUDIES_SEED = {
-  "version": "1.0.0",
-  "updatedAt": "2026-12-05T17:18:46.025Z",
-  "caseStudies": [
-    {
-      "id": "supergig",
-      "title": "SuperGIG",
-      "subtitle": "Designing Shift Integrity, Fair Pay & Multi-Role Trust in an Indian Gig Marketplace",
-      "category": "Gig Marketplace • 3-Role Staffing",
-      "fullCategory": "Mobile-First Shift & Event Staffing Marketplace (390px + 1280px Ops)",
-      "client": "SuperGIG (Patel Web Solutions Ecosystem)",
-      "year": "2026",
-      "country": "India",
-      "role": "UI/UX Product Designer",
-      "duration": "390px Mobile + 1280px Ops",
-      "card": {
-        "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
-        "image": "",
-        "imageAlt": "SuperGIG presentation mockup slot",
-        "urlBar": "supergig.in/case-study",
-        "roleLabel": "UI/UX Product Designer",
-        "impactLabel": "Ecosystem",
-        "impactValue": "390px Mobile + 1280px Ops",
-        "stack": [
-          "Figma Systems",
-          "FigJam Flows",
-          "Interaction Design",
-          "Usability Audit"
-        ],
-        "hudType": "none",
-        "mockupPlaceholder": true,
-        "placeholderLabel": "SuperGIG presentation mockup",
-        "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."
-      },
-      "hero": {
-        "layout": "mockup-placeholder",
-        "backdropImage": "",
-        "accentColor": "#7D39EB",
-        "urlBar": "supergig.in/case-study",
-        "ctaLabel": "Explore Core Screens",
-        "ctaUrl": "#ui-designs",
-        "placeholderTitle": "SuperGIG presentation mockup",
-        "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 9 chapters and 27 visuals appear below.",
-        "slotDimensions": "1740 × 960 px (16:9)",
-        "captureSummary": "9 chapters • 27 visuals below",
-        "frames": [
-          {
-            "image": "",
-            "caption": "Reserved presentation mockup slot",
-            "deviceLabel": "Mockup slot"
-          }
-        ]
-      },
-      "sections": [
-        {
-          "id": "tldr",
-          "navLabel": "1. Overview",
-          "eyebrow": "01 / OVERVIEW",
-          "heading": "SuperGIG — Designing a Better Shift-Based Gig Marketplace",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "sg-ov-p1",
-              "type": "paragraph",
-              "text": "SuperGIG is a mobile-first gig marketplace that connects job seekers with businesses looking for short-term and shift-based workers across events, hospitality, logistics and field promotions.\nI designed a three-role experience for Job Seekers, Job Creators and Operations Admins, focusing on simpler job discovery, clearer eligibility, reliable shift scheduling and transparent hiring workflows.\nThe project explores how a single marketplace can support different user needs while keeping the experience consistent, accessible and easy to navigate."
-            },
-            {
-              "id": "sg-meta",
-              "type": "metadata-grid",
-              "items": [
-                {
-                  "label": "My Role",
-                  "values": [
-                    "Product Designer",
-                    "( End-to-end Product Discovery & Information Architecture )"
-                  ]
-                },
-                {
-                  "label": "Tooling",
-                  "values": [
-                    "Figma",
-                    "Claude code",
-                    "Antigravity CLI",
-                    "Supabase",
-                    "Netlify"
-                  ]
-                },
-                {
-                  "label": "Platform",
-                  "values": [
-                    "Mobile-first web application and desktop operations dashboard"
-                  ]
-                },
-                {
-                  "label": "Core Scope",
-                  "values": [
-                    "A multi-role gig platform for job discovery",
-                    "applications",
-                    "pay negotiation",
-                    "shift management",
-                    "verification",
-                    "and payments."
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "sg-hero-roles",
-              "type": "media-grid",
-              "title": "Role home screens",
-              "columns": 3,
-              "aspect": "direct",
-              "items": [
-                {
-                  "image": "images/supergig/hero-seeker-dashboard.png",
-                  "title": "Job Seeker",
-                  "caption": "Status counters, 40% profile prompt & matched shifts."
-                },
-                {
-                  "image": "images/supergig/hero-creator-dashboard.png",
-                  "title": "Job Creator",
-                  "caption": "Active (5), pending (2), applicants (9) & hired (8)."
-                },
-                {
-                  "image": "images/supergig/hero-admin-dashboard.png",
-                  "title": "Operations Admin",
-                  "caption": "Users (6), review queue (2), live jobs (5) & bids (9)."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "problem",
-          "navLabel": "2. Problem & Strategy",
-          "eyebrow": "02 / PROBLEM & UX STRATEGY",
-          "heading": "Making Shift-Based Gig Work Easier to Find, Manage and Trust",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "sg-prob-p",
-              "type": "paragraph",
-              "text": "Finding temporary work should be straightforward, but shift-based marketplaces introduce challenges for both workers and businesses.\nJob Seekers need to understand whether a shift matches their availability and requirements before applying. Job Creators need a simpler way to publish jobs, review applicants and manage hiring. Operations teams need clear controls to review listings and maintain marketplace quality.\nI focused the design around three core problems:"
-            },
-            {
-              "id": "sg-prob-metrics",
-              "type": "metrics-row",
-              "metrics": [
-                {
-                  "value": "7.7M -> 23.5M",
-                  "label": "India Gig Workforce",
-                  "context": "2020–21 to 2029–30 growth (NITI Aayog, 2022)."
-                },
-                {
-                  "value": "3 Core Gaps",
-                  "label": "Staffing Friction",
-                  "context": "Blind bids, opaque pay/KYC, and narrow desktop layout."
-                },
-                {
-                  "value": "3 Roles",
-                  "label": "UX Strategy",
-                  "context": "Pre-gating, Work Bros, Rate Negotiate & adaptive width."
-                }
-              ]
-            },
-            {
-              "id": "sg-prob-cards",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "GAP 01 -> PRE-GATING",
-                  "title": "Unclear Job Eligibility",
-                  "body": "Workers need clear information about job requirements, availability and shift timings before applying. Inconsistent information can create confusion and unsuitable applications."
-                },
-                {
-                  "label": "GAP 02 -> PAY & TRUST",
-                  "title": "Fragmented Hiring Workflows",
-                  "body": "Creators need a structured way to publish shifts, manage applicants and track hiring without navigating disconnected processes."
-                },
-                {
-                  "label": "GAP 03 -> ADAPTIVE DENSITY",
-                  "title": "Limited Operational Visibility",
-                  "body": "Marketplace operations require consistent job review, approval and user-management workflows to maintain quality across the platform."
-                }
-              ]
-            },
-            {
-              "id": "blk-mx9hg7pr-cvcp",
-              "type": "subheading",
-              "title": "Gig hiring still runs through WhatsApp groups",
-              "text": "Many local gig opportunities are shared and coordinated through informal WhatsApp groups. While this makes job discovery accessible, the process lacks structure, transparency, and reliable application tracking."
-            },
-            {
-              "id": "blk-mxak0qmr-oxz2",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "GAP 01 -> PRE-GATING",
-                  "title": "Prevent ineligible & double-booked bids",
-                  "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
-                },
-                {
-                  "label": "GAP 02 -> PAY & TRUST",
-                  "title": "Fair pay negotiation & honest copy",
-                  "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
-                },
-                {
-                  "label": "GAP 03 -> ADAPTIVE DENSITY",
-                  "title": "Match width to each user context",
-                  "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
-                }
-              ]
-            },
-            {
-              "id": "blk-mx9hkhtj-h2tf",
-              "type": "image-showcase",
-              "title": "",
-              "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
-              "frame": "browser",
-              "fit": "cover",
-              "caption": "Full-width product showcase visual with subtle editorial framing."
-            },
-            {
-              "id": "blk-mxak9sp6-dcdq",
-              "type": "subheading",
-              "title": "Design Challenge",
-              "text": "How might we create one connected marketplace experience that makes shift discovery easier for workers, hiring simpler for businesses and operations more manageable for administrators?"
-            },
-            {
-              "id": "blk-mxakla3t-5ryf",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "GAP 01 -> PRE-GATING",
-                  "title": "Prevent ineligible & double-booked bids",
-                  "body": "Traditional boards let seekers apply despite age (<18), gender, height, or IST overlaps. Filtering ineligible and colliding shifts before Apply eliminates no-shows."
-                },
-                {
-                  "label": "GAP 02 -> PAY & TRUST",
-                  "title": "Fair pay negotiation & honest copy",
-                  "body": "Workers distrust rigid day rates and vague verification, while agencies lack partial-shift pay or cancellation backfill. Work Bros, counter-offers, 24h rules & manual-KYC clarity close the gap."
-                },
-                {
-                  "label": "GAP 03 -> ADAPTIVE DENSITY",
-                  "title": "Match width to each user context",
-                  "body": "Seekers browse on 390px commutes, while forcing 8-section Creator forms and Admin queues into a mobile shell stalls laptops. V2 separates mobile discovery from desktop split panes."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "users",
-          "navLabel": "3. Users",
-          "eyebrow": "03 / TARGET USERS",
-          "heading": "Understanding the Needs of a Three-Sided Marketplace",
-          "variant": "callout-band",
-          "blocks": [
-            {
-              "id": "blk-mx97bsnv-j7ka",
-              "type": "paragraph",
-              "text": "To understand the different needs across SuperGIG, I mapped three personas around the platform’s core roles, workflows, and operational challenges. These scenarios helped shape the experience for workers, hiring teams, and internal operations."
-            },
-            {
-              "id": "sg-personas",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "JOB SEEKER • HYPOTHESIS",
-                  "title": "Rohan Sharma, 25 — Event Crew Member, Mumbai",
-                  "body": "Rohan looks for flexible weekend shifts while commuting. He needs to quickly identify eligible opportunities, avoid scheduling conflicts, apply with a trusted buddy, negotiate fair rates, and keep track of his earnings."
-                },
-                {
-                  "label": "JOB CREATOR • HYPOTHESIS",
-                  "title": "Priya Patel — Agency Founder, Patel Web Solutions",
-                  "body": "Priya manages event staffing across multiple locations. She needs a faster way to publish shifts, define crew requirements and pay rates, compare applicants, coordinate hiring, and fill vacant positions when workers drop out."
-                },
-                {
-                  "label": "OPERATIONS ADMIN • HYPOTHESIS",
-                  "title": "Moderation Lead — SuperGIG Operations",
-                  "body": "The moderation lead oversees marketplace quality and trust. They need a clear view of job submissions, creator details, shift requirements, and payment terms to review listings, provide rejection feedback, and manage account restrictions efficiently."
-                }
-              ]
-            },
-            {
-              "id": "blk-mxakfc4h-yg69",
-              "type": "subheading",
-              "title": "Design Implication",
-              "text": "Each role requires a focused workspace, while shared patterns and components maintain consistency across the platform."
-            }
-          ]
-        },
-        {
-          "id": "discovery",
-          "navLabel": "4. Audit & Market",
-          "eyebrow": "04 / BENCHMARK & UX AUDIT",
-          "heading": "Learning from Existing Platforms and Identifying UX Gaps",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "sg-disc-p",
-              "type": "paragraph",
-              "text": "I benchmarked Awign, Taskmo (Quess), Urban Company, and Apna to understand how existing platforms approach gig discovery, workforce management, verification, and payments. I then audited SuperGIG's existing screens to identify usability, consistency, and responsive-design issues."
-            },
-            {
-              "id": "sg-comp-sub",
-              "type": "subheading",
-              "title": "COMPETITIVE BENCHMARK",
-              "text": "The review helped identify opportunities for SuperGIG to create a more connected shift-based experience."
-            },
-            {
-              "id": "sg-competitor-table",
-              "type": "table",
-              "columns": [
-                "Platform",
-                "What works well",
-                "Identified gap",
-                "Opportunity for SuperGIG"
-              ],
-              "rows": [
-                [
-                  "Awign & Taskmo",
-                  "Enterprise task fulfilment and milestone-based payments",
-                  "Limited flexibility in rate negotiation",
-                  "Combine structured shift management with direct rate negotiation and IST conflict prevention"
-                ],
-                [
-                  "Urban Company",
-                  "Structured KYC, predictable payout cycles, and insurance",
-                  "More involved, centre-based onboarding",
-                  "Make verification transparent while keeping crew onboarding simple"
-                ],
-                [
-                  "Apna",
-                  "Fast OTP onboarding, regional reach, and easy job posting",
-                  "Limited shift-level scheduling and conflict prevention",
-                  "Introduce eligibility-based discovery, Work Bros, and shift coordination"
-                ]
-              ]
-            },
-            {
-              "id": "sg-market-insight",
-              "type": "callout",
-              "eyebrow": "Key Market Insight",
-              "text": "Existing platforms address individual parts of the gig-work journey. SuperGIG's opportunity was to connect shift discovery, worker eligibility, coordination, flexible pay discussions, and payment visibility in one experience."
-            },
-            {
-              "id": "sg-audit-sub",
-              "type": "subheading",
-              "title": "PRODUCT & UX AUDIT",
-              "text": "Five usability and consistency issues identified across existing Figma and product screens."
-            },
-            {
-              "id": "sg-audit-table",
-              "type": "table",
-              "columns": [
-                "Finding",
-                "What I observed",
-                "Design direction"
-              ],
-              "rows": [
-                [
-                  "Inconsistent Measurement Units",
-                  "Job cards displayed height in feet (5.5FT–6.5FT), while the rules screen incorrectly displayed centimetres.",
-                  "Standardize measurement units and validation copy across the experience."
-                ],
-                [
-                  "Visual Token Inconsistency",
-                  "Blue feed CTAs and bright mint badges deviated from the established brand palette.",
-                  "Reinforce the Black, Electric Violet, and Acid Lime colour system."
-                ],
-                [
-                  "Poor Mobile Readability",
-                  "Badges and table headers used 8–11px text, while the mobile STATUS column was clipped.",
-                  "Establish a 13px minimum text size and improve responsive layouts."
-                ],
-                [
-                  "Inefficient Desktop Layouts",
-                  "A narrow 430px layout left approximately 66% of desktop space unused. The job creation form also required one long, eight-section scroll.",
-                  "Introduce a four-step publishing flow and desktop split-pane layouts."
-                ],
-                [
-                  "Inconsistent Financial Data",
-                  "The Payments screen displayed ₹30,000 across five paid gigs, while the Profile overview showed a static ₹24,500.",
-                  "Connect financial summaries to a consistent payment data source."
-                ]
-              ]
-            },
-            {
-              "id": "blk-mxakj7mg-mlo7",
-              "type": "paragraph",
-              "text": "The audit revealed that improving SuperGIG wasn't just about visual polish. It required stronger consistency, clearer information hierarchy, responsive role-based layouts, and reliable financial communication."
-            }
-          ]
-        },
-        {
-          "id": "ia",
-          "navLabel": "5. IA & Flows",
-          "eyebrow": "05 / ARCHITECTURE & FLOWS",
-          "heading": "Structuring the Marketplace Around Three User Roles",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "blk-mx97kiz4-nbwg",
-              "type": "paragraph",
-              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation.\n\n01/ Job Seeker - Discover jobs, manage profile information, check eligibility, apply for shifts and track applications.\n02/ Job Creator - Create job postings, manage published jobs, review applicants and track hiring activity.\n03/ Operations Admin - Review job submissions, manage users, monitor marketplace activity and maintain platform standards.\n\nShared Foundation: Authentication, account management, notifications and consistent design patterns support all three workspaces. The information architecture aims to keep navigation focused while allowing users to access the right tools for their role."
-            },
-            {
-              "id": "sg-ia-img",
-              "type": "image-showcase",
-              "title": "Information Architecture & Role-Based Navigation",
-              "image": "images/supergig/ia-diagram.png",
-              "frame": "none",
-              "fit": "contain",
-              "caption": "Users enter through phone OTP (+91) or Google authentication, select their preferred role, and complete a guided profile setup. A role switcher enables movement between Seeker and Creator experiences, while Admin approval ensures every published gig meets platform requirements."
-            },
-            {
-              "id": "blk-mxalj6y0-ft6j",
-              "type": "subheading",
-              "title": "Connecting Every Step of the Gig Marketplace",
-              "text": "I mapped the main user journeys to understand how each role moves through the marketplace and where important decisions take place."
-            },
-            {
-              "id": "sg-ia-zones",
-              "type": "step-cards-grid",
-              "columns": 2,
-              "cards": [
-                {
-                  "label": "ZONE 01 • ENTRY & ONBOARDING",
-                  "title": "A guided entry into the marketplace",
-                  "body": "Landing Page → Public Feed Preview → OTP / Google Authentication → Role Selection → Profile Setup (18+ verification, gender, height, location)."
-                },
-                {
-                  "label": "ZONE 02 • SEEKER JOURNEY",
-                  "title": "Discover opportunities. Manage applications. Track earnings.",
-                  "body": "Sign in → Complete Profile → Discover Jobs → Check Eligibility → View Job Details → Apply → Track Application."
-                },
-                {
-                  "label": "ZONE 03 • JOB CREATOR JOURNEY",
-                  "title": "Create gigs. Find talent. Manage hiring.",
-                  "body": "Sign in → Create Job → Review Posting → Submit for Approval → Manage Job → Review Applicants → Manage Hiring."
-                },
-                {
-                  "label": "ZONE 04 • OPERATIONS ADMIN JOURNEY",
-                  "title": "Maintain quality, trust, and marketplace governance.",
-                  "body": "Sign in → Review Pending Jobs → Inspect Job Details → Approve or Reject → Manage Users → Monitor Marketplace Activity."
-                }
-              ]
-            },
-            {
-              "id": "sg-blueprint-table",
-              "type": "table",
-              "title": "Service Blueprint — Connecting Experience with System Logic",
-              "columns": [
-                "Stage",
-                "Frontstage Flow",
-                "System Rules"
-              ],
-              "rows": [
-                [
-                  "Onboarding",
-                  "OTP / Google → Role Selection → Profile Setup",
-                  "Supabase authentication, phone verification, 18+ eligibility, and dual-role support."
-                ],
-                [
-                  "Publishing",
-                  "Create Gig → Define Requirements & Rates → Submit for Approval",
-                  "IST scheduling, gender-based pay slots, maximum three tags, and mandatory Admin approval before publishing."
-                ],
-                [
-                  "Hiring",
-                  "Discover Gigs → Apply → Confirm Hiring",
-                  "Eligibility matching, gender-based slot limits, height requirements, and automatic withdrawal for scheduling conflicts."
-                ],
-                [
-                  "Settlement",
-                  "Checkout → Track Payments → Withdraw Earnings",
-                  "Two-step withdrawal, transaction ledger, cancellation rules, waitlist handling, and future prorated payouts and replacement hiring."
-                ]
-              ]
-            },
-            {
-              "id": "blk-mx97u4jc-ch5w",
-              "type": "paragraph",
-              "text": "Design principle: Keep each role focused on its primary tasks while ensuring the entire marketplace operates through one consistent, connected system.\nException states such as rejected applications, unavailable slots and failed submissions were considered separately within the interaction design."
-            }
-          ]
-        },
-        {
-          "id": "wireframes",
-          "navLabel": "6. Wireframes",
-          "eyebrow": "06 / WIREFRAMES & PROTOTYPE",
-          "heading": "Exploring Layouts Before Defining the Final Experience",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "blk-mx9emay8-5g56",
-              "type": "paragraph",
-              "text": "Explored and refined key Seeker screens to improve information hierarchy, simplify gig discovery, and make application tracking easier."
-            },
-            {
-              "id": "sg-wf-grid",
-              "type": "media-grid",
-              "title": "Wireframe Explorations of four key UI design explorations",
-              "columns": 2,
-              "aspect": "wide",
-              "items": [
-                {
-                  "image": "images/supergig/wf-job-card-evolution.jpg",
-                  "title": "JOB CARD EVOLUTION",
-                  "caption": "Explored multiple card layouts to improve content hierarchy, making job details, payment, requirements, availability, and Work Bros easier to scan."
-                },
-                {
-                  "image": "images/supergig/wf-home-discovery.jpg",
-                  "title": "HOME & DISCOVERY",
-                  "caption": "Designed the home experience around profile completion, recommended opportunities, and quick access to relevant gigs."
-                },
-                {
-                  "image": "images/supergig/wf-gig-browsing-details.jpg",
-                  "title": "GIG BROWSING & DETAILS",
-                  "caption": "Structured gig listings with clear information on location, schedule, pay, eligibility, required documents, and application actions."
-                },
-                {
-                  "image": "images/supergig/wf-application-tracking.jpg",
-                  "title": "APPLICATION TRACKING",
-                  "caption": "Designed separate application states for Active, Completed, and Rejected gigs, helping users understand their application progress and access relevant opportunities."
-                }
-              ]
-            },
-            {
-              "id": "blk-mx9epgr3-tt8u",
-              "type": "subheading",
-              "title": "Design Focus",
-              "text": "These explorations helped establish the layout direction and interaction patterns for the subsequent design work. Not every exploration represents a shipped or implemented feature."
-            }
-          ]
-        },
-        {
-          "id": "ui-designs",
-          "navLabel": "7. Core Screens",
-          "eyebrow": "07 / CORE UI SCREENS",
-          "heading": "Building a Consistent Design Language Across Three Roles",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "blk-mxalsanr-2y26",
-              "type": "paragraph",
-              "text": "I developed a shared design system to maintain visual consistency and make the experience easier to scale across the Seeker, Creator and Admin workspaces."
-            },
-            {
-              "id": "sg-ui-group-a",
-              "type": "media-grid",
-              "title": "Guest Entry, +91 OTP & Role Onboarding (01–04)",
-              "columns": 4,
-              "aspect": "direct",
-              "items": [
-                {
-                  "image": "images/supergig/ui-01-landing.png",
-                  "title": "01 / Landing",
-                  "caption": "Role-based entry points for hiring and finding work."
-                },
-                {
-                  "image": "images/supergig/ui-02-public-feed.png",
-                  "title": "02 / Public Feed",
-                  "caption": "Preview available gigs before signing in."
-                },
-                {
-                  "image": "images/supergig/ui-03-signin.png",
-                  "title": "03 / Authentication",
-                  "caption": "Phone OTP and Google sign-in."
-                },
-                {
-                  "image": "images/supergig/ui-04-role-picker.png",
-                  "title": "04 / Role Selection",
-                  "caption": "Choose between Seeker and Creator."
-                }
-              ]
-            },
-            {
-              "id": "sg-ui-group-b",
-              "type": "media-grid",
-              "title": "Seeker Profile, Matched Feeds, Negotiation & Payouts (05–10)",
-              "columns": 3,
-              "aspect": "direct",
-              "items": [
-                {
-                  "image": "images/supergig/ui-05-core-profile.png",
-                  "title": "05 / Core Profile",
-                  "caption": "Essential details and eligibility setup."
-                },
-                {
-                  "image": "images/supergig/ui-06-male-feed.png",
-                  "title": "06 / Male Feed",
-                  "caption": "Matched shifts, filters, and Work Bros."
-                },
-                {
-                  "image": "images/supergig/ui-07-female-feed.png",
-                  "title": "07 / Female Feed",
-                  "caption": "Gender-eligible gig recommendations."
-                },
-                {
-                  "image": "images/supergig/ui-08-gig-detail.png",
-                  "title": "08 / Gig Detail",
-                  "caption": "Shift information, requirements, and payment details."
-                },
-                {
-                  "image": "images/supergig/ui-09-rate-negotiate.png",
-                  "title": "09 / Rate Negotiation",
-                  "caption": "In-app pay negotiation with offer guidance."
-                },
-                {
-                  "image": "images/supergig/ui-10-seeker-payouts.png",
-                  "title": "10 / Seeker Payments",
-                  "caption": "Earnings and payout tracking."
-                }
-              ]
-            },
-            {
-              "id": "sg-ui-group-c",
-              "type": "media-grid",
-              "title": "Creator Dashboard, Authoring & Roster (11–14)",
-              "columns": 4,
-              "aspect": "direct",
-              "items": [
-                {
-                  "image": "images/supergig/ui-11-creator-dashboard.png",
-                  "title": "11 / Creator Home",
-                  "caption": "Hiring overview and approval status."
-                },
-                {
-                  "image": "images/supergig/ui-12-creator-jobs.png",
-                  "title": "12 / My Jobs",
-                  "caption": "Manage active and completed postings."
-                },
-                {
-                  "image": "images/supergig/ui-13-creator-post-job.png",
-                  "title": "13 / Post Opportunity",
-                  "caption": "Structured gig creation with requirement fields."
-                },
-                {
-                  "image": "images/supergig/ui-14-creator-candidates.png",
-                  "title": "14 / Roster",
-                  "caption": "Review applicants, bids, and hired candidates."
-                }
-              ]
-            },
-            {
-              "id": "sg-ui-group-d",
-              "type": "media-grid",
-              "title": "Admin Queue, Rejection & Governance (15–18)",
-              "columns": 4,
-              "aspect": "direct",
-              "items": [
-                {
-                  "image": "images/supergig/ui-15-admin-queue.png",
-                  "title": "15 / Review Queue",
-                  "caption": "Review and approve gig submissions."
-                },
-                {
-                  "image": "images/supergig/ui-16-admin-reject.png",
-                  "title": "16 / Reject Modal",
-                  "caption": "Provide clear rejection reasons."
-                },
-                {
-                  "image": "images/supergig/ui-17-admin-users.png",
-                  "title": "17 / User Bans",
-                  "caption": "Manage user accounts, suspensions, and bans."
-                },
-                {
-                  "image": "images/supergig/ui-18-admin-ledger.png",
-                  "title": "18 / Global Bids",
-                  "caption": "Monitor applications and marketplace activity."
-                }
-              ]
-            },
-            {
-              "id": "blk-mxalssji-npsn",
-              "type": "subheading",
-              "title": "Design Goal",
-              "text": "Create reusable interface patterns that maintain clarity, consistency and predictable behaviour across the marketplace."
-            }
-          ]
-        },
-        {
-          "id": "decisions",
-          "navLabel": "8. Decisions & Edge Cases",
-          "eyebrow": "08 / DECISIONS, EDGE CASES & TECH",
-          "heading": "Key UX trade-offs, failure recovery and engineering constraints",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "blk-mx9gl5fx-b4ge",
-              "type": "paragraph",
-              "text": "Six key UX decisions for a more reliable gig marketplace\n\nThe design decisions focused on reducing complexity, improving visibility and making important marketplace actions easier to understand."
-            },
-            {
-              "id": "sg-dec-list",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "DECISION 01 • SWITCHER",
-                  "title": "One Account, Multiple Roles",
-                  "body": "A shared account with Seeker and Creator role switching avoids the need for separate account experiences while maintaining role-specific workspaces."
-                },
-                {
-                  "label": "DECISION 02 • ONBOARDING",
-                  "title": "Profile-First Onboarding",
-                  "body": "Essential profile information is collected before job discovery so that eligibility and matching can use relevant user details."
-                },
-                {
-                  "label": "DECISION 03 • SCREENING",
-                  "title": "Eligibility Before Application",
-                  "body": "Job requirements and scheduling conflicts are considered before users proceed with an application, helping prevent unsuitable applications."
-                },
-                {
-                  "label": "DECISION 04 • TRUST",
-                  "title": "Structured Job Creation",
-                  "body": "Progressive job-posting steps organise creator inputs into manageable sections and make the process easier to follow."
-                },
-                {
-                  "label": "DECISION 05 • RESPONSIVE",
-                  "title": "Responsive Role-Based Layouts",
-                  "body": "Mobile and desktop layouts are adapted to the needs of each role instead of forcing one interface pattern across every workspace."
-                },
-                {
-                  "label": "EDGE & GOVERNANCE",
-                  "title": "Conflict prevention",
-                  "body": "IST-based scheduling prevents overlapping shifts and automatically withdraws conflicting applications."
-                }
-              ]
-            },
-            {
-              "id": "blk-mxacs33g-tpac",
-              "type": "subheading",
-              "title": "Balancing user flexibility, operational control and marketplace trust.",
-              "text": "Every design decision involved balancing user convenience with platform reliability. These trade-offs shaped how SuperGIG handles onboarding, job discovery, hiring, payments, and shift management."
-            },
-            {
-              "id": "blk-mx9hpl5w-wzn1",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "DECISION 01",
-                  "title": "Role Flexibility vs. Navigation Complexity",
-                  "body": "One account supports both Seeker and Creator roles through a shared login and role switcher, avoiding duplicate accounts while keeping each workspace task-focused."
-                },
-                {
-                  "label": "DECISION 02",
-                  "title": "Faster Onboarding vs. Profile Completeness",
-                  "body": "A four-field profile gate reduces initial friction, while profile-completion prompts encourage users to add skills, experience, and other details later."
-                },
-                {
-                  "label": "DECISION 03",
-                  "title": "Open Discovery vs. Eligibility Control",
-                  "body": "Gender, height, and IST schedule rules filter unsuitable gigs before application, reducing mismatches but limiting unrestricted browsing."
-                },
-                {
-                  "label": "DECISION 04",
-                  "title": "Quick Posting vs. Hiring Quality",
-                  "body": "A guided four-step job creation flow simplifies posting, while mandatory Admin approval adds a review step before gigs go live."
-                },
-                {
-                  "label": "DECISION 05",
-                  "title": "Flexible Negotiation vs. Payment Clarity",
-                  "body": "Creator-defined rates and rate negotiation offer flexibility, but require clear pay breakdowns and confirmed rates before hiring."
-                },
-                {
-                  "label": "DECISION 06",
-                  "title": "Cancellation Flexibility vs. Marketplace Stability",
-                  "body": "A 24-hour cancellation restriction protects confirmed shifts, while waitlists and replacement hiring help maintain staffing continuity."
-                }
-              ]
-            },
-            {
-              "id": "blk-mx9gy8d2-u2o0",
-              "type": "table",
-              "title": "Designing for situations where normal journeys break down",
-              "columns": [
-                "UX Scenario",
-                "UX Response"
-              ],
-              "rows": [
-                [
-                  "Schedule conflict",
-                  "\n\nDetect overlapping shifts and prevent conflicting applications."
-                ],
-                [
-                  "\n\nFull gig capacity",
-                  "Replace Apply with Waitlist and communicate availability."
-                ],
-                [
-                  "Incomplete profile",
-                  "\n\nHighlight missing details and guide users to profile completion."
-                ],
-                [
-                  "Rejected job posting",
-                  "Show Admin feedback and allow the Creator to revise and resubmit."
-                ],
-                [
-                  "Failed or pending payment",
-                  "\n\nDisplay Failed or pending payment transaction status and avoid showing unconfirmed payments as completed."
-                ],
-                [
-                  "Manual KYC pending",
-                  "\n\nClearly communicate verification status and next steps."
-                ],
-                [
-                  "Empty applications",
-                  "\n\nProvide contextual empty states with a route back to Browse."
-                ],
-                [
-                  "Account restriction",
-                  "\n\nBlock banned accounts; keep suspended accounts read-only."
-                ],
-                [
-                  "Missing page",
-                  "Provide a recovery action that redirects users to available gigs."
-                ]
-              ],
-              "caption": ""
-            },
-            {
-              "id": "sg-tech-callout",
-              "type": "callout",
-              "eyebrow": "Supporting Tech Context",
-              "title": "Technical requirements shaping the experience",
-              "text": "\n\n01 / Authentication & Security: Supabase Auth, OTP, Google OAuth, and role-based access.\n02 / Scheduling: IST-based scheduling and shift-conflict prevention.\n03 / Concurrency: Atomic slot allocation and buddy bookings.\n04 / Payments: Cashfree checkout, slot-based rates, and Seeker payouts.\n05 / Notifications: In-app, email, and WhatsApp updates.\n06 / Responsive UI: 390px mobile, 1200px desktop, and accessible layouts."
-            },
-            {
-              "id": "blk-mx9he0pt-3f49",
-              "type": "subheading",
-              "title": "Design Principle",
-              "text": "Every decision balances user convenience with marketplace integrity. The goal is to make gig discovery, hiring, scheduling, and payments predictable—even when things don't go as planned."
-            }
-          ]
-        },
-        {
-          "id": "outcomes",
-          "navLabel": "9. Outcomes",
-          "eyebrow": "09 / OUTCOMES & NEXT PLAN",
-          "heading": "Bringing Three Marketplace Roles Into One Connected Experience",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "blk-mxam1qzz-qipx",
-              "type": "paragraph",
-              "text": "The project resulted in a complete three-role Figma design system and interactive demo experience, bringing the core Seeker, Creator and Admin workflows into one connected marketplace."
-            },
-            {
-              "id": "blk-mxadrv7s-cnyx",
-              "type": "subheading",
-              "title": "Verified Design Deliverables",
-              "text": "01 — Three Role-Based Experiences\nDesigned dedicated interfaces for Job Seekers, Job Creators and Operations Admins.\n\n02 — Connected User Journeys\nMapped the primary marketplace workflows, from job discovery and posting to application management and operations review.\n\n03 — Reusable Design System\nEstablished shared visual foundations, reusable components and consistent interface patterns.\n\n04 — Responsive Interface Design\nDesigned mobile-first Seeker screens and wider desktop experiences for Creator and Admin workflows.\n\n05 — Interaction & UX Specifications\nDocumented key interactions, interface states, microcopy and important marketplace edge cases"
-            },
-            {
-              "id": "sg-closing-quote",
-              "type": "quote",
-              "quote": "A complete, interconnected SuperGIG MVP experience bringing Seeker, Creator and Admin workflows together through a unified design system, consistent interactions, transparent shift management, and trust-focused user journeys—ready for end-to-end product demonstration and usability testing.",
-              "attribution": "Abey Paul, UI/UX Product Designer"
-            }
-          ]
-        }
-      ],
-      "status": "published",
-      "updatedAt": "2026-12-05T17:18:46.021Z",
-      "revision": 21,
-      "attachments": []
-    },
-    {
-      "id": "wowra-ring",
-      "title": "Wowra Ring",
-      "subtitle": "Biometric wearable companion app turning raw PPG telemetry into daily readiness",
-      "category": "HealthTech • Wearable IoT",
-      "fullCategory": "Wearable IoT HealthTech & Mobile App",
-      "client": "Wowra Technologies Ltd.",
-      "year": "2026",
-      "country": "Canada",
-      "role": "Senior Product Designer & Interaction Specialist",
-      "duration": "5 Months (2026)",
-      "card": {
-        "summary": "Smart wearable biometric companion application translating raw PPG sensor data into intuitive daily Sleep, Recovery, and Readiness metrics for iOS and Android.",
-        "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
-        "imageAlt": "Wowra Ring Biometric Companion Mobile App",
-        "urlBar": "wowraring.health/companion",
-        "roleLabel": "Senior Interaction Designer",
-        "impactLabel": "Retention",
-        "impactValue": "94% 30-Day Cohort",
-        "stack": [
-          "Mobile UI/UX",
-          "Biometric Telemetry",
-          "Haptic Patterns",
-          "Design Systems"
-        ],
-        "hudType": "ring-biometrics"
-      },
-      "hero": {
-        "layout": "triple-mockup",
-        "backdropImage": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
-        "accentColor": "#e5c378",
-        "urlBar": "wowraring.health/companion",
-        "ctaLabel": "Explore Companion UX",
-        "ctaUrl": "#solution",
-        "frames": [
-          {
-            "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
-            "caption": "Sleep Architecture",
-            "deviceLabel": "Sleep"
-          },
-          {
-            "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
-            "caption": "Circadian Readiness",
-            "deviceLabel": "Readiness"
-          },
-          {
-            "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
-            "caption": "Metabolic Recovery",
-            "deviceLabel": "Recovery"
-          }
-        ]
-      },
-      "sections": [
-        {
-          "id": "tldr",
-          "navLabel": "TL;DR",
-          "eyebrow": "TL;DR",
-          "heading": "Overview",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "wr-ov-p",
-              "type": "paragraph",
-              "text": "Wowra Ring is an ultra-lightweight smart titanium ring tracking continuous body telemetry: heart-rate variability (HRV), peripheral blood oxygen, skin temperature, and sleep stages for performance athletes, health-conscious professionals, and biohackers."
-            },
-            {
-              "id": "wr-meta",
-              "type": "metadata-grid",
-              "items": [
-                {
-                  "label": "Role",
-                  "values": [
-                    "Senior Product Designer",
-                    "Interaction Specialist"
-                  ]
-                },
-                {
-                  "label": "Timeline",
-                  "values": [
-                    "5 Months (2026)"
-                  ]
-                },
-                {
-                  "label": "Client",
-                  "values": [
-                    "Wowra Technologies Ltd.",
-                    "Canada"
-                  ]
-                },
-                {
-                  "label": "Skills",
-                  "values": [
-                    "Mobile UI/UX",
-                    "iOS & Android",
-                    "Biometric Data Viz",
-                    "Micro-interactions"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "problem",
-          "navLabel": "Problem",
-          "eyebrow": "The Problem",
-          "heading": "Traditional wearable health apps bombard users with raw scientific charts and unstructured graphs — causing anxiety and premature abandonment.",
-          "variant": "callout-band",
-          "blocks": [
-            {
-              "id": "wr-prob-p",
-              "type": "paragraph",
-              "text": "How can we translate continuous raw PPG sensor streams into calm, actionable daily guidance that builds trust and achieves over 75% 30-day retention?"
-            }
-          ]
-        },
-        {
-          "id": "research",
-          "navLabel": "Research",
-          "eyebrow": "Research",
-          "heading": "Card-sorting with 30 wearable users across Apple Watch, Oura, and Whoop cohorts",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "wr-res-grid",
-              "type": "media-grid",
-              "columns": 3,
-              "items": [
-                {
-                  "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
-                  "title": "Sensor Log Overload",
-                  "caption": "Users struggled to interpret raw millisecond HRV fluctuations without morning context."
-                },
-                {
-                  "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
-                  "title": "Actionable Guidance Gap",
-                  "caption": "Numbers alone lacked behavioral next steps tailored to recovery readiness."
-                },
-                {
-                  "image": "images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg",
-                  "title": "Bluetooth Pairing Friction",
-                  "caption": "Clunky firmware and ring-sizing setup created early drop-off within the first 48 hours."
-                }
-              ]
-            },
-            {
-              "id": "wr-obj",
-              "type": "bullet-list",
-              "title": "Design & Product Objectives",
-              "style": "numbered",
-              "items": [
-                "Translate raw PPG biometric data into 3 daily actionable holistic scores: Sleep, Recovery, and Readiness",
-                "Design an ultra-smooth iOS and Android companion app with dynamic haptic feedback",
-                "Increase 30-day user retention above industry average (target > 75%)"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "solution",
-          "navLabel": "Solution",
-          "eyebrow": "The Solution",
-          "heading": "Three holistic daily scores wrapped in a circadian-adaptive companion experience",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "wr-sol-sub1",
-              "type": "subheading",
-              "title": "Streamlined 3-Tab Architecture & Circadian Palette",
-              "text": "We reduced navigation complexity to three focused destinations — Daily Dashboard -> Trends & Biomarkers -> Profile & Device Status — supported by circadian color palettes shifting smoothly from morning gold to twilight indigo."
-            },
-            {
-              "id": "wr-sol-carousel",
-              "type": "carousel",
-              "slides": [
-                {
-                  "image": "images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg",
-                  "title": "Interactive Sleep Hypnogram",
-                  "caption": "Tap-to-inspect REM, Deep, and Light sleep architecture with tactile haptic ticks on mobile.",
-                  "frame": "phone"
-                },
-                {
-                  "image": "images/cdn/69c38391264106c67f216d92_Services_2.jpg",
-                  "title": "Readiness & Recovery Guidance",
-                  "caption": "Plain-language morning briefings turning HRV & skin temperature deltas into daily pacing advice.",
-                  "frame": "phone"
-                }
-              ]
-            },
-            {
-              "id": "wr-challenge-callout",
-              "type": "callout",
-              "eyebrow": "Interaction Breakthrough",
-              "title": "Making Complex Sleep Stages Tactile on Small Screens",
-              "text": "Challenge: Communicating REM, Deep, and Light sleep architecture intuitively on compact smartphone displays. Solution: Created interactive hypnogram bar charts with precision tap-to-inspect gestures and subtle haptic alignment feedback."
-            }
-          ]
-        },
-        {
-          "id": "learnings",
-          "navLabel": "Learnings",
-          "eyebrow": "Outcomes & Learnings",
-          "heading": "94% 30-day retention and pre-orders sold out in 72 hours",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "wr-metrics",
-              "type": "metrics-row",
-              "metrics": [
-                {
-                  "value": "94%",
-                  "label": "30-Day Retention",
-                  "context": "Active cohort engagement surpassing 75% goal"
-                },
-                {
-                  "value": "4.9 / 5",
-                  "label": "App Store Rating",
-                  "context": "Launch rating across iOS and Android releases"
-                },
-                {
-                  "value": "72 hrs",
-                  "label": "Pre-Order Sellout",
-                  "context": "Initial hardware batch sold out across Canada & US"
-                }
-              ]
-            },
-            {
-              "id": "wr-takeaways",
-              "type": "split-two-col",
-              "left": {
-                "title": "Calm Telemetry Wins Trust",
-                "text": "Replacing diagnostic anxiety with three intuitive readiness anchors kept daily habit loops effortless for athletes and everyday professionals alike."
-              },
-              "right": {
-                "title": "Native Guidelines & Haptics",
-                "text": "Pairing custom biometric visualizations with platform-native iOS/Android haptics elevated perceived hardware craftsmanship."
-              }
-            }
-          ]
-        }
-      ],
-      "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.846Z",
-      "revision": 1,
-      "attachments": []
-    },
-    {
-      "id": "realistic-green",
-      "title": "Realistic Green",
-      "subtitle": "Gamified climate-tech and ESG curriculum portal for universities and enterprises",
-      "category": "EdTech • Enterprise LMS",
-      "fullCategory": "Interactive Enterprise LMS & Knowledge Platform",
-      "client": "Realistic Green Education Group",
-      "year": "2026",
-      "country": "USA",
-      "role": "Product Designer & Design Strategist",
-      "duration": "3.5 Months (2026)",
-      "card": {
-        "summary": "Gamified enterprise climate technology and environmental engineering curriculum portal built for universities and corporate ESG compliance teams.",
-        "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
-        "imageAlt": "Realistic Green Enterprise LMS Platform Mockup",
-        "urlBar": "realisticgreen.edu/curriculum",
-        "roleLabel": "Product Designer & Strategist",
-        "impactLabel": "Completion",
-        "impactValue": "3.4x Module Finish Rate",
-        "stack": [
-          "Enterprise UX",
-          "Gamification Engine",
-          "Component Matrix",
-          "Accessibility AA"
-        ],
-        "hudType": "none"
-      },
-      "hero": {
-        "layout": "browser-frame",
-        "backdropImage": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
-        "accentColor": "#22c55e",
-        "urlBar": "realisticgreen.edu/curriculum",
-        "ctaLabel": "View Curriculum System",
-        "ctaUrl": "#system",
-        "frames": [
-          {
-            "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
-            "caption": "Unified Course & Sandbox Lab Portal",
-            "deviceLabel": "LMS Web App"
-          }
-        ]
-      },
-      "sections": [
-        {
-          "id": "tldr",
-          "navLabel": "TL;DR",
-          "eyebrow": "TL;DR",
-          "heading": "Overview",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "rg-ov-p",
-              "type": "paragraph",
-              "text": "Realistic Green is an enterprise education portal delivering interactive climate technology, ESG compliance, and environmental engineering courses for university engineering students, corporate sustainability officers, and academic faculty."
-            },
-            {
-              "id": "rg-meta",
-              "type": "metadata-grid",
-              "items": [
-                {
-                  "label": "Role",
-                  "values": [
-                    "Product Designer",
-                    "Design Strategist"
-                  ]
-                },
-                {
-                  "label": "Timeline",
-                  "values": [
-                    "3.5 Months (2026)"
-                  ]
-                },
-                {
-                  "label": "Client",
-                  "values": [
-                    "Realistic Green Education Group",
-                    "USA"
-                  ]
-                },
-                {
-                  "label": "Skills",
-                  "values": [
-                    "Enterprise UX",
-                    "Gamification Mechanics",
-                    "Responsive Web",
-                    "Design Systems"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "challenge",
-          "navLabel": "Challenge",
-          "eyebrow": "The Problem",
-          "heading": "Corporate compliance and university LMS platforms suffer from 80%+ dropout rates and passive lecture fatigue.",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "rg-quote",
-              "type": "quote",
-              "quote": "Students watched hours of static sustainability videos without ever testing real-world emissions or supply-chain models — and educators were stuck grading across disconnected tools.",
-              "attribution": "Synthesis from 40 university educator journey mapping sessions"
-            },
-            {
-              "id": "rg-obj",
-              "type": "bullet-list",
-              "title": "Core Project Objectives",
-              "style": "numbered",
-              "items": [
-                "Transform passive video lectures into interactive sandbox learning simulations",
-                "Provide educators with real-time student engagement analytics and automated feedback modules",
-                "Create a responsive web platform that performs smoothly even in low-bandwidth university environments"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "discovery",
-          "navLabel": "Discovery",
-          "eyebrow": "Research",
-          "heading": "Auditing Canvas, Coursera, and Blackboard alongside 40 academic faculty",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "rg-pain-cards",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "[1] WORKFLOW",
-                  "title": "Disjointed Submissions",
-                  "body": "Assignment uploads, rubrics, and educator comments lived in separate tabs, stalling feedback loops."
-                },
-                {
-                  "label": "[2] PEDAGOGY",
-                  "title": "Zero Applied Sandboxes",
-                  "body": "Lack of real-world problem-solving exercises left ESG compliance trainees disengaged."
-                },
-                {
-                  "label": "[3] ACCESSIBILITY",
-                  "title": "Broken Mobile Views",
-                  "body": "Non-responsive layouts prevented students on campus transit or low-bandwidth networks from studying."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "system",
-          "navLabel": "System & UX",
-          "eyebrow": "Architecture & System",
-          "heading": "Unified Course Dashboard -> Sandbox Lab -> Verified Credentials Vault",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "rg-split",
-              "type": "split-two-col",
-              "left": {
-                "title": "Eco-Tech Design System",
-                "text": "Crafted the Eco-Tech component matrix pairing warm earthy neutrals with crisp WCAG AA accessible typography engineered for low-bandwidth rendering."
-              },
-              "right": {
-                "title": "Gamified Milestone Engine",
-                "text": "Designed a milestone badge rewards system and dynamic cohort progress visualization to sustain momentum across multi-week engineering tracks."
-              }
-            },
-            {
-              "id": "rg-img",
-              "type": "image-showcase",
-              "image": "images/cdn/69c76fe56a27450e9081c899_Work_3.jpg",
-              "frame": "browser",
-              "caption": "Interactive ESG curriculum workspace combining sandbox simulations with live cohort progress."
-            }
-          ]
-        },
-        {
-          "id": "outcomes",
-          "navLabel": "Outcomes",
-          "eyebrow": "Verified Impact",
-          "heading": "3.4x module completion across 18 North American university departments",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "rg-metrics",
-              "type": "metrics-row",
-              "metrics": [
-                {
-                  "value": "3.4x",
-                  "label": "Module Completion",
-                  "context": "Improvement over passive video baseline"
-                },
-                {
-                  "value": "18",
-                  "label": "University Depts",
-                  "context": "Active adoption across North America"
-                },
-                {
-                  "value": "#1",
-                  "label": "Student Usability",
-                  "context": "Ranked top platform in ESG Academic Reviews"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.864Z",
-      "revision": 1,
-      "attachments": []
-    },
-    {
-      "id": "ese-agency",
-      "title": "Ese Agency",
-      "subtitle": "Cinematic digital showroom for a Canadian 3D animation and spatial film studio",
-      "category": "Creative Studio • Web",
-      "fullCategory": "Creative Studio Platform & Digital Showcase",
-      "client": "Ese Creative Studios",
-      "year": "2026",
-      "country": "Canada",
-      "role": "Creative Director & Lead Frontend Designer",
-      "duration": "3 Months (2026)",
-      "card": {
-        "summary": "Cinematic digital showroom and editorial portfolio for a Canadian boutique studio specializing in luxury 3D animation and spatial brand films.",
-        "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
-        "imageAlt": "Ese Agency Bespoke 3D Portfolio Showcase",
-        "urlBar": "ese.agency/showroom",
-        "roleLabel": "Creative Director & Lead Frontend",
-        "impactLabel": "Performance",
-        "impactValue": "98 Lighthouse Score",
-        "stack": [
-          "Editorial Typography",
-          "GSAP Animation",
-          "Asset Streaming"
-        ],
-        "hudType": "none"
-      },
-      "hero": {
-        "layout": "editorial-banner",
-        "backdropImage": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
-        "accentColor": "#e5c378",
-        "urlBar": "ese.agency/showroom",
-        "ctaLabel": "Inspect Motion Architecture",
-        "ctaUrl": "#craft",
-        "frames": [
-          {
-            "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
-            "caption": "Spatial Brand Film Showroom",
-            "deviceLabel": "Showroom"
-          }
-        ]
-      },
-      "sections": [
-        {
-          "id": "tldr",
-          "navLabel": "Overview",
-          "eyebrow": "TL;DR",
-          "heading": "Overview",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "ese-ov",
-              "type": "paragraph",
-              "text": "Ese Agency is an award-winning Canadian boutique studio specializing in 3D architectural animation, spatial brand films, and luxury creative experiences for global brand managers, producers, and architectural developers."
-            },
-            {
-              "id": "ese-meta",
-              "type": "metadata-grid",
-              "items": [
-                {
-                  "label": "Role",
-                  "values": [
-                    "Creative Director",
-                    "Lead Frontend Designer"
-                  ]
-                },
-                {
-                  "label": "Timeline",
-                  "values": [
-                    "3 Months (2026)"
-                  ]
-                },
-                {
-                  "label": "Client",
-                  "values": [
-                    "Ese Creative Studios",
-                    "Canada"
-                  ]
-                },
-                {
-                  "label": "Skills",
-                  "values": [
-                    "Creative Direction",
-                    "GSAP Motion",
-                    "Responsive Architecture",
-                    "Performance Tuning"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "brief",
-          "navLabel": "Brief",
-          "eyebrow": "The Brief",
-          "heading": "Their legacy portfolio was sluggish and visually cluttered — failing to reflect the fidelity of their 3D film craft.",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "ese-obj",
-              "type": "bullet-list",
-              "title": "Project Objectives",
-              "style": "numbered",
-              "items": [
-                "Build a lightning-fast, typography-led digital showroom with 60fps video streaming",
-                "Attain a 95+ Google Lighthouse performance score on mobile and desktop",
-                "Generate qualified enterprise creative direction inquiries"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "benchmarks",
-          "navLabel": "Benchmarks",
-          "eyebrow": "Research & Benchmarking",
-          "heading": "Analyzing Awwwards Site of the Year showrooms for compression and typographic pacing",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "ese-bench-grid",
-              "type": "media-grid",
-              "columns": 2,
-              "items": [
-                {
-                  "image": "images/cdn/69c0210857a69405e891472b_Work_4.jpg",
-                  "title": "Media Streaming Latency",
-                  "caption": "Heavy unbuffered video reels stalled first paint across prospective agency producers."
-                },
-                {
-                  "image": "images/cdn/69c383913b738fa3d035a294_Services_3.jpg",
-                  "title": "Editorial Personality",
-                  "caption": "Replaced generic agency grids with bold serif hierarchy and disciplined monochrome whitespace."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "craft",
-          "navLabel": "Craft",
-          "eyebrow": "Architecture & Motion",
-          "heading": "Fullscreen Horizontal Reel -> Deep-Dive Project Dossiers -> Consultation Gateway",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "ese-split",
-              "type": "split-two-col",
-              "left": {
-                "title": "Monochrome Luxury System",
-                "text": "High-contrast monochrome architecture accented with subtle metallic gold states and fluid viewport choreography."
-              },
-              "right": {
-                "title": "Hardware-Composited Streaming",
-                "text": "Implemented progressive lazy image buffers and GPU-composited canvas transitions to eliminate buffering stutters."
-              }
-            },
-            {
-              "id": "ese-callout",
-              "type": "callout",
-              "eyebrow": "Performance Engineering",
-              "title": "60fps Full-Bleed Transitions Without Buffering",
-              "text": "By decoupling poster frame hydration from stream preloading and constraining animations strictly to transform/opacity layers, the showroom maintained 60fps across mobile and desktop."
-            }
-          ]
-        },
-        {
-          "id": "results",
-          "navLabel": "Results",
-          "eyebrow": "Impact",
-          "heading": "+130% inbound enterprise leads and 98 Lighthouse performance",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "ese-metrics",
-              "type": "metrics-row",
-              "metrics": [
-                {
-                  "value": "+130%",
-                  "label": "Enterprise Leads",
-                  "context": "Increase in inbound creative direction requests"
-                },
-                {
-                  "value": "98",
-                  "label": "Lighthouse Score",
-                  "context": "Verified performance across mobile & desktop"
-                },
-                {
-                  "value": "SOTD",
-                  "label": "Design Recognition",
-                  "context": "Featured as Site of the Day internationally"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.881Z",
-      "revision": 1,
-      "attachments": []
-    },
-    {
-      "id": "dark-redone",
-      "title": "Dark RedOne",
-      "subtitle": "Architectural LED display configurator and B2B procurement engine",
-      "category": "Enterprise B2B • Hardware Portal",
-      "fullCategory": "Enterprise Hardware Showcase & B2B Portal",
-      "client": "RedOne Displays GmbH",
-      "year": "2026",
-      "country": "Germany",
-      "role": "Lead Product Designer",
-      "duration": "4 Months (2026)",
-      "card": {
-        "summary": "Architectural LED display configuration and technical procurement platform enabling architects to calculate power grids, pitch scales, and instant CAD specs.",
-        "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
-        "imageAlt": "Dark RedOne Enterprise LED Configurator Portal",
-        "urlBar": "darkredone.de/configurator",
-        "roleLabel": "Lead Product Designer",
-        "impactLabel": "Pipeline",
-        "impactValue": "€2.4M Qualified Leads",
-        "stack": [
-          "Product Configurator",
-          "B2B Procurement",
-          "Data Calculator"
-        ],
-        "hudType": "none"
-      },
-      "hero": {
-        "layout": "browser-frame",
-        "backdropImage": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
-        "accentColor": "#ef4444",
-        "urlBar": "darkredone.de/configurator",
-        "ctaLabel": "Explore Configurator Flow",
-        "ctaUrl": "#configurator",
-        "frames": [
-          {
-            "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
-            "caption": "Architectural LED Grid & Power Configurator",
-            "deviceLabel": "B2B Configurator"
-          }
-        ]
-      },
-      "sections": [
-        {
-          "id": "tldr",
-          "navLabel": "TL;DR",
-          "eyebrow": "TL;DR",
-          "heading": "Overview",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "dr-ov",
-              "type": "paragraph",
-              "text": "Dark RedOne is a premier German engineering manufacturer of massive architectural LED installations and digital stadium lighting systems built for architects, stadium lighting engineers, stage producers, and corporate procurement directors."
-            },
-            {
-              "id": "dr-meta",
-              "type": "metadata-grid",
-              "items": [
-                {
-                  "label": "Role",
-                  "values": [
-                    "Lead Product Designer"
-                  ]
-                },
-                {
-                  "label": "Timeline",
-                  "values": [
-                    "4 Months (2026)"
-                  ]
-                },
-                {
-                  "label": "Client",
-                  "values": [
-                    "RedOne Displays GmbH",
-                    "Germany"
-                  ]
-                },
-                {
-                  "label": "Skills",
-                  "values": [
-                    "B2B Enterprise UX",
-                    "Product Configurator",
-                    "Technical Data Viz",
-                    "Design Tokens"
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "problem",
-          "navLabel": "Problem",
-          "eyebrow": "The Problem",
-          "heading": "Architectural procurement teams struggled with 200-page PDF spec sheets and manual LED wattage calculations.",
-          "variant": "callout-band",
-          "blocks": [
-            {
-              "id": "dr-prob-p",
-              "type": "paragraph",
-              "text": "How might we empower both technical engineers and creative architects to configure stadium-scale LED walls, verify electrical load budgets, and generate bilingual CAD quote packages in minutes?"
-            }
-          ]
-        },
-        {
-          "id": "field-study",
-          "navLabel": "Field Study",
-          "eyebrow": "Contextual Inquiries",
-          "heading": "Field research across 12 German architectural firms and event production companies",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "dr-pain-cards",
-              "type": "step-cards-grid",
-              "columns": 3,
-              "cards": [
-                {
-                  "label": "[01] PROCUREMENT",
-                  "title": "Lengthy Email Quote Cycles",
-                  "body": "Back-and-forth PDF revisions delayed architectural tender submissions by weeks."
-                },
-                {
-                  "label": "[02] ENGINEERING",
-                  "title": "Manual Wattage Errors",
-                  "body": "Spreadsheet estimates for LED pitch and power distribution invited costly specification mistakes."
-                },
-                {
-                  "label": "[03] VISUALIZATION",
-                  "title": "Scale Blindness",
-                  "body": "Teams lacked a visual reference to preview real-world architectural installation scale."
-                }
-              ]
-            },
-            {
-              "id": "dr-obj",
-              "type": "bullet-list",
-              "title": "Platform Objectives",
-              "style": "numbered",
-              "items": [
-                "Develop an interactive product configurator allowing architects to customize LED wall dimensions",
-                "Automatically generate exportable CAD packages, electrical load budgets, and formal quote requests",
-                "Support multi-lingual German and English procurement workflows"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "configurator",
-          "navLabel": "Configurator",
-          "eyebrow": "The Solution",
-          "heading": "Interactive 3D Configurator -> Instant Spec Generator -> Enterprise RFP Gateway",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "dr-img",
-              "type": "image-showcase",
-              "image": "images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg",
-              "frame": "browser",
-              "caption": "Real-time LED wall dimension, pixel pitch, and electrical load budget calculator."
-            },
-            {
-              "id": "dr-split",
-              "type": "split-two-col",
-              "left": {
-                "title": "Precision Industrial System",
-                "text": "Rigorous industrial design tokens with crisp technical data grids and high-visibility load threshold indicators."
-              },
-              "right": {
-                "title": "Visual Calculator Feedback",
-                "text": "Made complex hardware tolerances accessible to both engineers and architects via immediate visual scale feedback."
-              }
-            }
-          ]
-        },
-        {
-          "id": "impact",
-          "navLabel": "Impact",
-          "eyebrow": "Enterprise Impact",
-          "heading": "€2.4M qualified Q1 pipeline and 45% faster technical support",
-          "variant": "default",
-          "blocks": [
-            {
-              "id": "dr-metrics",
-              "type": "metrics-row",
-              "metrics": [
-                {
-                  "value": "€2.4M",
-                  "label": "Q1 Pipeline",
-                  "context": "Qualified enterprise leads generated in Q1"
-                },
-                {
-                  "value": "-45%",
-                  "label": "Support Inquiry Time",
-                  "context": "Reduction in manual specification tickets"
-                },
-                {
-                  "value": "EU-Wide",
-                  "label": "Sales Standard",
-                  "context": "Standardized across European sales teams"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.901Z",
-      "revision": 1,
-      "attachments": []
-    }
-  ]
+  const CASE_STUDIES_SEED = {"version":"1.0.0","caseStudies":[{"id":"supergig","title":"SuperGIG","subtitle":"Designing Shift Integrity, Fair Pay & Multi-Role Trust in an Indian Gig Marketplace","category":"Gig Marketplace • 3-Role Staffing","fullCategory":"Mobile-First Shift & Event Staffing Marketplace (390px + 1280px Ops)","client":"SuperGIG (Patel Web Solutions Ecosystem)","year":"2026","country":"India","role":"UI/UX Product Designer","duration":"390px Mobile + 1280px Ops","card":{"summary":"Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.","image":"","imageAlt":"SuperGIG presentation mockup slot","urlBar":"supergig.in/case-study","roleLabel":"UI/UX Product Designer","impactLabel":"Ecosystem","impactValue":"390px Mobile + 1280px Ops","stack":["Figma Systems","FigJam Flows","Interaction Design","Usability Audit"],"hudType":"none","layout":"standard","mockupPlaceholder":true,"placeholderLabel":"SuperGIG presentation mockup","placeholderNote":"Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."},"hero":{"layout":"mockup-placeholder","backdropImage":"","accentColor":"#7D39EB","urlBar":"supergig.in/case-study","ctaLabel":"Explore Core Screens","ctaUrl":"#ui-designs","placeholderTitle":"SuperGIG presentation mockup","placeholderNote":"Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 9 chapters and 27 visuals appear below.","slotDimensions":"1740 × 960 px (16:9)","captureSummary":"9 chapters • 27 visuals below","frames":[{"image":"","caption":"Reserved presentation mockup slot","deviceLabel":"Mockup slot"}]},"status":"published","updatedAt":"2026-12-05T17:18:46.021Z","revision":21,"sectionCount":9,"attachmentCount":0,"_partial":true},{"id":"wowra-ring","title":"Wowra Ring","subtitle":"Biometric wearable companion app turning raw PPG telemetry into daily readiness","category":"HealthTech • Wearable IoT","fullCategory":"Wearable IoT HealthTech & Mobile App","client":"Wowra Technologies Ltd.","year":"2026","country":"Canada","role":"Senior Product Designer & Interaction Specialist","duration":"5 Months (2026)","card":{"summary":"Smart wearable biometric companion application translating raw PPG sensor data into intuitive daily Sleep, Recovery, and Readiness metrics for iOS and Android.","image":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","imageAlt":"Wowra Ring Biometric Companion Mobile App","urlBar":"wowraring.health/companion","roleLabel":"Senior Interaction Designer","impactLabel":"Retention","impactValue":"94% 30-Day Cohort","stack":["Mobile UI/UX","Biometric Telemetry","Haptic Patterns","Design Systems"],"hudType":"ring-biometrics","layout":"auto"},"hero":{"layout":"triple-mockup","backdropImage":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","accentColor":"#e5c378","urlBar":"wowraring.health/companion","ctaLabel":"Explore Companion UX","ctaUrl":"#solution","frames":[{"image":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","caption":"Sleep Architecture","deviceLabel":"Sleep"},{"image":"images/cdn/69c38391264106c67f216d92_Services_2.jpg","caption":"Circadian Readiness","deviceLabel":"Readiness"},{"image":"images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg","caption":"Metabolic Recovery","deviceLabel":"Recovery"}]},"status":"published","updatedAt":"2026-12-05T12:23:06.846Z","revision":1,"sectionCount":5,"attachmentCount":0,"_partial":true},{"id":"realistic-green","title":"Realistic Green","subtitle":"Gamified climate-tech and ESG curriculum portal for universities and enterprises","category":"EdTech • Enterprise LMS","fullCategory":"Interactive Enterprise LMS & Knowledge Platform","client":"Realistic Green Education Group","year":"2026","country":"USA","role":"Product Designer & Design Strategist","duration":"3.5 Months (2026)","card":{"summary":"Gamified enterprise climate technology and environmental engineering curriculum portal built for universities and corporate ESG compliance teams.","image":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","imageAlt":"Realistic Green Enterprise LMS Platform Mockup","urlBar":"realisticgreen.edu/curriculum","roleLabel":"Product Designer & Strategist","impactLabel":"Completion","impactValue":"3.4x Module Finish Rate","stack":["Enterprise UX","Gamification Engine","Component Matrix","Accessibility AA"],"hudType":"none","layout":"auto"},"hero":{"layout":"browser-frame","backdropImage":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","accentColor":"#22c55e","urlBar":"realisticgreen.edu/curriculum","ctaLabel":"View Curriculum System","ctaUrl":"#system","frames":[{"image":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","caption":"Unified Course & Sandbox Lab Portal","deviceLabel":"LMS Web App"}]},"status":"published","updatedAt":"2026-12-05T12:23:06.864Z","revision":1,"sectionCount":5,"attachmentCount":0,"_partial":true},{"id":"ese-agency","title":"Ese Agency","subtitle":"Cinematic digital showroom for a Canadian 3D animation and spatial film studio","category":"Creative Studio • Web","fullCategory":"Creative Studio Platform & Digital Showcase","client":"Ese Creative Studios","year":"2026","country":"Canada","role":"Creative Director & Lead Frontend Designer","duration":"3 Months (2026)","card":{"summary":"Cinematic digital showroom and editorial portfolio for a Canadian boutique studio specializing in luxury 3D animation and spatial brand films.","image":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","imageAlt":"Ese Agency Bespoke 3D Portfolio Showcase","urlBar":"ese.agency/showroom","roleLabel":"Creative Director & Lead Frontend","impactLabel":"Performance","impactValue":"98 Lighthouse Score","stack":["Editorial Typography","GSAP Animation","Asset Streaming"],"hudType":"none","layout":"auto"},"hero":{"layout":"editorial-banner","backdropImage":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","accentColor":"#e5c378","urlBar":"ese.agency/showroom","ctaLabel":"Inspect Motion Architecture","ctaUrl":"#craft","frames":[{"image":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","caption":"Spatial Brand Film Showroom","deviceLabel":"Showroom"}]},"status":"published","updatedAt":"2026-12-05T12:23:06.881Z","revision":1,"sectionCount":5,"attachmentCount":0,"_partial":true},{"id":"dark-redone","title":"Dark RedOne","subtitle":"Architectural LED display configurator and B2B procurement engine","category":"Enterprise B2B • Hardware Portal","fullCategory":"Enterprise Hardware Showcase & B2B Portal","client":"RedOne Displays GmbH","year":"2026","country":"Germany","role":"Lead Product Designer","duration":"4 Months (2026)","card":{"summary":"Architectural LED display configuration and technical procurement platform enabling architects to calculate power grids, pitch scales, and instant CAD specs.","image":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","imageAlt":"Dark RedOne Enterprise LED Configurator Portal","urlBar":"darkredone.de/configurator","roleLabel":"Lead Product Designer","impactLabel":"Pipeline","impactValue":"€2.4M Qualified Leads","stack":["Product Configurator","B2B Procurement","Data Calculator"],"hudType":"none","layout":"auto"},"hero":{"layout":"browser-frame","backdropImage":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","accentColor":"#ef4444","urlBar":"darkredone.de/configurator","ctaLabel":"Explore Configurator Flow","ctaUrl":"#configurator","frames":[{"image":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","caption":"Architectural LED Grid & Power Configurator","deviceLabel":"B2B Configurator"}]},"status":"published","updatedAt":"2026-12-05T12:23:06.901Z","revision":1,"sectionCount":5,"attachmentCount":0,"_partial":true}]};
+  const CMS_BOOTSTRAP_SEED = {"version":"1.0.0","seedHash":"b10edcd6","studyHashes":{"supergig":"2297fee7","wowra-ring":"d86198a9","realistic-green":"9e70d725","ese-agency":"4b5fd57b","dark-redone":"4c05a3da"},"updatedAt":"2026-12-06T18:30:08.783Z","index":{"version":"1.0.0","updatedAt":"2026-12-06T18:30:08.783Z","order":["supergig","wowra-ring","realistic-green","ese-agency","dark-redone"],"studies":{"supergig":{"id":"supergig","title":"SuperGIG","category":"Gig Marketplace • 3-Role Staffing","year":"2026","status":"published","updatedAt":"2026-12-05T17:18:46.021Z","revision":21},"wowra-ring":{"id":"wowra-ring","title":"Wowra Ring","category":"HealthTech • Wearable IoT","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.846Z","revision":1},"realistic-green":{"id":"realistic-green","title":"Realistic Green","category":"EdTech • Enterprise LMS","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.864Z","revision":1},"ese-agency":{"id":"ese-agency","title":"Ese Agency","category":"Creative Studio • Web","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.881Z","revision":1},"dark-redone":{"id":"dark-redone","title":"Dark RedOne","category":"Enterprise B2B • Hardware Portal","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.901Z","revision":1}}},"assets":[{"id":"ast-04a236e1f7f0","path":"images/cdn/69bd734798c067ce7bccf662_Pl.svg","filename":"69bd734798c067ce7bccf662_Pl.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":355,"width":20,"height":20,"alt":"69bd734798c067ce7bccf662 Pl","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:20.920Z","updatedAt":"2026-11-24T15:29:20.920Z","usedBy":[],"usageCount":0},{"id":"ast-ddb61889ec3d","path":"images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg","filename":"69bd734798c067ce7bccf667_Expertise_Img_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":78138,"width":375,"height":255,"alt":"69bd734798c067ce7bccf667 Expertise Img 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.517Z","updatedAt":"2026-11-24T15:29:21.517Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-f8322c541550","path":"images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg","filename":"69bd734798c067ce7bccf66b_Group_1597884573.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22989,"width":120,"height":120,"alt":"69bd734798c067ce7bccf66b Group 1597884573","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.720Z","updatedAt":"2026-11-24T15:29:21.720Z","usedBy":[],"usageCount":0},{"id":"ast-81d37f66fbd6","path":"images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg","filename":"69bd734798c067ce7bccf67d_Aro_d.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":2915,"width":24,"height":24,"alt":"69bd734798c067ce7bccf67d Aro d","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:22.338Z","updatedAt":"2026-11-24T15:29:22.338Z","usedBy":[],"usageCount":0},{"id":"ast-8070dc99e947","path":"images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg","filename":"69bd734798c067ce7bccf67e_x_Bg.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":3018828,"width":2880,"height":1350,"alt":"69bd734798c067ce7bccf67e x Bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.252Z","updatedAt":"2026-11-24T15:29:23.254Z","usedBy":[],"usageCount":0},{"id":"ast-46c3a6b23f8d","path":"images/cdn/69bd734798c067ce7bccf67f_Border.png","filename":"69bd734798c067ce7bccf67f_Border.png","folder":"images/cdn","kind":"image","mimeType":"image/png","size":304,"width":420,"height":10,"alt":"69bd734798c067ce7bccf67f Border","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.358Z","updatedAt":"2026-11-24T15:29:23.358Z","usedBy":[],"usageCount":0},{"id":"ast-f194c5988327","path":"images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg","filename":"69bf8d1f273121e5d57e8a84_Menue_Author.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":4053,"width":54,"height":54,"alt":"69bf8d1f273121e5d57e8a84 Menue Author","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.462Z","updatedAt":"2026-11-24T15:29:23.463Z","usedBy":[],"usageCount":0},{"id":"ast-31693c1f31c7","path":"images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg","filename":"69c00c7f28e003e2f87c7d0b_Ico_1.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":903,"width":80,"height":80,"alt":"69c00c7f28e003e2f87c7d0b Ico 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.618Z","updatedAt":"2026-11-24T15:29:23.619Z","usedBy":[],"usageCount":0},{"id":"ast-0742a7afbc5e","path":"images/cdn/69c00c7f99dbab006142a497_Ico_3.svg","filename":"69c00c7f99dbab006142a497_Ico_3.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":5347,"width":80,"height":80,"alt":"69c00c7f99dbab006142a497 Ico 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.713Z","updatedAt":"2026-11-24T15:29:23.713Z","usedBy":[],"usageCount":0},{"id":"ast-3a52799fdab5","path":"images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg","filename":"69c00c85f6eb1083e1ef57ea_Ico_2.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":824,"width":80,"height":80,"alt":"69c00c85f6eb1083e1ef57ea Ico 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.867Z","updatedAt":"2026-11-24T15:29:23.867Z","usedBy":[],"usageCount":0},{"id":"ast-0f365d53d1af","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":99809,"width":1080,"height":712,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.201Z","updatedAt":"2026-11-24T15:29:31.202Z","usedBy":[],"usageCount":0},{"id":"ast-c05f29dc6a57","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":181896,"width":1600,"height":1055,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.412Z","updatedAt":"2026-11-24T15:29:31.412Z","usedBy":[],"usageCount":0},{"id":"ast-d74a09738238","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24383,"width":500,"height":330,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.053Z","updatedAt":"2026-11-24T15:29:32.054Z","usedBy":[],"usageCount":0},{"id":"ast-daa55c2849b6","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":59342,"width":800,"height":527,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.207Z","updatedAt":"2026-11-24T15:29:32.207Z","usedBy":[],"usageCount":0},{"id":"ast-d9d74e67f201","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":1086473,"width":1760,"height":1160,"alt":"69c01cb2ee5bc0f674a7adbb Work 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.670Z","updatedAt":"2026-11-24T15:29:32.671Z","usedBy":["dark-redone"],"usageCount":1},{"id":"ast-817ff2a47654","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1080.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":48757,"width":1080,"height":712,"alt":"69c0210857a69405e891472b Work 4 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.157Z","updatedAt":"2026-11-24T15:29:33.158Z","usedBy":[],"usageCount":0},{"id":"ast-61ca4e6ac1b4","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1600.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":90524,"width":1600,"height":1055,"alt":"69c0210857a69405e891472b Work 4 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.282Z","updatedAt":"2026-11-24T15:29:33.283Z","usedBy":[],"usageCount":0},{"id":"ast-108df43b219a","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-500.jpg","filename":"69c0210857a69405e891472b_Work_4-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":13203,"width":500,"height":330,"alt":"69c0210857a69405e891472b Work 4 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.794Z","updatedAt":"2026-11-24T15:29:33.794Z","usedBy":[],"usageCount":0},{"id":"ast-335e237cdb7f","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-800.jpg","filename":"69c0210857a69405e891472b_Work_4-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":29433,"width":800,"height":527,"alt":"69c0210857a69405e891472b Work 4 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.128Z","updatedAt":"2026-11-24T15:29:34.129Z","usedBy":[],"usageCount":0},{"id":"ast-84a65db13eff","path":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","filename":"69c0210857a69405e891472b_Work_4.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":723403,"width":1760,"height":1160,"alt":"69c0210857a69405e891472b Work 4","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.386Z","updatedAt":"2026-11-24T15:29:34.387Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-49be82a108cd","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-500.jpg","filename":"69c38391264106c67f216d92_Services_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":26307,"width":500,"height":340,"alt":"69c38391264106c67f216d92 Services 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:24.357Z","updatedAt":"2026-11-24T15:29:24.358Z","usedBy":[],"usageCount":0},{"id":"ast-10234d3110eb","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-800.jpg","filename":"69c38391264106c67f216d92_Services_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":53804,"width":800,"height":544,"alt":"69c38391264106c67f216d92 Services 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.080Z","updatedAt":"2026-11-24T15:29:25.080Z","usedBy":[],"usageCount":0},{"id":"ast-3c0b9ded6f02","path":"images/cdn/69c38391264106c67f216d92_Services_2.jpg","filename":"69c38391264106c67f216d92_Services_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":300429,"width":1000,"height":680,"alt":"69c38391264106c67f216d92 Services 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.733Z","updatedAt":"2026-11-24T15:29:25.733Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-cab82b9927cd","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-500.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":22726,"width":500,"height":340,"alt":"69c383913b738fa3d035a294 Services 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.268Z","updatedAt":"2026-11-24T15:29:26.268Z","usedBy":[],"usageCount":0},{"id":"ast-a5f730774888","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-800.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":47262,"width":800,"height":544,"alt":"69c383913b738fa3d035a294 Services 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.787Z","updatedAt":"2026-11-24T15:29:26.788Z","usedBy":[],"usageCount":0},{"id":"ast-1c39ff198748","path":"images/cdn/69c383913b738fa3d035a294_Services_3.jpg","filename":"69c383913b738fa3d035a294_Services_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":339133,"width":1000,"height":680,"alt":"69c383913b738fa3d035a294 Services 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:27.579Z","updatedAt":"2026-11-24T15:29:27.580Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-87ed724550dd","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-500.jpg","filename":"69c38392274fd9935823338b_Services_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24416,"width":500,"height":340,"alt":"69c38392274fd9935823338b Services 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.092Z","updatedAt":"2026-11-24T15:29:28.092Z","usedBy":[],"usageCount":0},{"id":"ast-8aa64e5934d6","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-800.jpg","filename":"69c38392274fd9935823338b_Services_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":51172,"width":800,"height":544,"alt":"69c38392274fd9935823338b Services 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.677Z","updatedAt":"2026-11-24T15:29:28.677Z","usedBy":[],"usageCount":0},{"id":"ast-c728732c20b4","path":"images/cdn/69c38392274fd9935823338b_Services_1.jpg","filename":"69c38392274fd9935823338b_Services_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":435502,"width":1000,"height":680,"alt":"69c38392274fd9935823338b Services 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.476Z","updatedAt":"2026-11-24T15:29:29.476Z","usedBy":[],"usageCount":0},{"id":"ast-5c9269909e8e","path":"images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg","filename":"69c76dc529e24dc02fb53b4b_Icon_6.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22644,"width":60,"height":60,"alt":"69c76dc529e24dc02fb53b4b Icon 6","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.629Z","updatedAt":"2026-11-24T15:29:29.629Z","usedBy":[],"usageCount":0},{"id":"ast-9c73b794360b","path":"images/cdn/69c76dc59997305a139881f4_Icon_5.svg","filename":"69c76dc59997305a139881f4_Icon_5.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":8112,"width":59,"height":60,"alt":"69c76dc59997305a139881f4 Icon 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.805Z","updatedAt":"2026-11-24T15:29:29.805Z","usedBy":[],"usageCount":0},{"id":"ast-64829cff4a6f","path":"images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg","filename":"69c76dc5b1861e43352ae353_Icon_7.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":19072,"width":60,"height":60,"alt":"69c76dc5b1861e43352ae353 Icon 7","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.579Z","updatedAt":"2026-11-24T15:29:30.580Z","usedBy":[],"usageCount":0},{"id":"ast-4cc4c91d892a","path":"images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg","filename":"69c76eb56ccd84651b1805a3_Icon_8.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":13517,"width":60,"height":60,"alt":"69c76eb56ccd84651b1805a3 Icon 8","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.755Z","updatedAt":"2026-11-24T15:29:30.755Z","usedBy":[],"usageCount":0},{"id":"ast-29190cbc2604","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-500.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":23974,"width":500,"height":500,"alt":"69c76fe56a27450e9081c899 Work 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.358Z","updatedAt":"2026-11-24T15:29:35.358Z","usedBy":[],"usageCount":0},{"id":"ast-92ad7137ddb8","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-800.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":55328,"width":800,"height":800,"alt":"69c76fe56a27450e9081c899 Work 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.464Z","updatedAt":"2026-11-24T15:29:35.466Z","usedBy":[],"usageCount":0},{"id":"ast-24fe0409b5b6","path":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","filename":"69c76fe56a27450e9081c899_Work_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":309647,"width":870,"height":870,"alt":"69c76fe56a27450e9081c899 Work 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.651Z","updatedAt":"2026-11-24T15:29:35.651Z","usedBy":["realistic-green"],"usageCount":1},{"id":"ast-dd10bef5f910","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":33042,"width":500,"height":500,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.268Z","updatedAt":"2026-11-24T15:29:36.269Z","usedBy":[],"usageCount":0},{"id":"ast-3ae69ddb34cb","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":69177,"width":800,"height":800,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.409Z","updatedAt":"2026-11-24T15:29:36.409Z","usedBy":[],"usageCount":0},{"id":"ast-212b33652bb3","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":330093,"width":870,"height":870,"alt":"69c770d5c2abd7bc03bd4690 Work 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.538Z","updatedAt":"2026-11-24T15:29:36.538Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28df5b135dd6","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-500.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":37983,"width":500,"height":500,"alt":"69c77127995ee9fc116ac7df Work 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.026Z","updatedAt":"2026-11-24T15:29:37.026Z","usedBy":[],"usageCount":0},{"id":"ast-dc3281ed1dd4","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-800.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":80478,"width":800,"height":800,"alt":"69c77127995ee9fc116ac7df Work 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.205Z","updatedAt":"2026-11-24T15:29:37.205Z","usedBy":[],"usageCount":0},{"id":"ast-2c3c82447c85","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","filename":"69c77127995ee9fc116ac7df_Work_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":505461,"width":870,"height":870,"alt":"69c77127995ee9fc116ac7df Work 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.349Z","updatedAt":"2026-11-24T15:29:37.350Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-2d91ad6e94a8","path":"images/hero-bg.jpg","filename":"hero-bg.jpg","folder":"images","kind":"image","mimeType":"image/jpeg","size":61033,"width":1024,"height":571,"alt":"hero bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-18T06:45:32.656Z","updatedAt":"2026-08-02T18:33:32.000Z","usedBy":[],"usageCount":0},{"id":"ast-18e3a18ead95","path":"images/life/beyond-screens.jpg","filename":"beyond-screens.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":258602,"width":1024,"height":670,"alt":"beyond screens","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-28T14:32:48.938Z","updatedAt":"2026-11-28T14:29:58.735Z","usedBy":[],"usageCount":0},{"id":"ast-5e792352283a","path":"images/life/camera.jpg","filename":"camera.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":758313,"width":1024,"height":1024,"alt":"camera","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.915Z","updatedAt":"2026-11-27T20:20:16.616Z","usedBy":[],"usageCount":0},{"id":"ast-080405081bba","path":"images/life/crochet.jpg","filename":"crochet.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1161657,"width":1024,"height":1024,"alt":"crochet","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.954Z","updatedAt":"2026-11-27T20:20:19.585Z","usedBy":[],"usageCount":0},{"id":"ast-b4a0bbc1bc5b","path":"images/life/friends-cozy.jpg","filename":"friends-cozy.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":804863,"width":896,"height":1200,"alt":"friends cozy","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.961Z","updatedAt":"2026-11-27T20:20:30.029Z","usedBy":[],"usageCount":0},{"id":"ast-55d7c6456432","path":"images/life/mountains-1.jpg","filename":"mountains-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":726097,"width":1200,"height":896,"alt":"mountains 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.948Z","updatedAt":"2026-11-27T20:20:24.822Z","usedBy":[],"usageCount":0},{"id":"ast-039bce24334f","path":"images/life/mountains-2.jpg","filename":"mountains-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1128107,"width":1200,"height":896,"alt":"mountains 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.941Z","updatedAt":"2026-11-27T20:21:00.372Z","usedBy":[],"usageCount":0},{"id":"ast-b56119555a02","path":"images/life/sketchbook.jpg","filename":"sketchbook.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":918321,"width":1200,"height":896,"alt":"sketchbook","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.928Z","updatedAt":"2026-11-27T20:20:18.438Z","usedBy":[],"usageCount":0},{"id":"ast-0c49881b27b6","path":"images/life/travel-1.jpg","filename":"travel-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1119557,"width":1024,"height":1024,"alt":"travel 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.935Z","updatedAt":"2026-11-27T20:20:21.384Z","usedBy":[],"usageCount":0},{"id":"ast-6354c4496693","path":"images/life/travel-2.jpg","filename":"travel-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":923727,"width":1024,"height":1024,"alt":"travel 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.923Z","updatedAt":"2026-11-27T20:20:35.990Z","usedBy":[],"usageCount":0},{"id":"ast-c09383f3c405","path":"images/logos/biarmor.svg","filename":"biarmor.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2945,"width":123,"height":24,"alt":"biarmor","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.360Z","updatedAt":"2026-11-27T19:46:09.360Z","usedBy":[],"usageCount":0},{"id":"ast-95b418064db3","path":"images/logos/cryptorock.svg","filename":"cryptorock.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4685,"width":136,"height":24,"alt":"cryptorock","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.377Z","updatedAt":"2026-11-27T19:46:09.377Z","usedBy":[],"usageCount":0},{"id":"ast-8ec5bcd35261","path":"images/logos/eminent.svg","filename":"eminent.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2600,"width":108,"height":24,"alt":"eminent","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.373Z","updatedAt":"2026-11-27T19:46:09.373Z","usedBy":[],"usageCount":0},{"id":"ast-440a06baee45","path":"images/logos/epicminds.svg","filename":"epicminds.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4065,"width":130,"height":24,"alt":"epicminds","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.371Z","updatedAt":"2026-11-27T19:46:09.371Z","usedBy":[],"usageCount":0},{"id":"ast-59515a928255","path":"images/logos/hyperfin.svg","filename":"hyperfin.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3070,"width":109,"height":24,"alt":"hyperfin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.367Z","updatedAt":"2026-11-27T19:46:09.367Z","usedBy":[],"usageCount":0},{"id":"ast-28405a973355","path":"images/logos/iit-roorkee.svg","filename":"iit-roorkee.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3548,"width":130,"height":24,"alt":"iit roorkee","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.374Z","updatedAt":"2026-11-27T19:46:09.374Z","usedBy":[],"usageCount":0},{"id":"ast-1a6fb8dbec94","path":"images/logos/internify.svg","filename":"internify.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3109,"width":105,"height":24,"alt":"internify","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.369Z","updatedAt":"2026-11-27T19:46:09.370Z","usedBy":[],"usageCount":0},{"id":"ast-d7f198d3e5f9","path":"images/logos/supergig.svg","filename":"supergig.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":622,"width":118,"height":24,"alt":"supergig","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:30:39.143Z","updatedAt":"2026-12-02T16:30:39.144Z","usedBy":[],"usageCount":0},{"id":"ast-3a0eedef84c7","path":"images/supergig/decision-after-v2.png","filename":"decision-after-v2.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52593,"width":1160,"height":400,"alt":"decision after v2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.620Z","updatedAt":"2026-12-02T16:22:47.633Z","usedBy":[],"usageCount":0},{"id":"ast-d492cdefee6c","path":"images/supergig/decision-before-live.png","filename":"decision-before-live.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52324,"width":1160,"height":400,"alt":"decision before live","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.594Z","updatedAt":"2026-12-02T16:22:47.606Z","usedBy":[],"usageCount":0},{"id":"ast-7afddb8c9d5f","path":"images/supergig/design-system-colors.png","filename":"design-system-colors.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":42450,"width":1168,"height":470,"alt":"design system colors","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.539Z","updatedAt":"2026-12-02T16:22:47.554Z","usedBy":[],"usageCount":0},{"id":"ast-a6c9b03b8ab9","path":"images/supergig/design-system-typography.png","filename":"design-system-typography.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":53259,"width":1160,"height":370,"alt":"design system typography","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.568Z","updatedAt":"2026-12-02T16:22:47.579Z","usedBy":[],"usageCount":0},{"id":"ast-38f6d26b28e3","path":"images/supergig/edge-04-copy-bug.png","filename":"edge-04-copy-bug.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49770,"width":370,"height":444,"alt":"edge 04 copy bug","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.648Z","updatedAt":"2026-12-02T16:23:55.569Z","usedBy":[],"usageCount":0},{"id":"ast-d38066abc310","path":"images/supergig/edge-05-404.png","filename":"edge-05-404.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":102357,"width":716,"height":1506,"alt":"edge 05 404","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.197Z","updatedAt":"2026-12-02T13:46:42.323Z","usedBy":[],"usageCount":0},{"id":"ast-b963e0f54d75","path":"images/supergig/edge-13-empty-submissions.png","filename":"edge-13-empty-submissions.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":166498,"width":718,"height":1506,"alt":"edge 13 empty submissions","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.276Z","updatedAt":"2026-12-02T13:47:25.775Z","usedBy":[],"usageCount":0},{"id":"ast-d6759ef1f893","path":"images/supergig/edge-15-profile-43.png","filename":"edge-15-profile-43.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":211518,"width":718,"height":1506,"alt":"edge 15 profile 43","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.220Z","updatedAt":"2026-12-02T13:49:19.993Z","usedBy":[],"usageCount":0},{"id":"ast-dd193360a9c2","path":"images/supergig/edge-16-kyc-boundary.png","filename":"edge-16-kyc-boundary.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":188258,"width":716,"height":1506,"alt":"edge 16 kyc boundary","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.200Z","updatedAt":"2026-12-02T13:49:56.685Z","usedBy":[],"usageCount":0},{"id":"ast-611433e41559","path":"images/supergig/edge-22-empty-ledger.png","filename":"edge-22-empty-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":133284,"width":718,"height":1506,"alt":"edge 22 empty ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.285Z","updatedAt":"2026-12-02T13:50:30.908Z","usedBy":[],"usageCount":0},{"id":"ast-2cf6590e9293","path":"images/supergig/hero-admin-dashboard.png","filename":"hero-admin-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":74145,"width":352,"height":716,"alt":"hero admin dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.209Z","updatedAt":"2026-12-02T13:08:22.095Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c05e529bab12","path":"images/supergig/hero-creator-dashboard.png","filename":"hero-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":85233,"width":352,"height":716,"alt":"hero creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.194Z","updatedAt":"2026-12-02T13:13:41.634Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0c7df9e5abb9","path":"images/supergig/hero-overview.png","filename":"hero-overview.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":371144,"width":1440,"height":832,"alt":"hero overview","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.377Z","updatedAt":"2026-12-02T16:22:47.427Z","usedBy":[],"usageCount":0},{"id":"ast-2a52c6237d9a","path":"images/supergig/hero-seeker-dashboard.png","filename":"hero-seeker-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":88750,"width":352,"height":716,"alt":"hero seeker dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.279Z","updatedAt":"2026-12-02T13:13:12.950Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3982a885d93b","path":"images/supergig/ia-diagram.png","filename":"ia-diagram.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":80601,"width":1070,"height":372,"alt":"ia diagram","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.235Z","updatedAt":"2026-12-02T12:39:04.727Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-606f95ac7c2b","path":"images/supergig/prototype-proration-backfill.png","filename":"prototype-proration-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":122956,"width":2300,"height":830,"alt":"prototype proration backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.473Z","updatedAt":"2026-12-02T16:22:47.522Z","usedBy":[],"usageCount":0},{"id":"ast-a61eb78c90f1","path":"images/supergig/responsive-desktop-admin.png","filename":"responsive-desktop-admin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":39280,"width":548,"height":380,"alt":"responsive desktop admin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.273Z","updatedAt":"2026-12-02T12:35:13.435Z","usedBy":[],"usageCount":0},{"id":"ast-832bf6172861","path":"images/supergig/responsive-desktop-landing.png","filename":"responsive-desktop-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49276,"width":548,"height":380,"alt":"responsive desktop landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.237Z","updatedAt":"2026-12-02T12:57:13.492Z","usedBy":[],"usageCount":0},{"id":"ast-3ba0beebf9b8","path":"images/supergig/ui-01-landing.png","filename":"ui-01-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":178371,"width":534,"height":1106,"alt":"ui 01 landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.242Z","updatedAt":"2026-12-02T13:18:44.061Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-06438b7672dc","path":"images/supergig/ui-02-public-feed.png","filename":"ui-02-public-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":165735,"width":532,"height":1106,"alt":"ui 02 public feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.189Z","updatedAt":"2026-12-02T13:22:13.916Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9763fe6447db","path":"images/supergig/ui-03-signin.png","filename":"ui-03-signin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":149795,"width":534,"height":1106,"alt":"ui 03 signin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.215Z","updatedAt":"2026-12-02T13:22:41.818Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-685c4ba6f9d5","path":"images/supergig/ui-04-role-picker.png","filename":"ui-04-role-picker.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":147183,"width":532,"height":1106,"alt":"ui 04 role picker","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.270Z","updatedAt":"2026-12-02T13:23:14.340Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3b027c8dd37e","path":"images/supergig/ui-05-core-profile.png","filename":"ui-05-core-profile.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":207013,"width":718,"height":1506,"alt":"ui 05 core profile","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.262Z","updatedAt":"2026-12-02T13:24:12.921Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9d41702abf39","path":"images/supergig/ui-06-male-feed.png","filename":"ui-06-male-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":213697,"width":716,"height":1506,"alt":"ui 06 male feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.206Z","updatedAt":"2026-12-02T13:25:05.988Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c2dceed8b269","path":"images/supergig/ui-07-female-feed.png","filename":"ui-07-female-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":267762,"width":718,"height":1508,"alt":"ui 07 female feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.247Z","updatedAt":"2026-12-02T13:25:34.165Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0288f3d5088","path":"images/supergig/ui-08-gig-detail.png","filename":"ui-08-gig-detail.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":218481,"width":718,"height":1506,"alt":"ui 08 gig detail","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.250Z","updatedAt":"2026-12-02T13:27:28.172Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-30686f132ca2","path":"images/supergig/ui-09-rate-negotiate.png","filename":"ui-09-rate-negotiate.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":215464,"width":716,"height":1506,"alt":"ui 09 rate negotiate","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.185Z","updatedAt":"2026-12-02T13:27:55.413Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0837de55d23","path":"images/supergig/ui-10-seeker-payouts.png","filename":"ui-10-seeker-payouts.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":269099,"width":718,"height":1506,"alt":"ui 10 seeker payouts","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.283Z","updatedAt":"2026-12-02T13:28:25.431Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-edd889601f8b","path":"images/supergig/ui-11-creator-dashboard.png","filename":"ui-11-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":150677,"width":534,"height":1106,"alt":"ui 11 creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.226Z","updatedAt":"2026-12-02T13:28:27.855Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-32f8b44d25c0","path":"images/supergig/ui-12-creator-jobs.png","filename":"ui-12-creator-jobs.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":152845,"width":532,"height":1106,"alt":"ui 12 creator jobs","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.232Z","updatedAt":"2026-12-02T13:30:48.259Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-7b07f199d1ae","path":"images/supergig/ui-13-creator-post-job.png","filename":"ui-13-creator-post-job.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":126739,"width":534,"height":1106,"alt":"ui 13 creator post job","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.229Z","updatedAt":"2026-12-02T13:29:39.129Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a1a7fa2de201","path":"images/supergig/ui-14-creator-candidates.png","filename":"ui-14-creator-candidates.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":95900,"width":532,"height":1106,"alt":"ui 14 creator candidates","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.223Z","updatedAt":"2026-12-02T13:32:41.828Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4bc8d877b655","path":"images/supergig/ui-15-admin-queue.png","filename":"ui-15-admin-queue.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":160781,"width":532,"height":1108,"alt":"ui 15 admin queue","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.218Z","updatedAt":"2026-12-02T13:33:46.749Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0bc65704f0c3","path":"images/supergig/ui-16-admin-reject.png","filename":"ui-16-admin-reject.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":118619,"width":534,"height":1108,"alt":"ui 16 admin reject","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.258Z","updatedAt":"2026-12-02T13:34:25.887Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28f77b3f77bf","path":"images/supergig/ui-17-admin-users.png","filename":"ui-17-admin-users.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":161911,"width":532,"height":1108,"alt":"ui 17 admin users","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.244Z","updatedAt":"2026-12-02T13:34:58.990Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4757a1a52253","path":"images/supergig/ui-18-admin-ledger.png","filename":"ui-18-admin-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":181289,"width":532,"height":1108,"alt":"ui 18 admin ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.255Z","updatedAt":"2026-12-02T13:42:50.556Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a56a03b7f78a","path":"images/supergig/wf-a-card-tags.png","filename":"wf-a-card-tags.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":25006,"width":506,"height":278,"alt":"wf a card tags","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.266Z","updatedAt":"2026-12-02T12:42:37.339Z","usedBy":[],"usageCount":0},{"id":"ast-f6f9f2878c25","path":"images/supergig/wf-application-tracking.jpg","filename":"wf-application-tracking.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":112338,"width":1024,"height":601,"alt":"wf application tracking","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.577Z","updatedAt":"2026-12-04T20:27:56.600Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-5ca35c2e5e85","path":"images/supergig/wf-b-4step-wizard.png","filename":"wf-b-4step-wizard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22347,"width":506,"height":278,"alt":"wf b 4step wizard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.193Z","updatedAt":"2026-12-02T12:32:10.352Z","usedBy":[],"usageCount":0},{"id":"ast-8820900e9fb9","path":"images/supergig/wf-c-admin-split.png","filename":"wf-c-admin-split.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22895,"width":506,"height":278,"alt":"wf c admin split","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.203Z","updatedAt":"2026-12-02T12:47:28.104Z","usedBy":[],"usageCount":0},{"id":"ast-d7ef690cc284","path":"images/supergig/wf-d-partial-backfill.png","filename":"wf-d-partial-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":34751,"width":506,"height":278,"alt":"wf d partial backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.213Z","updatedAt":"2026-12-02T12:51:48.029Z","usedBy":[],"usageCount":0},{"id":"ast-522a86af23a9","path":"images/supergig/wf-gig-browsing-details.jpg","filename":"wf-gig-browsing-details.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":110189,"width":1024,"height":519,"alt":"wf gig browsing details","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.575Z","updatedAt":"2026-12-04T20:27:56.602Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3760e9d4a0d8","path":"images/supergig/wf-home-discovery.jpg","filename":"wf-home-discovery.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":70172,"width":1024,"height":390,"alt":"wf home discovery","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.574Z","updatedAt":"2026-12-04T20:27:56.604Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-97d25527af3c","path":"images/supergig/wf-job-card-evolution.jpg","filename":"wf-job-card-evolution.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":49921,"width":1024,"height":321,"alt":"wf job card evolution","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.571Z","updatedAt":"2026-12-04T20:27:56.598Z","usedBy":["supergig"],"usageCount":1}],"missingReferences":[]};
+
+  /* =========================================================================
+     ISOLATED CASE STUDY MODULES (case-studies/<id>/study.js)
+     ========================================================================= */
+  // [CASE STUDY: supergig]
+  const CaseStudy_supergig = (() => {
+/* [CASE STUDY: supergig] Isolated SuperGIG Module Controller */
+const meta = {
+  id: 'supergig',
+  title: 'SuperGIG',
+  isolated: true
 };
-  const CMS_BOOTSTRAP_SEED = {"version":"1.0.0","seedHash":"a9eb202e3fb5","updatedAt":"2026-12-05T17:18:46.025Z","index":{"version":"1.0.0","updatedAt":"2026-12-05T17:18:46.025Z","order":["supergig","wowra-ring","realistic-green","ese-agency","dark-redone"],"studies":{"supergig":{"id":"supergig","title":"SuperGIG","category":"Gig Marketplace • 3-Role Staffing","year":"2026","status":"published","updatedAt":"2026-12-05T17:18:46.021Z","revision":21},"wowra-ring":{"id":"wowra-ring","title":"Wowra Ring","category":"HealthTech • Wearable IoT","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.846Z","revision":1},"realistic-green":{"id":"realistic-green","title":"Realistic Green","category":"EdTech • Enterprise LMS","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.864Z","revision":1},"ese-agency":{"id":"ese-agency","title":"Ese Agency","category":"Creative Studio • Web","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.881Z","revision":1},"dark-redone":{"id":"dark-redone","title":"Dark RedOne","category":"Enterprise B2B • Hardware Portal","year":"2026","status":"published","updatedAt":"2026-12-05T12:23:06.901Z","revision":1}}},"assets":[{"id":"ast-04a236e1f7f0","path":"images/cdn/69bd734798c067ce7bccf662_Pl.svg","filename":"69bd734798c067ce7bccf662_Pl.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":355,"width":20,"height":20,"alt":"69bd734798c067ce7bccf662 Pl","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:20.920Z","updatedAt":"2026-11-24T15:29:20.920Z","usedBy":[],"usageCount":0},{"id":"ast-ddb61889ec3d","path":"images/cdn/69bd734798c067ce7bccf667_Expertise_Img_5.jpg","filename":"69bd734798c067ce7bccf667_Expertise_Img_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":78138,"width":375,"height":255,"alt":"69bd734798c067ce7bccf667 Expertise Img 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.517Z","updatedAt":"2026-11-24T15:29:21.517Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-f8322c541550","path":"images/cdn/69bd734798c067ce7bccf66b_Group_1597884573.svg","filename":"69bd734798c067ce7bccf66b_Group_1597884573.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22989,"width":120,"height":120,"alt":"69bd734798c067ce7bccf66b Group 1597884573","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:21.720Z","updatedAt":"2026-11-24T15:29:21.720Z","usedBy":[],"usageCount":0},{"id":"ast-81d37f66fbd6","path":"images/cdn/69bd734798c067ce7bccf67d_Aro_d.svg","filename":"69bd734798c067ce7bccf67d_Aro_d.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":2915,"width":24,"height":24,"alt":"69bd734798c067ce7bccf67d Aro d","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:22.338Z","updatedAt":"2026-11-24T15:29:22.338Z","usedBy":[],"usageCount":0},{"id":"ast-8070dc99e947","path":"images/cdn/69bd734798c067ce7bccf67e_x_Bg.jpg","filename":"69bd734798c067ce7bccf67e_x_Bg.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":3018828,"width":2880,"height":1350,"alt":"69bd734798c067ce7bccf67e x Bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.252Z","updatedAt":"2026-11-24T15:29:23.254Z","usedBy":[],"usageCount":0},{"id":"ast-46c3a6b23f8d","path":"images/cdn/69bd734798c067ce7bccf67f_Border.png","filename":"69bd734798c067ce7bccf67f_Border.png","folder":"images/cdn","kind":"image","mimeType":"image/png","size":304,"width":420,"height":10,"alt":"69bd734798c067ce7bccf67f Border","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.358Z","updatedAt":"2026-11-24T15:29:23.358Z","usedBy":[],"usageCount":0},{"id":"ast-f194c5988327","path":"images/cdn/69bf8d1f273121e5d57e8a84_Menue_Author.jpg","filename":"69bf8d1f273121e5d57e8a84_Menue_Author.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":4053,"width":54,"height":54,"alt":"69bf8d1f273121e5d57e8a84 Menue Author","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.462Z","updatedAt":"2026-11-24T15:29:23.463Z","usedBy":[],"usageCount":0},{"id":"ast-31693c1f31c7","path":"images/cdn/69c00c7f28e003e2f87c7d0b_Ico_1.svg","filename":"69c00c7f28e003e2f87c7d0b_Ico_1.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":903,"width":80,"height":80,"alt":"69c00c7f28e003e2f87c7d0b Ico 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.618Z","updatedAt":"2026-11-24T15:29:23.619Z","usedBy":[],"usageCount":0},{"id":"ast-0742a7afbc5e","path":"images/cdn/69c00c7f99dbab006142a497_Ico_3.svg","filename":"69c00c7f99dbab006142a497_Ico_3.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":5347,"width":80,"height":80,"alt":"69c00c7f99dbab006142a497 Ico 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.713Z","updatedAt":"2026-11-24T15:29:23.713Z","usedBy":[],"usageCount":0},{"id":"ast-3a52799fdab5","path":"images/cdn/69c00c85f6eb1083e1ef57ea_Ico_2.svg","filename":"69c00c85f6eb1083e1ef57ea_Ico_2.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":824,"width":80,"height":80,"alt":"69c00c85f6eb1083e1ef57ea Ico 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:23.867Z","updatedAt":"2026-11-24T15:29:23.867Z","usedBy":[],"usageCount":0},{"id":"ast-0f365d53d1af","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":99809,"width":1080,"height":712,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.201Z","updatedAt":"2026-11-24T15:29:31.202Z","usedBy":[],"usageCount":0},{"id":"ast-c05f29dc6a57","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":181896,"width":1600,"height":1055,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:31.412Z","updatedAt":"2026-11-24T15:29:31.412Z","usedBy":[],"usageCount":0},{"id":"ast-d74a09738238","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24383,"width":500,"height":330,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.053Z","updatedAt":"2026-11-24T15:29:32.054Z","usedBy":[],"usageCount":0},{"id":"ast-daa55c2849b6","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":59342,"width":800,"height":527,"alt":"69c01cb2ee5bc0f674a7adbb Work 5 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.207Z","updatedAt":"2026-11-24T15:29:32.207Z","usedBy":[],"usageCount":0},{"id":"ast-d9d74e67f201","path":"images/cdn/69c01cb2ee5bc0f674a7adbb_Work_5.jpg","filename":"69c01cb2ee5bc0f674a7adbb_Work_5.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":1086473,"width":1760,"height":1160,"alt":"69c01cb2ee5bc0f674a7adbb Work 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:32.670Z","updatedAt":"2026-11-24T15:29:32.671Z","usedBy":["dark-redone"],"usageCount":1},{"id":"ast-817ff2a47654","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1080.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1080.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":48757,"width":1080,"height":712,"alt":"69c0210857a69405e891472b Work 4 p 1080","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.157Z","updatedAt":"2026-11-24T15:29:33.158Z","usedBy":[],"usageCount":0},{"id":"ast-61ca4e6ac1b4","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-1600.jpg","filename":"69c0210857a69405e891472b_Work_4-p-1600.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":90524,"width":1600,"height":1055,"alt":"69c0210857a69405e891472b Work 4 p 1600","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.282Z","updatedAt":"2026-11-24T15:29:33.283Z","usedBy":[],"usageCount":0},{"id":"ast-108df43b219a","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-500.jpg","filename":"69c0210857a69405e891472b_Work_4-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":13203,"width":500,"height":330,"alt":"69c0210857a69405e891472b Work 4 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:33.794Z","updatedAt":"2026-11-24T15:29:33.794Z","usedBy":[],"usageCount":0},{"id":"ast-335e237cdb7f","path":"images/cdn/69c0210857a69405e891472b_Work_4-p-800.jpg","filename":"69c0210857a69405e891472b_Work_4-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":29433,"width":800,"height":527,"alt":"69c0210857a69405e891472b Work 4 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.128Z","updatedAt":"2026-11-24T15:29:34.129Z","usedBy":[],"usageCount":0},{"id":"ast-84a65db13eff","path":"images/cdn/69c0210857a69405e891472b_Work_4.jpg","filename":"69c0210857a69405e891472b_Work_4.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":723403,"width":1760,"height":1160,"alt":"69c0210857a69405e891472b Work 4","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:34.386Z","updatedAt":"2026-11-24T15:29:34.387Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-49be82a108cd","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-500.jpg","filename":"69c38391264106c67f216d92_Services_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":26307,"width":500,"height":340,"alt":"69c38391264106c67f216d92 Services 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:24.357Z","updatedAt":"2026-11-24T15:29:24.358Z","usedBy":[],"usageCount":0},{"id":"ast-10234d3110eb","path":"images/cdn/69c38391264106c67f216d92_Services_2-p-800.jpg","filename":"69c38391264106c67f216d92_Services_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":53804,"width":800,"height":544,"alt":"69c38391264106c67f216d92 Services 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.080Z","updatedAt":"2026-11-24T15:29:25.080Z","usedBy":[],"usageCount":0},{"id":"ast-3c0b9ded6f02","path":"images/cdn/69c38391264106c67f216d92_Services_2.jpg","filename":"69c38391264106c67f216d92_Services_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":300429,"width":1000,"height":680,"alt":"69c38391264106c67f216d92 Services 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:25.733Z","updatedAt":"2026-11-24T15:29:25.733Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-cab82b9927cd","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-500.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":22726,"width":500,"height":340,"alt":"69c383913b738fa3d035a294 Services 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.268Z","updatedAt":"2026-11-24T15:29:26.268Z","usedBy":[],"usageCount":0},{"id":"ast-a5f730774888","path":"images/cdn/69c383913b738fa3d035a294_Services_3-p-800.jpg","filename":"69c383913b738fa3d035a294_Services_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":47262,"width":800,"height":544,"alt":"69c383913b738fa3d035a294 Services 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:26.787Z","updatedAt":"2026-11-24T15:29:26.788Z","usedBy":[],"usageCount":0},{"id":"ast-1c39ff198748","path":"images/cdn/69c383913b738fa3d035a294_Services_3.jpg","filename":"69c383913b738fa3d035a294_Services_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":339133,"width":1000,"height":680,"alt":"69c383913b738fa3d035a294 Services 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:27.579Z","updatedAt":"2026-11-24T15:29:27.580Z","usedBy":["ese-agency"],"usageCount":1},{"id":"ast-87ed724550dd","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-500.jpg","filename":"69c38392274fd9935823338b_Services_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":24416,"width":500,"height":340,"alt":"69c38392274fd9935823338b Services 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.092Z","updatedAt":"2026-11-24T15:29:28.092Z","usedBy":[],"usageCount":0},{"id":"ast-8aa64e5934d6","path":"images/cdn/69c38392274fd9935823338b_Services_1-p-800.jpg","filename":"69c38392274fd9935823338b_Services_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":51172,"width":800,"height":544,"alt":"69c38392274fd9935823338b Services 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:28.677Z","updatedAt":"2026-11-24T15:29:28.677Z","usedBy":[],"usageCount":0},{"id":"ast-c728732c20b4","path":"images/cdn/69c38392274fd9935823338b_Services_1.jpg","filename":"69c38392274fd9935823338b_Services_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":435502,"width":1000,"height":680,"alt":"69c38392274fd9935823338b Services 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.476Z","updatedAt":"2026-11-24T15:29:29.476Z","usedBy":[],"usageCount":0},{"id":"ast-5c9269909e8e","path":"images/cdn/69c76dc529e24dc02fb53b4b_Icon_6.svg","filename":"69c76dc529e24dc02fb53b4b_Icon_6.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":22644,"width":60,"height":60,"alt":"69c76dc529e24dc02fb53b4b Icon 6","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.629Z","updatedAt":"2026-11-24T15:29:29.629Z","usedBy":[],"usageCount":0},{"id":"ast-9c73b794360b","path":"images/cdn/69c76dc59997305a139881f4_Icon_5.svg","filename":"69c76dc59997305a139881f4_Icon_5.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":8112,"width":59,"height":60,"alt":"69c76dc59997305a139881f4 Icon 5","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:29.805Z","updatedAt":"2026-11-24T15:29:29.805Z","usedBy":[],"usageCount":0},{"id":"ast-64829cff4a6f","path":"images/cdn/69c76dc5b1861e43352ae353_Icon_7.svg","filename":"69c76dc5b1861e43352ae353_Icon_7.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":19072,"width":60,"height":60,"alt":"69c76dc5b1861e43352ae353 Icon 7","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.579Z","updatedAt":"2026-11-24T15:29:30.580Z","usedBy":[],"usageCount":0},{"id":"ast-4cc4c91d892a","path":"images/cdn/69c76eb56ccd84651b1805a3_Icon_8.svg","filename":"69c76eb56ccd84651b1805a3_Icon_8.svg","folder":"images/cdn","kind":"image","mimeType":"image/svg+xml","size":13517,"width":60,"height":60,"alt":"69c76eb56ccd84651b1805a3 Icon 8","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:30.755Z","updatedAt":"2026-11-24T15:29:30.755Z","usedBy":[],"usageCount":0},{"id":"ast-29190cbc2604","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-500.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":23974,"width":500,"height":500,"alt":"69c76fe56a27450e9081c899 Work 3 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.358Z","updatedAt":"2026-11-24T15:29:35.358Z","usedBy":[],"usageCount":0},{"id":"ast-92ad7137ddb8","path":"images/cdn/69c76fe56a27450e9081c899_Work_3-p-800.jpg","filename":"69c76fe56a27450e9081c899_Work_3-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":55328,"width":800,"height":800,"alt":"69c76fe56a27450e9081c899 Work 3 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.464Z","updatedAt":"2026-11-24T15:29:35.466Z","usedBy":[],"usageCount":0},{"id":"ast-24fe0409b5b6","path":"images/cdn/69c76fe56a27450e9081c899_Work_3.jpg","filename":"69c76fe56a27450e9081c899_Work_3.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":309647,"width":870,"height":870,"alt":"69c76fe56a27450e9081c899 Work 3","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:35.651Z","updatedAt":"2026-11-24T15:29:35.651Z","usedBy":["realistic-green"],"usageCount":1},{"id":"ast-dd10bef5f910","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":33042,"width":500,"height":500,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.268Z","updatedAt":"2026-11-24T15:29:36.269Z","usedBy":[],"usageCount":0},{"id":"ast-3ae69ddb34cb","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":69177,"width":800,"height":800,"alt":"69c770d5c2abd7bc03bd4690 Work 1 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.409Z","updatedAt":"2026-11-24T15:29:36.409Z","usedBy":[],"usageCount":0},{"id":"ast-212b33652bb3","path":"images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg","filename":"69c770d5c2abd7bc03bd4690_Work_1.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":330093,"width":870,"height":870,"alt":"69c770d5c2abd7bc03bd4690 Work 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:36.538Z","updatedAt":"2026-11-24T15:29:36.538Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28df5b135dd6","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-500.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-500.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":37983,"width":500,"height":500,"alt":"69c77127995ee9fc116ac7df Work 2 p 500","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.026Z","updatedAt":"2026-11-24T15:29:37.026Z","usedBy":[],"usageCount":0},{"id":"ast-dc3281ed1dd4","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2-p-800.jpg","filename":"69c77127995ee9fc116ac7df_Work_2-p-800.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":80478,"width":800,"height":800,"alt":"69c77127995ee9fc116ac7df Work 2 p 800","tags":[],"isResponsiveVariant":true,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.205Z","updatedAt":"2026-11-24T15:29:37.205Z","usedBy":[],"usageCount":0},{"id":"ast-2c3c82447c85","path":"images/cdn/69c77127995ee9fc116ac7df_Work_2.jpg","filename":"69c77127995ee9fc116ac7df_Work_2.jpg","folder":"images/cdn","kind":"image","mimeType":"image/jpeg","size":505461,"width":870,"height":870,"alt":"69c77127995ee9fc116ac7df Work 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-24T15:29:37.349Z","updatedAt":"2026-11-24T15:29:37.350Z","usedBy":["wowra-ring"],"usageCount":1},{"id":"ast-2d91ad6e94a8","path":"images/hero-bg.jpg","filename":"hero-bg.jpg","folder":"images","kind":"image","mimeType":"image/jpeg","size":61033,"width":1024,"height":571,"alt":"hero bg","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-18T06:45:32.656Z","updatedAt":"2026-08-02T18:33:32.000Z","usedBy":[],"usageCount":0},{"id":"ast-18e3a18ead95","path":"images/life/beyond-screens.jpg","filename":"beyond-screens.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":258602,"width":1024,"height":670,"alt":"beyond screens","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-28T14:32:48.938Z","updatedAt":"2026-11-28T14:29:58.735Z","usedBy":[],"usageCount":0},{"id":"ast-5e792352283a","path":"images/life/camera.jpg","filename":"camera.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":758313,"width":1024,"height":1024,"alt":"camera","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.915Z","updatedAt":"2026-11-27T20:20:16.616Z","usedBy":[],"usageCount":0},{"id":"ast-080405081bba","path":"images/life/crochet.jpg","filename":"crochet.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1161657,"width":1024,"height":1024,"alt":"crochet","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.954Z","updatedAt":"2026-11-27T20:20:19.585Z","usedBy":[],"usageCount":0},{"id":"ast-b4a0bbc1bc5b","path":"images/life/friends-cozy.jpg","filename":"friends-cozy.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":804863,"width":896,"height":1200,"alt":"friends cozy","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.961Z","updatedAt":"2026-11-27T20:20:30.029Z","usedBy":[],"usageCount":0},{"id":"ast-55d7c6456432","path":"images/life/mountains-1.jpg","filename":"mountains-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":726097,"width":1200,"height":896,"alt":"mountains 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.948Z","updatedAt":"2026-11-27T20:20:24.822Z","usedBy":[],"usageCount":0},{"id":"ast-039bce24334f","path":"images/life/mountains-2.jpg","filename":"mountains-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1128107,"width":1200,"height":896,"alt":"mountains 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.941Z","updatedAt":"2026-11-27T20:21:00.372Z","usedBy":[],"usageCount":0},{"id":"ast-b56119555a02","path":"images/life/sketchbook.jpg","filename":"sketchbook.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":918321,"width":1200,"height":896,"alt":"sketchbook","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.928Z","updatedAt":"2026-11-27T20:20:18.438Z","usedBy":[],"usageCount":0},{"id":"ast-0c49881b27b6","path":"images/life/travel-1.jpg","filename":"travel-1.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":1119557,"width":1024,"height":1024,"alt":"travel 1","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.935Z","updatedAt":"2026-11-27T20:20:21.384Z","usedBy":[],"usageCount":0},{"id":"ast-6354c4496693","path":"images/life/travel-2.jpg","filename":"travel-2.jpg","folder":"images/life","kind":"image","mimeType":"image/jpeg","size":923727,"width":1024,"height":1024,"alt":"travel 2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T20:21:49.923Z","updatedAt":"2026-11-27T20:20:35.990Z","usedBy":[],"usageCount":0},{"id":"ast-c09383f3c405","path":"images/logos/biarmor.svg","filename":"biarmor.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2945,"width":123,"height":24,"alt":"biarmor","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.360Z","updatedAt":"2026-11-27T19:46:09.360Z","usedBy":[],"usageCount":0},{"id":"ast-95b418064db3","path":"images/logos/cryptorock.svg","filename":"cryptorock.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4685,"width":136,"height":24,"alt":"cryptorock","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.377Z","updatedAt":"2026-11-27T19:46:09.377Z","usedBy":[],"usageCount":0},{"id":"ast-8ec5bcd35261","path":"images/logos/eminent.svg","filename":"eminent.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":2600,"width":108,"height":24,"alt":"eminent","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.373Z","updatedAt":"2026-11-27T19:46:09.373Z","usedBy":[],"usageCount":0},{"id":"ast-440a06baee45","path":"images/logos/epicminds.svg","filename":"epicminds.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":4065,"width":130,"height":24,"alt":"epicminds","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.371Z","updatedAt":"2026-11-27T19:46:09.371Z","usedBy":[],"usageCount":0},{"id":"ast-59515a928255","path":"images/logos/hyperfin.svg","filename":"hyperfin.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3070,"width":109,"height":24,"alt":"hyperfin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.367Z","updatedAt":"2026-11-27T19:46:09.367Z","usedBy":[],"usageCount":0},{"id":"ast-28405a973355","path":"images/logos/iit-roorkee.svg","filename":"iit-roorkee.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3548,"width":130,"height":24,"alt":"iit roorkee","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.374Z","updatedAt":"2026-11-27T19:46:09.374Z","usedBy":[],"usageCount":0},{"id":"ast-1a6fb8dbec94","path":"images/logos/internify.svg","filename":"internify.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":3109,"width":105,"height":24,"alt":"internify","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-11-27T19:46:09.369Z","updatedAt":"2026-11-27T19:46:09.370Z","usedBy":[],"usageCount":0},{"id":"ast-d7f198d3e5f9","path":"images/logos/supergig.svg","filename":"supergig.svg","folder":"images/logos","kind":"image","mimeType":"image/svg+xml","size":622,"width":118,"height":24,"alt":"supergig","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:30:39.143Z","updatedAt":"2026-12-02T16:30:39.144Z","usedBy":[],"usageCount":0},{"id":"ast-3a0eedef84c7","path":"images/supergig/decision-after-v2.png","filename":"decision-after-v2.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52593,"width":1160,"height":400,"alt":"decision after v2","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.620Z","updatedAt":"2026-12-02T16:22:47.633Z","usedBy":[],"usageCount":0},{"id":"ast-d492cdefee6c","path":"images/supergig/decision-before-live.png","filename":"decision-before-live.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":52324,"width":1160,"height":400,"alt":"decision before live","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.594Z","updatedAt":"2026-12-02T16:22:47.606Z","usedBy":[],"usageCount":0},{"id":"ast-7afddb8c9d5f","path":"images/supergig/design-system-colors.png","filename":"design-system-colors.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":42450,"width":1168,"height":470,"alt":"design system colors","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.539Z","updatedAt":"2026-12-02T16:22:47.554Z","usedBy":[],"usageCount":0},{"id":"ast-a6c9b03b8ab9","path":"images/supergig/design-system-typography.png","filename":"design-system-typography.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":53259,"width":1160,"height":370,"alt":"design system typography","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.568Z","updatedAt":"2026-12-02T16:22:47.579Z","usedBy":[],"usageCount":0},{"id":"ast-38f6d26b28e3","path":"images/supergig/edge-04-copy-bug.png","filename":"edge-04-copy-bug.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49770,"width":370,"height":444,"alt":"edge 04 copy bug","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.648Z","updatedAt":"2026-12-02T16:23:55.569Z","usedBy":[],"usageCount":0},{"id":"ast-d38066abc310","path":"images/supergig/edge-05-404.png","filename":"edge-05-404.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":102357,"width":716,"height":1506,"alt":"edge 05 404","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.197Z","updatedAt":"2026-12-02T13:46:42.323Z","usedBy":[],"usageCount":0},{"id":"ast-b963e0f54d75","path":"images/supergig/edge-13-empty-submissions.png","filename":"edge-13-empty-submissions.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":166498,"width":718,"height":1506,"alt":"edge 13 empty submissions","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.276Z","updatedAt":"2026-12-02T13:47:25.775Z","usedBy":[],"usageCount":0},{"id":"ast-d6759ef1f893","path":"images/supergig/edge-15-profile-43.png","filename":"edge-15-profile-43.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":211518,"width":718,"height":1506,"alt":"edge 15 profile 43","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.220Z","updatedAt":"2026-12-02T13:49:19.993Z","usedBy":[],"usageCount":0},{"id":"ast-dd193360a9c2","path":"images/supergig/edge-16-kyc-boundary.png","filename":"edge-16-kyc-boundary.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":188258,"width":716,"height":1506,"alt":"edge 16 kyc boundary","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.200Z","updatedAt":"2026-12-02T13:49:56.685Z","usedBy":[],"usageCount":0},{"id":"ast-611433e41559","path":"images/supergig/edge-22-empty-ledger.png","filename":"edge-22-empty-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":133284,"width":718,"height":1506,"alt":"edge 22 empty ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.285Z","updatedAt":"2026-12-02T13:50:30.908Z","usedBy":[],"usageCount":0},{"id":"ast-2cf6590e9293","path":"images/supergig/hero-admin-dashboard.png","filename":"hero-admin-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":74145,"width":352,"height":716,"alt":"hero admin dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.209Z","updatedAt":"2026-12-02T13:08:22.095Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c05e529bab12","path":"images/supergig/hero-creator-dashboard.png","filename":"hero-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":85233,"width":352,"height":716,"alt":"hero creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.194Z","updatedAt":"2026-12-02T13:13:41.634Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0c7df9e5abb9","path":"images/supergig/hero-overview.png","filename":"hero-overview.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":371144,"width":1440,"height":832,"alt":"hero overview","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.377Z","updatedAt":"2026-12-02T16:22:47.427Z","usedBy":[],"usageCount":0},{"id":"ast-2a52c6237d9a","path":"images/supergig/hero-seeker-dashboard.png","filename":"hero-seeker-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":88750,"width":352,"height":716,"alt":"hero seeker dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.279Z","updatedAt":"2026-12-02T13:13:12.950Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3982a885d93b","path":"images/supergig/ia-diagram.png","filename":"ia-diagram.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":80601,"width":1070,"height":372,"alt":"ia diagram","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.235Z","updatedAt":"2026-12-02T12:39:04.727Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-606f95ac7c2b","path":"images/supergig/prototype-proration-backfill.png","filename":"prototype-proration-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":122956,"width":2300,"height":830,"alt":"prototype proration backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.473Z","updatedAt":"2026-12-02T16:22:47.522Z","usedBy":[],"usageCount":0},{"id":"ast-a61eb78c90f1","path":"images/supergig/responsive-desktop-admin.png","filename":"responsive-desktop-admin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":39280,"width":548,"height":380,"alt":"responsive desktop admin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.273Z","updatedAt":"2026-12-02T12:35:13.435Z","usedBy":[],"usageCount":0},{"id":"ast-832bf6172861","path":"images/supergig/responsive-desktop-landing.png","filename":"responsive-desktop-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":49276,"width":548,"height":380,"alt":"responsive desktop landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.237Z","updatedAt":"2026-12-02T12:57:13.492Z","usedBy":[],"usageCount":0},{"id":"ast-3ba0beebf9b8","path":"images/supergig/ui-01-landing.png","filename":"ui-01-landing.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":178371,"width":534,"height":1106,"alt":"ui 01 landing","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.242Z","updatedAt":"2026-12-02T13:18:44.061Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-06438b7672dc","path":"images/supergig/ui-02-public-feed.png","filename":"ui-02-public-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":165735,"width":532,"height":1106,"alt":"ui 02 public feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.189Z","updatedAt":"2026-12-02T13:22:13.916Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9763fe6447db","path":"images/supergig/ui-03-signin.png","filename":"ui-03-signin.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":149795,"width":534,"height":1106,"alt":"ui 03 signin","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.215Z","updatedAt":"2026-12-02T13:22:41.818Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-685c4ba6f9d5","path":"images/supergig/ui-04-role-picker.png","filename":"ui-04-role-picker.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":147183,"width":532,"height":1106,"alt":"ui 04 role picker","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.270Z","updatedAt":"2026-12-02T13:23:14.340Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3b027c8dd37e","path":"images/supergig/ui-05-core-profile.png","filename":"ui-05-core-profile.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":207013,"width":718,"height":1506,"alt":"ui 05 core profile","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.262Z","updatedAt":"2026-12-02T13:24:12.921Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-9d41702abf39","path":"images/supergig/ui-06-male-feed.png","filename":"ui-06-male-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":213697,"width":716,"height":1506,"alt":"ui 06 male feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.206Z","updatedAt":"2026-12-02T13:25:05.988Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-c2dceed8b269","path":"images/supergig/ui-07-female-feed.png","filename":"ui-07-female-feed.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":267762,"width":718,"height":1508,"alt":"ui 07 female feed","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.247Z","updatedAt":"2026-12-02T13:25:34.165Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0288f3d5088","path":"images/supergig/ui-08-gig-detail.png","filename":"ui-08-gig-detail.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":218481,"width":718,"height":1506,"alt":"ui 08 gig detail","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.250Z","updatedAt":"2026-12-02T13:27:28.172Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-30686f132ca2","path":"images/supergig/ui-09-rate-negotiate.png","filename":"ui-09-rate-negotiate.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":215464,"width":716,"height":1506,"alt":"ui 09 rate negotiate","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.185Z","updatedAt":"2026-12-02T13:27:55.413Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a0837de55d23","path":"images/supergig/ui-10-seeker-payouts.png","filename":"ui-10-seeker-payouts.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":269099,"width":718,"height":1506,"alt":"ui 10 seeker payouts","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.283Z","updatedAt":"2026-12-02T13:28:25.431Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-edd889601f8b","path":"images/supergig/ui-11-creator-dashboard.png","filename":"ui-11-creator-dashboard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":150677,"width":534,"height":1106,"alt":"ui 11 creator dashboard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.226Z","updatedAt":"2026-12-02T13:28:27.855Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-32f8b44d25c0","path":"images/supergig/ui-12-creator-jobs.png","filename":"ui-12-creator-jobs.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":152845,"width":532,"height":1106,"alt":"ui 12 creator jobs","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.232Z","updatedAt":"2026-12-02T13:30:48.259Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-7b07f199d1ae","path":"images/supergig/ui-13-creator-post-job.png","filename":"ui-13-creator-post-job.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":126739,"width":534,"height":1106,"alt":"ui 13 creator post job","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.229Z","updatedAt":"2026-12-02T13:29:39.129Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a1a7fa2de201","path":"images/supergig/ui-14-creator-candidates.png","filename":"ui-14-creator-candidates.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":95900,"width":532,"height":1106,"alt":"ui 14 creator candidates","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.223Z","updatedAt":"2026-12-02T13:32:41.828Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4bc8d877b655","path":"images/supergig/ui-15-admin-queue.png","filename":"ui-15-admin-queue.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":160781,"width":532,"height":1108,"alt":"ui 15 admin queue","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.218Z","updatedAt":"2026-12-02T13:33:46.749Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-0bc65704f0c3","path":"images/supergig/ui-16-admin-reject.png","filename":"ui-16-admin-reject.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":118619,"width":534,"height":1108,"alt":"ui 16 admin reject","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.258Z","updatedAt":"2026-12-02T13:34:25.887Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-28f77b3f77bf","path":"images/supergig/ui-17-admin-users.png","filename":"ui-17-admin-users.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":161911,"width":532,"height":1108,"alt":"ui 17 admin users","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.244Z","updatedAt":"2026-12-02T13:34:58.990Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-4757a1a52253","path":"images/supergig/ui-18-admin-ledger.png","filename":"ui-18-admin-ledger.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":181289,"width":532,"height":1108,"alt":"ui 18 admin ledger","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.255Z","updatedAt":"2026-12-02T13:42:50.556Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-a56a03b7f78a","path":"images/supergig/wf-a-card-tags.png","filename":"wf-a-card-tags.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":25006,"width":506,"height":278,"alt":"wf a card tags","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.266Z","updatedAt":"2026-12-02T12:42:37.339Z","usedBy":[],"usageCount":0},{"id":"ast-f6f9f2878c25","path":"images/supergig/wf-application-tracking.jpg","filename":"wf-application-tracking.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":112338,"width":1024,"height":601,"alt":"wf application tracking","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.577Z","updatedAt":"2026-12-04T20:27:56.600Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-5ca35c2e5e85","path":"images/supergig/wf-b-4step-wizard.png","filename":"wf-b-4step-wizard.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22347,"width":506,"height":278,"alt":"wf b 4step wizard","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.193Z","updatedAt":"2026-12-02T12:32:10.352Z","usedBy":[],"usageCount":0},{"id":"ast-8820900e9fb9","path":"images/supergig/wf-c-admin-split.png","filename":"wf-c-admin-split.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":22895,"width":506,"height":278,"alt":"wf c admin split","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.203Z","updatedAt":"2026-12-02T12:47:28.104Z","usedBy":[],"usageCount":0},{"id":"ast-d7ef690cc284","path":"images/supergig/wf-d-partial-backfill.png","filename":"wf-d-partial-backfill.png","folder":"images/supergig","kind":"image","mimeType":"image/png","size":34751,"width":506,"height":278,"alt":"wf d partial backfill","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-02T16:22:47.213Z","updatedAt":"2026-12-02T12:51:48.029Z","usedBy":[],"usageCount":0},{"id":"ast-522a86af23a9","path":"images/supergig/wf-gig-browsing-details.jpg","filename":"wf-gig-browsing-details.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":110189,"width":1024,"height":519,"alt":"wf gig browsing details","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.575Z","updatedAt":"2026-12-04T20:27:56.602Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-3760e9d4a0d8","path":"images/supergig/wf-home-discovery.jpg","filename":"wf-home-discovery.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":70172,"width":1024,"height":390,"alt":"wf home discovery","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.574Z","updatedAt":"2026-12-04T20:27:56.604Z","usedBy":["supergig"],"usageCount":1},{"id":"ast-97d25527af3c","path":"images/supergig/wf-job-card-evolution.jpg","filename":"wf-job-card-evolution.jpg","folder":"images/supergig","kind":"image","mimeType":"image/jpeg","size":49921,"width":1024,"height":321,"alt":"wf job card evolution","tags":[],"isResponsiveVariant":false,"uploaded":false,"existsOnDisk":true,"createdAt":"2026-12-04T20:30:15.571Z","updatedAt":"2026-12-04T20:27:56.598Z","usedBy":["supergig"],"usageCount":1}],"missingReferences":[]};
+const presentation = {
+  cardLayout: 'standard',
+  heroTripleFrameClass: 'cs-hero-direct-item',
+  mediaGridAspectOverrides: { phone: 'direct' },
+  carouselFrameOverrides: { phone: 'none' }
+};
+function mountCard(_cardEl, _study, _ctx) {
+  return () => {};
+}
+function mountReader(_readerEl, _study, _ctx) {
+  return () => {};
+}
+return { meta: typeof meta !== 'undefined' ? meta : undefined, presentation: typeof presentation !== 'undefined' ? presentation : undefined, renderCardControls: typeof renderCardControls !== 'undefined' ? renderCardControls : undefined, renderCardOverlay: typeof renderCardOverlay !== 'undefined' ? renderCardOverlay : undefined, mountCard: typeof mountCard !== 'undefined' ? mountCard : undefined, mountReader: typeof mountReader !== 'undefined' ? mountReader : undefined, customHeroLayouts: typeof customHeroLayouts !== 'undefined' ? customHeroLayouts : undefined, customBlocks: typeof customBlocks !== 'undefined' ? customBlocks : undefined, cardHuds: typeof cardHuds !== 'undefined' ? cardHuds : undefined };
+})();
+
+  // [CASE STUDY: wowra-ring]
+  const CaseStudy_wowra_ring = (() => {
+/* [CASE STUDY: wowra-ring] Isolated Module Controller & Biometric HUD Widget */
+const RING_METRICS = {
+  sleep: { val: '92', text: 'Optimal Sleep Quality: 8h 12m' },
+  recovery: { val: '88', text: 'Metabolic Recovery: Ready for Peak Activity' },
+  readiness: { val: '95', text: 'High Circadian Alignment Score' }
+};
+
+function renderControlsHtml() {
+  return `
+                    <div class="mockup-controls-row" data-card-interactive>
+                      <button type="button" class="pill-badge mockup-switch-btn active" data-ring-metric="sleep">Sleep</button>
+                      <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="recovery">Recovery</button>
+                      <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="readiness">Readiness</button>
+                    </div>`;
+}
+
+function renderOverlayHtml() {
+  return `
+                    <div class="mockup-hud-pill mono hud-bottom-right" data-card-interactive>
+                      <div class="hud-sublabel">CIRCADIAN READINESS:</div>
+                      <div class="hud-score-row">
+                        <span class="hud-score-big" data-ring-score-val>92</span>
+                        <span class="hud-score-denom">/ 100</span>
+                      </div>
+                      <div class="hud-score-desc" data-ring-score-desc>Optimal Sleep Quality: 8h 12m</div>
+                    </div>`;
+}
+
+function bindRingSwitcher(cardEl, _study, ctx) {
+  if (!cardEl) return () => {};
+  const modeBtns = Array.from(cardEl.querySelectorAll('[data-ring-metric]'));
+  const scoreEl = cardEl.querySelector('[data-ring-score-val]');
+  const descEl = cardEl.querySelector('[data-ring-score-desc]');
+  if (!modeBtns.length) return () => {};
+
+  const handlers = [];
+  modeBtns.forEach((btn) => {
+    const onClick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      modeBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const key = btn.getAttribute('data-ring-metric');
+      const data = RING_METRICS[key];
+      if (scoreEl && descEl && data) {
+        scoreEl.textContent = data.val;
+        descEl.textContent = data.text;
+      }
+      ctx?.audio?.click?.();
+    };
+    btn.addEventListener('click', onClick);
+    handlers.push([btn, onClick]);
+  });
+
+  return () => {
+    handlers.forEach(([btn, fn]) => btn.removeEventListener('click', fn));
+  };
+}
+const meta = {
+  id: 'wowra-ring',
+  title: 'Wowra Ring',
+  isolated: true
+};
+const presentation = {
+  cardLayout: 'auto'
+};
+const cardHuds = [
+  {
+    id: 'ring-biometrics',
+    label: 'Biometric Readiness Switcher',
+    renderControls: renderControlsHtml,
+    renderOverlay: renderOverlayHtml,
+    mountCard: bindRingSwitcher
+  }
+];
+function mountCard(cardEl, study, ctx) {
+  if (study?.card?.hudType && study.card.hudType !== 'ring-biometrics') {
+    return () => {};
+  }
+  return bindRingSwitcher(cardEl, study, ctx);
+}
+function mountReader(_readerEl, _study, _ctx) {
+  return () => {};
+}
+return { meta: typeof meta !== 'undefined' ? meta : undefined, presentation: typeof presentation !== 'undefined' ? presentation : undefined, renderCardControls: typeof renderCardControls !== 'undefined' ? renderCardControls : undefined, renderCardOverlay: typeof renderCardOverlay !== 'undefined' ? renderCardOverlay : undefined, mountCard: typeof mountCard !== 'undefined' ? mountCard : undefined, mountReader: typeof mountReader !== 'undefined' ? mountReader : undefined, customHeroLayouts: typeof customHeroLayouts !== 'undefined' ? customHeroLayouts : undefined, customBlocks: typeof customBlocks !== 'undefined' ? customBlocks : undefined, cardHuds: typeof cardHuds !== 'undefined' ? cardHuds : undefined };
+})();
+
+  // [CASE STUDY: realistic-green]
+  const CaseStudy_realistic_green = (() => {
+/* [CASE STUDY: realistic-green] Isolated Module Controller */
+const meta = {
+  id: 'realistic-green',
+  title: 'Realistic Green',
+  isolated: true
+};
+const presentation = {
+  cardLayout: 'auto'
+};
+function mountCard(_cardEl, _study, _ctx) {
+  return () => {};
+}
+function mountReader(_readerEl, _study, _ctx) {
+  return () => {};
+}
+return { meta: typeof meta !== 'undefined' ? meta : undefined, presentation: typeof presentation !== 'undefined' ? presentation : undefined, renderCardControls: typeof renderCardControls !== 'undefined' ? renderCardControls : undefined, renderCardOverlay: typeof renderCardOverlay !== 'undefined' ? renderCardOverlay : undefined, mountCard: typeof mountCard !== 'undefined' ? mountCard : undefined, mountReader: typeof mountReader !== 'undefined' ? mountReader : undefined, customHeroLayouts: typeof customHeroLayouts !== 'undefined' ? customHeroLayouts : undefined, customBlocks: typeof customBlocks !== 'undefined' ? customBlocks : undefined, cardHuds: typeof cardHuds !== 'undefined' ? cardHuds : undefined };
+})();
+
+  // [CASE STUDY: ese-agency]
+  const CaseStudy_ese_agency = (() => {
+/* [CASE STUDY: ese-agency] Isolated Module Controller */
+const meta = {
+  id: 'ese-agency',
+  title: 'Ese Agency',
+  isolated: true
+};
+const presentation = {
+  cardLayout: 'auto'
+};
+function mountCard(_cardEl, _study, _ctx) {
+  return () => {};
+}
+function mountReader(_readerEl, _study, _ctx) {
+  return () => {};
+}
+return { meta: typeof meta !== 'undefined' ? meta : undefined, presentation: typeof presentation !== 'undefined' ? presentation : undefined, renderCardControls: typeof renderCardControls !== 'undefined' ? renderCardControls : undefined, renderCardOverlay: typeof renderCardOverlay !== 'undefined' ? renderCardOverlay : undefined, mountCard: typeof mountCard !== 'undefined' ? mountCard : undefined, mountReader: typeof mountReader !== 'undefined' ? mountReader : undefined, customHeroLayouts: typeof customHeroLayouts !== 'undefined' ? customHeroLayouts : undefined, customBlocks: typeof customBlocks !== 'undefined' ? customBlocks : undefined, cardHuds: typeof cardHuds !== 'undefined' ? cardHuds : undefined };
+})();
+
+  // [CASE STUDY: dark-redone]
+  const CaseStudy_dark_redone = (() => {
+/* [CASE STUDY: dark-redone] Isolated Module Controller */
+const meta = {
+  id: 'dark-redone',
+  title: 'Dark RedOne',
+  isolated: true
+};
+const presentation = {
+  cardLayout: 'auto'
+};
+function mountCard(_cardEl, _study, _ctx) {
+  return () => {};
+}
+function mountReader(_readerEl, _study, _ctx) {
+  return () => {};
+}
+return { meta: typeof meta !== 'undefined' ? meta : undefined, presentation: typeof presentation !== 'undefined' ? presentation : undefined, renderCardControls: typeof renderCardControls !== 'undefined' ? renderCardControls : undefined, renderCardOverlay: typeof renderCardOverlay !== 'undefined' ? renderCardOverlay : undefined, mountCard: typeof mountCard !== 'undefined' ? mountCard : undefined, mountReader: typeof mountReader !== 'undefined' ? mountReader : undefined, customHeroLayouts: typeof customHeroLayouts !== 'undefined' ? customHeroLayouts : undefined, customBlocks: typeof customBlocks !== 'undefined' ? customBlocks : undefined, cardHuds: typeof cardHuds !== 'undefined' ? cardHuds : undefined };
+})();
 
   /* =========================================================================
      LAYERS 02-05: ISOLATED SELF-CONTAINED SECTION CONTROLLERS
@@ -6906,7 +6489,7 @@ function mount(headerEl, ctx) {
 
   ctx.registerSection(meta, headerEl, () => window.removeEventListener('scroll', onScroll));
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [01 / HERO & AVAILABILITY] Hero & Positioning
@@ -7141,7 +6724,7 @@ function mount(sectionEl, ctx) {
     cleanups.forEach((fn) => fn());
   });
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [02 / DESIGN PHILOSOPHY] Design Philosophy & Principles
@@ -7158,7 +6741,7 @@ function mount(sectionEl, ctx) {
   if (!sectionEl) return;
   ctx.registerSection(meta, sectionEl);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [03 / SIGNATURE CASE STUDIES] Featured Case Studies
@@ -7199,6 +6782,16 @@ function mount(sectionEl, ctx) {
   let lastProgress = -1;
   let activeCardIndex = 0;
   let rafId = null;
+  let cardCleanups = [];
+
+  function cleanupCardInteractions() {
+    while (cardCleanups.length > 0) {
+      const fn = cardCleanups.pop();
+      try {
+        if (typeof fn === 'function') fn();
+      } catch (_) {}
+    }
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -7211,48 +6804,6 @@ function mount(sectionEl, ctx) {
 
   function isHorizontalDisabled() {
     return Boolean((reducedMotionQuery && reducedMotionQuery.matches) || (shortViewportQuery && shortViewportQuery.matches));
-  }
-
-  function renderHudControls(hudType) {
-    if (hudType === 'ring-biometrics') {
-      return `
-        <div class="mockup-controls-row">
-          <button type="button" class="pill-badge mockup-switch-btn active" data-ring-metric="sleep">Sleep</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="recovery">Recovery</button>
-          <button type="button" class="pill-badge mockup-switch-btn" data-ring-metric="readiness">Readiness</button>
-        </div>
-      `;
-    }
-    return '';
-  }
-
-  function renderHudOverlay(hudType) {
-    if (hudType === 'ring-biometrics') {
-      return `
-        <div class="mockup-hud-pill mono hud-bottom-right">
-          <div class="hud-sublabel">CIRCADIAN READINESS:</div>
-          <div class="hud-score-row">
-            <span id="ring-score-val" class="hud-score-big">92</span>
-            <span class="hud-score-denom">/ 100</span>
-          </div>
-          <div id="ring-score-desc" class="hud-score-desc">Optimal Sleep Quality: 8h 12m</div>
-        </div>
-      `;
-    }
-    return '';
-  }
-
-  function renderMockupPlaceholder(cs, card) {
-    const label = card.placeholderLabel || `${cs.title} presentation mockup`;
-    const note = card.placeholderNote || 'Add a custom showcase mockup here (1740 × 960 px). Live MVP screens, flows, and V2 designs open inside the case study.';
-    return `
-      <div class="mockup-placeholder-slot" role="region" aria-label="Reserved mockup slot for ${esc(cs.title)}">
-        <div class="mockup-placeholder-kicker mono">Mockup slot &bull; Reserved</div>
-        <div class="mockup-placeholder-title">${esc(label)}</div>
-        <p class="mockup-placeholder-desc">${esc(note)}</p>
-        <span class="mockup-placeholder-spec mono">Placeholder &bull; No generated mockup</span>
-      </div>
-    `;
   }
 
   function getCards() {
@@ -7415,64 +6966,22 @@ function mount(sectionEl, ctx) {
       ? ctx.caseStudies.getPublishedForGallery()
       : ctx.caseStudies.getAll();
 
-    listEl.innerHTML = studies.map((cs, idx) => {
-      const card = cs.card || {};
-      const reverseCls = idx % 2 === 1 ? 'reverse-grid' : '';
-      const activeCls = idx === 0 ? 'is-active' : '';
-      const rawCardImg = card.mockupPlaceholder ? '' : (card.image || cs.hero?.frames?.[0]?.image || '');
-      const imgUrl = rawCardImg ? ctx.caseStudies.resolveAssetUrl(rawCardImg) : '';
-      const stackHtml = (card.stack || []).map((tag) => `<span class="stack-tag-badge">${esc(tag)}</span>`).join('');
+    if (ctx.cardRenderer) {
+      listEl.innerHTML = ctx.cardRenderer.renderProjectsCardsHtml(studies, {
+        resolveAssetUrl: (u) => ctx.caseStudies.resolveAssetUrl(u),
+        getModule: (id) => ctx.caseStudyModules?.get(id),
+        getHud: (hudType) => ctx.caseStudyModules?.getHud(hudType),
+        activeIdx: 0
+      });
+    }
 
-      return `
-        <article class="project-editorial-card surface-card ${reverseCls} ${activeCls}" data-cursor="${esc(cs.title.toUpperCase())}" data-case-id="${esc(cs.id)}">
-          <div class="project-visual-col">
-            <div class="mockup-browser-frame">
-              <div class="mockup-browser-header">
-                <div class="mockup-window-dots" aria-hidden="true">
-                  <span class="mockup-dot red"></span>
-                  <span class="mockup-dot yellow"></span>
-                  <span class="mockup-dot green"></span>
-                </div>
-                <div class="mockup-url-bar mono">${esc(card.urlBar || `${cs.id}.app`)}</div>
-                ${renderHudControls(card.hudType)}
-              </div>
-              <div class="mockup-browser-body">
-                ${imgUrl
-                  ? `<img src="${esc(imgUrl)}" data-raw-src="${esc(rawCardImg)}" alt="${esc(card.imageAlt || cs.title)}" class="mockup-project-img" loading="eager" decoding="async" width="870" height="480" />`
-                  : renderMockupPlaceholder(cs, card)}
-                ${renderHudOverlay(card.hudType)}
-              </div>
-            </div>
-          </div>
-
-          <div class="project-info-col">
-            <div class="project-meta-pill-strip">
-              <span class="pill-badge">${esc(cs.category)}</span>
-              <span class="project-year-pill mono">${esc(cs.year)}</span>
-            </div>
-            <h3 class="project-title-editorial display-font">${esc(cs.title)}</h3>
-            <p class="project-summary-copy">${esc(card.summary || cs.subtitle)}</p>
-            <div class="project-details-grid">
-              <div class="detail-cell">
-                <div class="detail-unit-title mono">My Role</div>
-                <div class="detail-unit-val">${esc(card.roleLabel || cs.role)}</div>
-              </div>
-              <div class="detail-cell">
-                <div class="detail-unit-title mono">${esc(card.impactLabel || 'Impact')}</div>
-                <div class="detail-unit-val">${esc(card.impactValue || 'Case Study')}</div>
-              </div>
-            </div>
-            <div class="project-stack-tags">${stackHtml}</div>
-            <button type="button" class="btn-open-case-study" data-case-trigger="${esc(cs.id)}" aria-label="Open ${esc(cs.title)} Case Study">
-              <span>View Case Study</span>
-              <svg class="btn-dot-arrow" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="3" cy="12" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="11" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="15" cy="8" r="1.4"/><circle cx="17" cy="10" r="1.4"/><circle cx="17" cy="14" r="1.4"/><circle cx="15" cy="16" r="1.4"/>
-              </svg>
-            </button>
-          </div>
-        </article>
-      `;
-    }).join('');
+    if (counterEl) {
+      const clampedIdx = Math.min(activeCardIndex, Math.max(0, studies.length - 1));
+      const num = String(clampedIdx + 1).padStart(2, '0');
+      const total = String(studies.length).padStart(2, '0');
+      const title = studies[clampedIdx]?.title ? studies[clampedIdx].title.toUpperCase() : 'SELECTED WORKS';
+      counterEl.textContent = `${num} / ${total} • ${title}`;
+    }
 
     listEl.querySelectorAll('img[data-raw-src]').forEach((img) => {
       const raw = img.getAttribute('data-raw-src');
@@ -7487,47 +6996,49 @@ function mount(sectionEl, ctx) {
   }
 
   function bindCardInteractions() {
-    // 1. Live Mockup: Wowra Ring Biometric Switcher
-    const ringModes = sectionEl.querySelectorAll('[data-ring-metric]');
-    const ringScore = sectionEl.querySelector('#ring-score-val');
-    const ringDesc = sectionEl.querySelector('#ring-score-desc');
-    const ringData = {
-      sleep: { val: '92', text: 'Optimal Sleep Quality: 8h 12m' },
-      recovery: { val: '88', text: 'Metabolic Recovery: Ready for Peak Activity' },
-      readiness: { val: '95', text: 'High Circadian Alignment Score' }
-    };
-
-    ringModes.forEach((modeBtn) => {
-      modeBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        ringModes.forEach((b) => b.classList.remove('active'));
-        modeBtn.classList.add('active');
-        const m = modeBtn.getAttribute('data-ring-metric');
-        if (ringScore && ringDesc && ringData[m]) {
-          ringScore.textContent = ringData[m].val;
-          ringDesc.textContent = ringData[m].text;
-        }
-        ctx.audio?.click();
-      });
-    });
-
-    // 3. Open Case Study via button OR clicking anywhere on the card
-    sectionEl.querySelectorAll('[data-case-trigger]').forEach((trigger) => {
-      trigger.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const id = trigger.getAttribute('data-case-trigger');
-        ctx.events.emit('case-study:open', { id, returnFocusEl: trigger });
-      });
-    });
+    cleanupCardInteractions();
 
     sectionEl.querySelectorAll('.project-editorial-card[data-case-id]').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('button, a, .mockup-controls-row')) return;
-        const id = card.getAttribute('data-case-id');
-        const trigger = card.querySelector('[data-case-trigger]') || card;
-        ctx.events.emit('case-study:open', { id, returnFocusEl: trigger });
+      const id = card.getAttribute('data-case-id');
+      const study = ctx.caseStudies?.getById(id) || { id, card: {} };
+
+      if (ctx.caseStudyModules?.mountCard) {
+        const modCleanup = ctx.caseStudyModules.mountCard(card, study, ctx);
+        if (typeof modCleanup === 'function') cardCleanups.push(modCleanup);
+      }
+
+      const triggerPrefetch = () => {
+        if (id && typeof ctx.caseStudies?.prefetchStudy === 'function') {
+          ctx.caseStudies.prefetchStudy(id);
+        }
+        if (id && typeof ctx.caseStudyModules?.ensureLoaded === 'function') {
+          ctx.caseStudyModules.ensureLoaded(id);
+        }
+      };
+
+      const triggerBtn = card.querySelector('[data-case-trigger]');
+      if (triggerBtn) {
+        const onTriggerClick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          ctx.events.emit('case-study:open', { id, returnFocusEl: triggerBtn });
+        };
+        triggerBtn.addEventListener('click', onTriggerClick);
+        cardCleanups.push(() => triggerBtn.removeEventListener('click', onTriggerClick));
+      }
+
+      const onCardClick = (e) => {
+        if (e.target.closest('button, a, [data-card-interactive], .mockup-controls-row')) return;
+        ctx.events.emit('case-study:open', { id, returnFocusEl: triggerBtn || card });
+      };
+
+      card.addEventListener('click', onCardClick);
+      card.addEventListener('pointerenter', triggerPrefetch, { passive: true });
+      card.addEventListener('focusin', triggerPrefetch, { passive: true });
+      cardCleanups.push(() => {
+        card.removeEventListener('click', onCardClick);
+        card.removeEventListener('pointerenter', triggerPrefetch);
+        card.removeEventListener('focusin', triggerPrefetch);
       });
     });
   }
@@ -7595,7 +7106,7 @@ function mount(sectionEl, ctx) {
     });
   });
 
-  if (ctx.caseStudies?.isCustomized()) {
+  if (ctx.caseStudies?.isCustomized() || (listEl && !listEl.querySelector('.project-editorial-card'))) {
     renderCardsFromStore();
   } else {
     bindCardInteractions();
@@ -7632,6 +7143,7 @@ function mount(sectionEl, ctx) {
   measureAndLayout();
 
   ctx.registerSection(meta, sectionEl, () => {
+    cleanupCardInteractions();
     window.removeEventListener('scroll', scheduleUpdate);
     window.removeEventListener('resize', onResizeOrReady);
     window.removeEventListener('load', onResizeOrReady);
@@ -7651,7 +7163,7 @@ function mount(sectionEl, ctx) {
     if (rafId !== null) cancelAnimationFrame(rafId);
   });
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [04 / ABOUT THE DESIGNER] About Abey Paul
@@ -7668,7 +7180,7 @@ function mount(sectionEl, ctx) {
   if (!sectionEl) return;
   ctx.registerSection(meta, sectionEl);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [04B / BEYOND THE SCREENS] Life Beyond Figma, Pixels, and Prototypes
@@ -7736,7 +7248,7 @@ function mount(sectionEl, ctx) {
 
   ctx.registerSection(meta, sectionEl, () => cleanups.forEach((fn) => fn()));
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [05 / DESIGN PROCESS] Design Process & Methodology
@@ -7970,7 +7482,7 @@ function mount(sectionEl, ctx) {
     buttonHandlers.forEach(({ btn, handler }) => btn.removeEventListener('click', handler));
   });
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [06 / SKILLS & TOOLCHAINS] Technical Skills & Toolchains
@@ -7987,7 +7499,7 @@ function mount(sectionEl, ctx) {
   if (!sectionEl) return;
   ctx.registerSection(meta, sectionEl);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [07 / PROFESSIONAL EXPERIENCE] Professional Experience Timeline
@@ -8004,7 +7516,7 @@ function mount(sectionEl, ctx) {
   if (!sectionEl) return;
   ctx.registerSection(meta, sectionEl);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [08 / EDUCATION & CERTIFICATIONS] Education & Certifications
@@ -8021,7 +7533,7 @@ function mount(sectionEl, ctx) {
   if (!sectionEl) return;
   ctx.registerSection(meta, sectionEl);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [OVERLAY / CASE STUDY MODAL] Interactive Case Study Reader
@@ -8056,9 +7568,21 @@ function mount(modalOverlay, ctx) {
   let isTypingInline = false;
   let lastFocusedEl = null;
   let scrollSpyCleanup = null;
+  let activeReaderCleanup = null;
+  let lastRenderedHash = null;
+  let openRequestSeq = 0;
   let pendingTargetSection = null;
   let userManuallyScrolled = false;
   const carouselIndexMap = new Map();
+
+  function cleanupReaderModule() {
+    if (typeof activeReaderCleanup === 'function') {
+      try {
+        activeReaderCleanup();
+      } catch (_) {}
+    }
+    activeReaderCleanup = null;
+  }
 
   function blurFocusedDescendant(container) {
     if (!container) return;
@@ -8178,354 +7702,6 @@ function mount(modalOverlay, ctx) {
     }
   }
 
-  function renderHeroStage(study) {
-    const hero = study.hero || {};
-    const frames = Array.isArray(hero.frames) && hero.frames.length
-      ? hero.frames
-      : [{ image: study.card?.image || '', caption: study.title, deviceLabel: 'Preview' }];
-    const layout = hero.layout || 'browser-frame';
-
-    if (layout === 'mockup-placeholder' || (!frames[0]?.image && !study.card?.image)) {
-      const sectionCount = Array.isArray(study.sections) ? study.sections.length : 0;
-      const specText = hero.slotDimensions || '1740 × 960 px (16:9)';
-      const countLabel = hero.captureSummary || (sectionCount ? `${sectionCount} chapters below` : 'Case study below');
-      return `
-        <div class="cs-hero-mockup-slot" role="region" aria-label="Reserved mockup slot">
-          <div class="cs-mockup-slot-corners" aria-hidden="true"></div>
-          <div class="cs-mockup-slot-kicker">Presentation mockup slot &bull; Reserved</div>
-          <div class="cs-mockup-slot-title">${esc(hero.placeholderTitle || `${study.title} presentation mockup`)}</div>
-          <p class="cs-mockup-slot-desc">${esc(hero.placeholderNote || 'Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. Live product screens, flows, and V2 explorations appear below.')}</p>
-          <div class="cs-mockup-slot-specs">
-            <span>${esc(specText)}</span>
-            <span>No generated mockup</span>
-            <span>${esc(countLabel)}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    if (layout === 'triple-mockup') {
-      const displayFrames = frames.length >= 3 ? frames.slice(0, 3) : [frames[0], frames[1] || frames[0], frames[2] || frames[0]];
-      const frameCls = study.id === 'supergig' ? 'cs-hero-direct-item' : 'cs-phone-mockup';
-      return `
-        <div class="cs-hero-triple">
-          ${displayFrames.map((f) => `
-            <div class="${frameCls}" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
-              ${renderImgTag(f.image, f.caption || f.deviceLabel || study.title)}
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    if (layout === 'single-frame') {
-      const f = frames[0];
-      return `
-        <div class="cs-hero-single" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
-          ${renderImgTag(f.image, f.caption || study.title)}
-        </div>
-      `;
-    }
-
-    if (layout === 'editorial-banner') {
-      const f = frames[0];
-      return `
-        <div class="cs-hero-banner" data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}">
-          ${renderImgTag(f.image, f.caption || study.title)}
-        </div>
-      `;
-    }
-
-    const f = frames[0];
-    return `
-      <div class="cs-hero-browser">
-        <div class="cs-browser-bar">
-          <div class="cs-browser-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="cs-browser-url">${esc(hero.urlBar || study.card?.urlBar || `${study.id}.app`)}</div>
-        </div>
-        ${renderImgTag(f.image, f.caption || study.title, `data-zoom-src="${esc(resolveImg(f.image))}" data-zoom-title="${esc(f.deviceLabel || study.title)}" data-zoom-cap="${esc(f.caption || '')}"`)}
-      </div>
-    `;
-  }
-
-  function inlineAttr(pathSpec) {
-    if (!inlineEditing) return '';
-    return `contenteditable="true" data-inline-path="${esc(pathSpec)}"`;
-  }
-
-  function renderBlock(blk, sIdx, bIdx, totalBlocks) {
-    if (!blk || !blk.type) return '';
-
-    let innerHtml = '';
-    switch (blk.type) {
-      case 'paragraph':
-        innerHtml = `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>`;
-        break;
-
-      case 'subheading':
-        innerHtml = `
-          <div class="cs-subheading-block">
-            ${(blk.title || inlineEditing) ? `<h3 class="cs-lead-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
-            ${(blk.text || inlineEditing) ? `<p class="cs-paragraph" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
-          </div>
-        `;
-        break;
-
-      case 'metadata-grid':
-        innerHtml = `
-          <div class="cs-metadata-grid">
-            ${(blk.items || []).map((item) => `
-              <div class="cs-meta-col">
-                <div class="cs-meta-key">${esc(item.label)}</div>
-                <div>
-                  ${(item.values || []).map((v) => `<div class="cs-meta-val">${esc(v)}</div>`).join('')}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        break;
-
-      case 'callout':
-        innerHtml = `
-          <div class="cs-callout-box">
-            ${(blk.eyebrow || inlineEditing) ? `<div class="cs-callout-eyebrow" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.eyebrow`)}>${esc(blk.eyebrow)}</div>` : ''}
-            ${(blk.title || inlineEditing) ? `<h3 class="cs-callout-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</h3>` : ''}
-            ${(blk.text || inlineEditing) ? `<p class="cs-callout-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.text`)}>${esc(blk.text)}</p>` : ''}
-          </div>
-        `;
-        break;
-
-      case 'step-cards-grid': {
-        const cols = Number(blk.columns) === 2 ? 2 : 3;
-        innerHtml = `
-          <div class="cs-step-grid" style="--cols:${cols}">
-            ${(blk.cards || []).map((card, cIdx) => `
-              <div class="cs-step-item">
-                ${(card.label || inlineEditing) ? `<div class="cs-step-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.label`)}>${esc(card.label)}</div>` : ''}
-                <div class="cs-step-card">
-                  ${(card.title || inlineEditing) ? `<div class="cs-step-card-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.title`)}>${esc(card.title)}</div>` : ''}
-                  ${(card.body || inlineEditing) ? `<p class="cs-step-card-body" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.cards.${cIdx}.body`)}>${esc(card.body)}</p>` : ''}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-        break;
-      }
-
-      case 'media-grid': {
-        const cols = Math.min(4, Math.max(1, Number(blk.columns) || 3));
-        const isDirect = blk.aspect === 'direct' || (activeStudyId === 'supergig' && blk.aspect === 'phone');
-        const aspectCls = isDirect ? 'is-direct' : blk.aspect === 'phone' ? 'is-phone' : blk.aspect === 'wide' ? 'is-wide' : '';
-        const gridCls = (blk.aspect === 'phone' || isDirect) ? 'is-phone-grid' : '';
-        innerHtml = `
-          <div class="cs-media-block">
-            ${(blk.title || inlineEditing) ? `<div class="cs-media-group-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-media-grid ${gridCls}" style="--cols:${cols}">
-              ${(blk.items || []).map((item, mIdx) => `
-                <figure class="cs-media-card">
-                  <div class="cs-media-thumb ${aspectCls}" data-zoom-src="${esc(resolveImg(item.image))}" data-zoom-title="${esc(item.title || '')}" data-zoom-cap="${esc(item.caption || '')}">
-                    ${renderImgTag(item.image, item.title || item.caption || 'Case study visual', 'loading="lazy"')}
-                  </div>
-                  ${(item.title || inlineEditing) ? `<div class="cs-media-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.title`)}>${esc(item.title)}</div>` : ''}
-                  ${(item.caption || inlineEditing) ? `<figcaption class="cs-media-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.items.${mIdx}.caption`)}>${esc(item.caption)}</figcaption>` : ''}
-                </figure>
-              `).join('')}
-            </div>
-          </div>
-        `;
-        break;
-      }
-
-      case 'carousel': {
-        const slides = Array.isArray(blk.slides) ? blk.slides : [];
-        if (slides.length === 0) return '';
-        const cid = blk.id || `car-${sIdx}-${bIdx}`;
-        const currIdx = Math.min(slides.length - 1, carouselIndexMap.get(cid) || 0);
-        innerHtml = `
-          <div class="cs-carousel" data-carousel-id="${esc(cid)}" data-slide-count="${slides.length}">
-            <div class="cs-carousel-viewport">
-              <div class="cs-carousel-track" style="transform:translateX(-${currIdx * 100}%)">
-                ${slides.map((sl, slIdx) => {
-                  const rawFrame = (activeStudyId === 'supergig' && sl.frame === 'phone') ? 'none' : sl.frame;
-                  const frameClass = rawFrame === 'phone' ? 'is-phone' : rawFrame === 'none' ? 'is-none' : 'is-browser';
-                  return `
-                    <div class="cs-carousel-slide">
-                      <div class="cs-slide-frame ${frameClass}" data-zoom-src="${esc(resolveImg(sl.image))}" data-zoom-title="${esc(sl.title || '')}" data-zoom-cap="${esc(sl.caption || '')}">
-                        ${renderImgTag(sl.image, sl.title || sl.caption || 'Carousel slide')}
-                      </div>
-                      <div class="cs-slide-meta">
-                        ${(sl.title || inlineEditing) ? `<div class="cs-slide-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.title`)}>${esc(sl.title)}</div>` : ''}
-                        ${(sl.caption || inlineEditing) ? `<p class="cs-slide-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.slides.${slIdx}.caption`)}>${esc(sl.caption)}</p>` : ''}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-            ${slides.length > 1 ? `
-              <div class="cs-carousel-controls">
-                <div class="cs-carousel-arrows">
-                  <button type="button" class="cs-carousel-arrow" data-car-prev="${esc(cid)}" aria-label="Previous slide">&#8592;</button>
-                  <button type="button" class="cs-carousel-arrow" data-car-next="${esc(cid)}" aria-label="Next slide">&#8594;</button>
-                </div>
-                <div class="cs-carousel-dots" role="tablist" aria-label="Carousel slides">
-                  ${slides.map((_, i) => `
-                    <button type="button" class="cs-carousel-dot ${i === currIdx ? 'is-active' : ''}" data-car-dot="${esc(cid)}" data-slide-idx="${i}" aria-label="Slide ${i + 1}"></button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-          </div>
-        `;
-        break;
-      }
-
-      case 'image-showcase': {
-        const containCls = blk.fit === 'contain' ? 'is-contain' : '';
-        innerHtml = `
-          <figure class="cs-image-showcase">
-            ${(blk.title || inlineEditing) ? `<div class="cs-image-showcase-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-image-wrap ${containCls}" data-zoom-src="${esc(resolveImg(blk.image))}" data-zoom-title="${esc(blk.title || '')}" data-zoom-cap="${esc(blk.caption || '')}">
-              ${renderImgTag(blk.image, blk.caption || blk.title || 'Showcase visual', 'loading="lazy"')}
-            </div>
-            ${(blk.caption || inlineEditing) ? `<figcaption class="cs-image-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</figcaption>` : ''}
-          </figure>
-        `;
-        break;
-      }
-
-      case 'attachments': {
-        const items = (blk.items || []).filter((it) => it && (it.url || inlineEditing));
-        if (items.length === 0 && !inlineEditing) return '';
-        innerHtml = `
-          <div class="cs-attachments-block">
-            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title || 'Supporting Documents')}</div>` : ''}
-            <div class="cs-attachments-grid">
-              ${items.map((att) => {
-                const resolved = resolveImg(att.url);
-                const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'LINK';
-                const isSafe = ctx.cmsValidator ? ctx.cmsValidator.isSafeUrl(resolved) : true;
-                return `
-                  <div class="cs-attachment-card">
-                    <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
-                    <div class="cs-attachment-info">
-                      <div class="cs-attachment-title">${esc(att.title || 'Document')}</div>
-                      ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
-                    </div>
-                    ${resolved && isSafe ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : `<span class="cs-attachment-missing">No file linked</span>`}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-        break;
-      }
-
-      case 'bullet-list': {
-        const tag = blk.style === 'numbered' ? 'ol' : 'ul';
-        innerHtml = `
-          <div class="cs-list-wrap">
-            ${(blk.title || inlineEditing) ? `<div class="cs-list-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <${tag} class="cs-editorial-list ${blk.style === 'numbered' ? 'is-numbered' : ''}">
-              ${(blk.items || []).map((it) => `<li>${esc(it)}</li>`).join('')}
-            </${tag}>
-          </div>
-        `;
-        break;
-      }
-
-      case 'metrics-row':
-        innerHtml = `
-          <div class="cs-metrics-grid">
-            ${(blk.metrics || []).map((m, mIdx) => `
-              <div class="cs-metric-card">
-                <div class="cs-metric-val" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.value`)}>${esc(m.value)}</div>
-                <div class="cs-metric-label" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.label`)}>${esc(m.label)}</div>
-                ${(m.context || inlineEditing) ? `<p class="cs-metric-ctx" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.metrics.${mIdx}.context`)}>${esc(m.context)}</p>` : ''}
-              </div>
-            `).join('')}
-          </div>
-        `;
-        break;
-
-      case 'quote':
-        innerHtml = `
-          <blockquote class="cs-quote-card">
-            <p class="cs-quote-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.quote`)}>${esc(blk.quote)}</p>
-            ${(blk.attribution || inlineEditing) ? `<footer class="cs-quote-attr" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.attribution`)}>${esc(blk.attribution)}</footer>` : ''}
-          </blockquote>
-        `;
-        break;
-
-      case 'split-two-col':
-        innerHtml = `
-          <div class="cs-split-grid">
-            <div class="cs-split-col">
-              ${(blk.left?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.title`)}>${esc(blk.left?.title)}</h3>` : ''}
-              ${(blk.left?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.left.text`)}>${esc(blk.left?.text)}</p>` : ''}
-            </div>
-            <div class="cs-split-col">
-              ${(blk.right?.title || inlineEditing) ? `<h3 class="cs-split-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.title`)}>${esc(blk.right?.title)}</h3>` : ''}
-              ${(blk.right?.text || inlineEditing) ? `<p class="cs-split-text" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.right.text`)}>${esc(blk.right?.text)}</p>` : ''}
-            </div>
-          </div>
-        `;
-        break;
-
-      case 'table': {
-        const cols = Array.isArray(blk.columns) ? blk.columns : [];
-        const rows = Array.isArray(blk.rows) ? blk.rows : [];
-        innerHtml = `
-          <div class="cs-table-block">
-            ${(blk.title || inlineEditing) ? `<div class="cs-table-title" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.title`)}>${esc(blk.title)}</div>` : ''}
-            <div class="cs-table-wrap">
-              <table class="cs-table">
-                ${cols.length ? `
-                  <thead>
-                    <tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr>
-                  </thead>
-                ` : ''}
-                <tbody>
-                  ${rows.map((row) => `
-                    <tr>${(Array.isArray(row) ? row : []).map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-            ${(blk.caption || inlineEditing) ? `<div class="cs-table-caption" ${inlineAttr(`sec:${sIdx}.blk:${bIdx}.caption`)}>${esc(blk.caption)}</div>` : ''}
-          </div>
-        `;
-        break;
-      }
-
-      default:
-        return '';
-    }
-
-    if (!inlineEditing) {
-      return `<div class="cs-block-shell" data-cs-blk-id="${esc(blk.id)}">${innerHtml}</div>`;
-    }
-
-    return `
-      <div class="cs-block-shell is-editable" data-cs-blk-id="${esc(blk.id)}">
-        <div class="cs-inline-blk-bar">
-          <span class="cs-inline-blk-type">${esc(blk.type)}</span>
-          <div class="cs-inline-blk-btns">
-            <button type="button" data-inline-blk="edit" data-s="${sIdx}" data-b="${bIdx}">Edit in Studio</button>
-            <button type="button" data-inline-blk="up" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === 0 ? 'disabled' : ''}>&uarr;</button>
-            <button type="button" data-inline-blk="down" data-s="${sIdx}" data-b="${bIdx}" ${bIdx === totalBlocks - 1 ? 'disabled' : ''}>&darr;</button>
-            <button type="button" data-inline-blk="dup" data-s="${sIdx}" data-b="${bIdx}">Dup</button>
-            <button type="button" data-inline-blk="del" data-s="${sIdx}" data-b="${bIdx}" class="danger">&times;</button>
-          </div>
-        </div>
-        ${innerHtml}
-      </div>
-    `;
-  }
-
   function setupScrollSpy(study, initialSectionId = null) {
     if (scrollSpyCleanup) {
       scrollSpyCleanup();
@@ -8581,209 +7757,46 @@ function mount(modalOverlay, ctx) {
 
   function renderCaseStudyView(id, { preserveScroll = false, targetSection = null } = {}) {
     const study = ctx.caseStudies?.getById(id) || ctx.caseStudies?.getAll()[0];
-    if (!study) return;
+    if (!study || !ctx.caseStudyRenderer) return;
     activeStudyId = study.id;
+
+    modalOverlay.setAttribute('data-case-study', study.id);
+    modalContent.setAttribute('data-case-study', study.id);
+    cleanupReaderModule();
 
     const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
     const nextStudy = ctx.caseStudies?.getNext(study.id);
-    const sections = study.sections || [];
-    const backdropImg = (study.hero?.layout === 'mockup-placeholder' && !study.hero?.backdropImage)
-      ? ''
-      : resolveImg(study.hero?.backdropImage || study.card?.image);
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-    const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
-    const ctaUrl = study.hero?.ctaUrl || '#';
-    const ctaIsHash = ctaUrl.startsWith('#');
+    const studyModule = ctx.caseStudyModules?.get(study.id) || null;
 
-    const tocLinksHtml = sections.map((sec, idx) => `
-      <button type="button" class="cs-toc-link ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
-        <span>${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}</span>
-      </button>
-    `).join('');
+    modalContent.innerHTML = ctx.caseStudyRenderer.renderCaseStudyDocument(
+      study,
+      {
+        nextStudy,
+        currentTheme,
+        inlineEditing,
+        studioOpen,
+        carouselIndexMap
+      },
+      {
+        resolveImg,
+        renderImgTag,
+        isSafeUrl: (u) => (ctx.cmsValidator ? ctx.cmsValidator.isSafeUrl(u) : true),
+        studyModule
+      }
+    );
 
-    const mobilePillsHtml = sections.map((sec, idx) => `
-      <button type="button" class="cs-mobile-pill ${idx === 0 ? 'is-active' : ''}" data-toc-target="${esc(sec.id)}">
-        ${esc(sec.navLabel || sec.eyebrow || `Section ${idx + 1}`)}
-      </button>
-    `).join('');
-
-    const sectionsHtml = sections.map((sec, sIdx) => {
-      const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
-      const blocks = sec.blocks || [];
-      const blocksHtml = blocks.map((b, bIdx) => renderBlock(b, sIdx, bIdx, blocks.length)).join('');
-      return `
-        <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
-          <header class="cs-section-head">
-            ${(sec.eyebrow || inlineEditing) ? `<div class="cs-eyebrow" ${inlineAttr(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
-            ${(sec.heading || inlineEditing) ? `<h2 class="cs-section-heading" ${inlineAttr(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
-          </header>
-          <div class="cs-section-blocks">${blocksHtml}</div>
-          ${inlineEditing ? `
-            <div class="cs-inline-sec-add">
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="paragraph">+ Paragraph</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="subheading">+ Subheading</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="image-showcase">+ Image</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="callout">+ Callout</button>
-              <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="table">+ Table</button>
-            </div>
-          ` : ''}
-        </section>
-      `;
-    }).join('');
-
-    const studyAttachments = (study.attachments || []).filter((a) => a && a.url);
-    const studyAttachmentsHtml = studyAttachments.length > 0 ? `
-      <section class="cs-section cs-attachments-section">
-        <header class="cs-section-head">
-          <div class="cs-eyebrow">RESOURCES &amp; DELIVERABLES</div>
-          <h2 class="cs-section-heading">Attached Specifications &amp; Artifacts</h2>
-        </header>
-        <div class="cs-attachments-grid">
-          ${studyAttachments.map((att) => {
-            const resolved = resolveImg(att.url);
-            const ext = (att.url || '').split('?')[0].split('.').pop()?.toUpperCase() || 'FILE';
-            return `
-              <div class="cs-attachment-card">
-                <div class="cs-attachment-ext">${esc(ext.slice(0, 5))}</div>
-                <div class="cs-attachment-info">
-                  <div class="cs-attachment-title">${esc(att.title)}</div>
-                  ${att.caption ? `<div class="cs-attachment-caption">${esc(att.caption)}</div>` : ''}
-                </div>
-                ${resolved ? `<a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" class="cs-attachment-link">Open &nearr;</a>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </section>
-    ` : '';
-
-    const inlineBanner = inlineEditing ? `
-      <div class="cs-inline-edit-banner">
-        <span><strong>Inline Edit Mode Active</strong> &mdash; Click any heading, paragraph, callout, metric, or caption to edit directly. Changes autosave automatically.</span>
-        <button type="button" class="cs-topbar-btn" data-cs-toggle-inline>Done Editing</button>
-      </div>
-    ` : '';
-
-    modalContent.innerHTML = `
-      <div class="cs-hero">
-        <div class="cs-topbar">
-          <div class="cs-topbar-left">
-            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Back to Selected Work">
-              <span>&larr;</span>
-              <span>Back to Work</span>
-            </button>
-            <span class="cs-topbar-brand">${esc(study.title)}</span>
-          </div>
-          <div class="cs-topbar-right">
-            <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
-              <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
-            </button>
-            <button type="button" class="cs-topbar-btn ${inlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
-              <span>${inlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
-            </button>
-            <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
-              <span>Studio CMS</span>
-            </button>
-            <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
-              <span>ESC &times;</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="cs-hero-backdrop" aria-hidden="true">
-          ${backdropImg ? `<img src="${esc(backdropImg)}" alt="" />` : ''}
-        </div>
-        <div class="cs-hero-scrim" aria-hidden="true"></div>
-
-        <div class="cs-hero-stage">${renderHeroStage(study)}</div>
-      </div>
-
-      ${inlineBanner}
-
-      <div class="cs-mobile-sticky-bar">
-        <div class="cs-mobile-bar-top">
-          <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
-          <div class="cs-mobile-title">${esc(study.title)}</div>
-          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>
-        </div>
-        <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
-          ${mobilePillsHtml}
-        </div>
-      </div>
-
-      <div class="cs-body-shell">
-        <aside class="cs-sidebar" aria-label="Case Study Navigation">
-          <button type="button" class="cs-back-link" data-cs-close>
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-              <path d="M13 7H1M1 7L6.5 1.5M1 7L6.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span>BACK</span>
-          </button>
-
-          <div class="cs-sidebar-header">
-            <h1 class="cs-sidebar-title">${esc(study.title)}</h1>
-            <div class="cs-sidebar-meta">${esc(study.category)} &bull; ${esc(study.year)}</div>
-          </div>
-
-          <nav class="cs-toc-nav" aria-label="Section Jump Links">
-            ${tocLinksHtml}
-          </nav>
-
-          <div class="cs-sidebar-actions">
-            ${study.hero?.ctaLabel ? (
-              ctaIsHash
-                ? `<button type="button" class="cs-sidebar-cta" data-toc-target="${esc(ctaUrl.replace(/^#/, ''))}">${esc(study.hero.ctaLabel)}</button>`
-                : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
-            ) : ''}
-            <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
-              <span>Open Case Study CMS</span>
-            </button>
-          </div>
-        </aside>
-
-        <article class="cs-content-col">
-          ${sectionsHtml}
-          ${studyAttachmentsHtml}
-
-          ${nextStudy && nextStudy.id !== study.id ? `
-            <div class="cs-next-row">
-              <button type="button" class="cs-next-btn" data-cs-next="${esc(nextStudy.id)}">
-                <span>${esc(nextStudy.title)}: ${esc(nextStudy.category.split('•')[0].trim())}</span>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                  <path d="M1 7H13M13 7L7.5 1.5M13 7L7.5 12.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-              </button>
-            </div>
-          ` : ''}
-        </article>
-      </div>
-
-      <footer class="cs-reader-footer">
-        <div class="cs-reader-footer-inner">
-          <div class="cs-footer-statement">Making digital products intuitive, scalable, and memorable.</div>
-          <div class="cs-footer-cols">
-            <div>
-              <div class="cs-footer-col-label">Navigate</div>
-              <div class="cs-footer-links">
-                <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
-                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>
-              </div>
-            </div>
-            <div>
-              <div class="cs-footer-col-label">Connect</div>
-              <div class="cs-footer-links">
-                <a href="mailto:Abeypaul13@gmail.com" class="cs-footer-link">Email Abey Paul</a>
-                <a href="https://www.linkedin.com/in/abeypaul" target="_blank" rel="noopener noreferrer" class="cs-footer-link">LinkedIn</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </footer>
-    `;
+    lastRenderedHash = ctx.cmsValidator?.computeStudyContentHash
+      ? ctx.cmsValidator.computeStudyContentHash(study)
+      : (ctx.cmsValidator?.computeHash?.(study) || null);
 
     bindViewInteractions(study);
     setupScrollSpy(study, targetSection);
     updateModalDocumentTitle(study, targetSection);
+
+    if (ctx.caseStudyModules?.mountReader) {
+      activeReaderCleanup = ctx.caseStudyModules.mountReader(modalContent, study, ctx);
+    }
 
     if (preserveScroll) {
       readerScroll.scrollTop = prevScroll;
@@ -9003,7 +8016,8 @@ function mount(modalOverlay, ctx) {
     lightboxImg?.removeAttribute('src');
   }
 
-  function openCaseStudy(id, options = {}) {
+  async function openCaseStudy(id, options = {}) {
+    const seq = ++openRequestSeq;
     const first = ctx.caseStudies?.getAll()[0];
     const targetId = id || first?.id;
     if (!targetId) return;
@@ -9014,9 +8028,38 @@ function mount(modalOverlay, ctx) {
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
+    modalOverlay.setAttribute('data-case-study', targetId);
+    modalContent.setAttribute('data-case-study', targetId);
     document.body.style.overflow = 'hidden';
 
-    renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+    const needsStudioAll = Boolean(options.openStudio || options.keepStudio);
+    const initialStudy = ctx.caseStudies?.getById(targetId);
+    const hasLoadedStudy = Boolean(initialStudy && !initialStudy._partial);
+    const hasLoadedMod = Boolean(!ctx.caseStudyModules || ctx.caseStudyModules.get(targetId));
+
+    if (initialStudy) {
+      renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+    }
+
+    if (!hasLoadedStudy && typeof ctx.caseStudies?.ensureStudyLoaded === 'function') {
+      await ctx.caseStudies.ensureStudyLoaded(targetId);
+    }
+    if (!hasLoadedMod && typeof ctx.caseStudyModules?.ensureLoaded === 'function') {
+      await ctx.caseStudyModules.ensureLoaded(targetId);
+    }
+    if (needsStudioAll && typeof ctx.caseStudies?.ensureAllLoaded === 'function') {
+      await ctx.caseStudies.ensureAllLoaded();
+    }
+    if (seq !== openRequestSeq || !modalOverlay.classList.contains('open')) return;
+
+    const latestStudy = ctx.caseStudies?.getById(targetId);
+    const latestHash = latestStudy && ctx.cmsValidator?.computeStudyContentHash
+      ? ctx.cmsValidator.computeStudyContentHash(latestStudy)
+      : null;
+
+    if (!initialStudy || !hasLoadedStudy || !hasLoadedMod || (latestHash && latestHash !== lastRenderedHash)) {
+      renderCaseStudyView(targetId, { targetSection: pendingTargetSection });
+    }
 
     if (pendingTargetSection) {
       requestAnimationFrame(() => {
@@ -9026,7 +8069,7 @@ function mount(modalOverlay, ctx) {
       });
     }
 
-    if (options.openStudio || options.keepStudio) {
+    if (needsStudioAll) {
       setStudioOpen(true, options.studioTab || null);
     } else {
       setStudioOpen(false);
@@ -9045,13 +8088,19 @@ function mount(modalOverlay, ctx) {
 
   function closeModal() {
     if (!modalOverlay.classList.contains('open')) return;
+    openRequestSeq++;
     closeLightbox();
     setStudioOpen(false);
+    cleanupReaderModule();
     inlineEditing = false;
     pendingTargetSection = null;
+    activeStudyId = null;
+    lastRenderedHash = null;
     blurFocusedDescendant(modalOverlay);
     modalOverlay.classList.remove('is-inline-editing');
     modalOverlay.classList.remove('open');
+    modalOverlay.removeAttribute('data-case-study');
+    modalContent.removeAttribute('data-case-study');
     modalOverlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     document.title = baseDocTitle;
@@ -9084,15 +8133,24 @@ function mount(modalOverlay, ctx) {
   ctx.events.on('case-studies:change', (payload = {}) => {
     if (modalOverlay.classList.contains('open') && activeStudyId && !isTypingInline) {
       const skipReasons = new Set(['update-case-study', 'update-section', 'update-block', 'inline-edit', 'update-asset-ref']);
-      if (!skipReasons.has(payload.reason) || !studioOpen) {
-        const useTarget = payload.reason === 'hydrate' && pendingTargetSection && !userManuallyScrolled;
-        renderCaseStudyView(activeStudyId, useTarget ? { targetSection: pendingTargetSection } : { preserveScroll: true });
-        if (useTarget) {
-          requestAnimationFrame(() => {
-            if (!userManuallyScrolled && pendingTargetSection) {
-              scrollToSectionInstant(pendingTargetSection);
-            }
-          });
+      const affectsActive = !payload.studyId || payload.studyId === activeStudyId || payload.reason === 'reorder' || payload.reason === 'delete';
+
+      if (affectsActive && (!skipReasons.has(payload.reason) || !studioOpen)) {
+        const curStudy = ctx.caseStudies?.getById(activeStudyId);
+        const curHash = curStudy && ctx.cmsValidator?.computeStudyContentHash
+          ? ctx.cmsValidator.computeStudyContentHash(curStudy)
+          : null;
+        const hashChanged = !curHash || curHash !== lastRenderedHash;
+        if (payload.reason !== 'hydrate' || hashChanged) {
+          const useTarget = payload.reason === 'hydrate' && pendingTargetSection && !userManuallyScrolled;
+          renderCaseStudyView(activeStudyId, useTarget ? { targetSection: pendingTargetSection } : { preserveScroll: true });
+          if (useTarget) {
+            requestAnimationFrame(() => {
+              if (!userManuallyScrolled && pendingTargetSection) {
+                scrollToSectionInstant(pendingTargetSection);
+              }
+            });
+          }
         }
       }
       if (studioOpen && studio && payload.reason === 'hydrate') {
@@ -9137,7 +8195,7 @@ function mount(modalOverlay, ctx) {
 
   ctx.registerSection(meta, modalOverlay);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [FOOTER / SITE INDEX] Site Footer & Colophon
@@ -9162,7 +8220,7 @@ function mount(footerEl, ctx) {
 
   ctx.registerSection(meta, footerEl);
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   // [FOOTER / INTERACTIVE STAGE] Interactive Critters Stage
@@ -10202,7 +9260,7 @@ function mount(sectionEl, ctx) {
       console.warn('[FuzzyCritters] Could not initialize WebGL critter stage:', err);
     });
 }
-return { meta, mount };
+return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
 })();
 
   /* =========================================================================
@@ -10210,12 +9268,20 @@ return { meta, mount };
      ========================================================================= */
   document.addEventListener('DOMContentLoaded', () => {
     const ctx = RegistryModule.createPortfolioContext();
-    ctx.manifest = {"layers":[{"id":"layer-01-foundations","title":"Global Design Foundations & Runtime","label":"LAYER 01 / FOUNDATIONS"},{"id":"layer-02-navigation","title":"Persistent Site Header & Navigation","label":"LAYER 02 / NAVIGATION"},{"id":"layer-03-content","title":"Editorial Story & Portfolio Sections","label":"LAYER 03 / PAGE SECTIONS"},{"id":"layer-04-overlays","title":"Interactive Overlays & Dialogs","label":"LAYER 04 / OVERLAYS"},{"id":"layer-05-footer","title":"Site Footer & Colophon","label":"LAYER 05 / FOOTER"}],"sections":[{"id":"header","anchor":"navbar","layerId":"layer-02-navigation","title":"Site Header & Global Controls","label":"HEADER / NAVIGATION"},{"id":"hero","anchor":"hero","layerId":"layer-03-content","title":"Hero & Positioning","label":"01 / HERO & AVAILABILITY"},{"id":"philosophy","anchor":"philosophy","layerId":"layer-03-content","title":"Design Philosophy & Principles","label":"02 / DESIGN PHILOSOPHY"},{"id":"projects","anchor":"work","layerId":"layer-03-content","title":"Featured Case Studies","label":"03 / SIGNATURE CASE STUDIES"},{"id":"about","anchor":"about","layerId":"layer-03-content","title":"About Abey Paul","label":"04 / ABOUT THE DESIGNER"},{"id":"life-beyond","anchor":"life-beyond","layerId":"layer-03-content","title":"Life Beyond Figma, Pixels, and Prototypes","label":"04B / BEYOND THE SCREENS"},{"id":"process","anchor":"process","layerId":"layer-03-content","title":"Design Process & Methodology","label":"05 / DESIGN PROCESS"},{"id":"skills","anchor":"skills","layerId":"layer-03-content","title":"Technical Skills & Toolchains","label":"06 / SKILLS & TOOLCHAINS"},{"id":"experience","anchor":"experience","layerId":"layer-03-content","title":"Professional Experience Timeline","label":"07 / PROFESSIONAL EXPERIENCE"},{"id":"education","anchor":"education","layerId":"layer-03-content","title":"Education & Certifications","label":"08 / EDUCATION & CERTIFICATIONS"},{"id":"case-study-modal","anchor":"case-study-modal","layerId":"layer-04-overlays","title":"Interactive Case Study Reader","label":"OVERLAY / CASE STUDY MODAL"},{"id":"footer","anchor":"site-footer","layerId":"layer-05-footer","title":"Site Footer & Colophon","label":"FOOTER / SITE INDEX"},{"id":"footer-critters","anchor":"footer-critters","layerId":"layer-05-footer","title":"Interactive Critters Stage","label":"FOOTER / INTERACTIVE STAGE"}]};
+    ctx.manifest = {"layers":[{"id":"layer-01-foundations","title":"Global Design Foundations & Runtime","label":"LAYER 01 / FOUNDATIONS"},{"id":"layer-02-navigation","title":"Persistent Site Header & Navigation","label":"LAYER 02 / NAVIGATION"},{"id":"layer-03-content","title":"Editorial Story & Portfolio Sections","label":"LAYER 03 / PAGE SECTIONS"},{"id":"layer-04-overlays","title":"Interactive Overlays & Dialogs","label":"LAYER 04 / OVERLAYS"},{"id":"layer-05-footer","title":"Site Footer & Colophon","label":"LAYER 05 / FOOTER"}],"sections":[{"id":"header","anchor":"navbar","layerId":"layer-02-navigation","title":"Site Header & Global Controls","label":"HEADER / NAVIGATION"},{"id":"hero","anchor":"hero","layerId":"layer-03-content","title":"Hero & Positioning","label":"01 / HERO & AVAILABILITY"},{"id":"philosophy","anchor":"philosophy","layerId":"layer-03-content","title":"Design Philosophy & Principles","label":"02 / DESIGN PHILOSOPHY"},{"id":"projects","anchor":"work","layerId":"layer-03-content","title":"Featured Case Studies","label":"03 / SIGNATURE CASE STUDIES"},{"id":"about","anchor":"about","layerId":"layer-03-content","title":"About Abey Paul","label":"04 / ABOUT THE DESIGNER"},{"id":"life-beyond","anchor":"life-beyond","layerId":"layer-03-content","title":"Life Beyond Figma, Pixels, and Prototypes","label":"04B / BEYOND THE SCREENS"},{"id":"process","anchor":"process","layerId":"layer-03-content","title":"Design Process & Methodology","label":"05 / DESIGN PROCESS"},{"id":"skills","anchor":"skills","layerId":"layer-03-content","title":"Technical Skills & Toolchains","label":"06 / SKILLS & TOOLCHAINS"},{"id":"experience","anchor":"experience","layerId":"layer-03-content","title":"Professional Experience Timeline","label":"07 / PROFESSIONAL EXPERIENCE"},{"id":"education","anchor":"education","layerId":"layer-03-content","title":"Education & Certifications","label":"08 / EDUCATION & CERTIFICATIONS"},{"id":"case-study-modal","anchor":"case-study-modal","layerId":"layer-04-overlays","title":"Interactive Case Study Reader","label":"OVERLAY / CASE STUDY MODAL"},{"id":"footer","anchor":"site-footer","layerId":"layer-05-footer","title":"Site Footer & Colophon","label":"FOOTER / SITE INDEX"},{"id":"footer-critters","anchor":"footer-critters","layerId":"layer-05-footer","title":"Interactive Critters Stage","label":"FOOTER / INTERACTIVE STAGE"}],"caseStudies":[{"id":"supergig"},{"id":"wowra-ring"},{"id":"realistic-green"},{"id":"ese-agency"},{"id":"dark-redone"}]};
     ctx.audio = AudioModule.initSoundSystem();
     ctx.theme = ThemeModule.initThemeEngine(ctx);
     ctx.cursor = CursorModule.initCustomCursor(ctx.audio);
     ctx.cmsValidator = CmsValidatorModule.createCmsValidator();
     ctx.cmsStorage = CmsStorageModule.createCmsStorage();
+    ctx.caseStudyModules = CaseStudyModulesModule.createCaseStudyModuleRegistry(ctx);
+    ctx.caseStudyModules.register(CaseStudy_supergig);
+    ctx.caseStudyModules.register(CaseStudy_wowra_ring);
+    ctx.caseStudyModules.register(CaseStudy_realistic_green);
+    ctx.caseStudyModules.register(CaseStudy_ese_agency);
+    ctx.caseStudyModules.register(CaseStudy_dark_redone);
+    ctx.cardRenderer = CaseStudyCardRendererModule.createCaseStudyCardRenderer();
+    ctx.caseStudyRenderer = CaseStudyReaderRendererModule.createCaseStudyRenderer();
     ctx.caseStudies = CaseStudiesStoreModule.initCaseStudiesStore(ctx, CASE_STUDIES_SEED, CMS_BOOTSTRAP_SEED);
     ctx.createStudio = CaseStudyStudioModule.initCaseStudyStudio;
     MotionModule.initGlobalMotion();
@@ -10241,7 +9307,8 @@ return { meta, mount };
       sections: ctx.inspect(),
       getSection: (id) => document.querySelector(`[data-section-id="${id}"]`),
       events: ctx.events,
-      caseStudies: ctx.caseStudies
+      caseStudies: ctx.caseStudies,
+      caseStudyModules: ctx.caseStudyModules
     };
   });
 })();

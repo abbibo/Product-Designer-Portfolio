@@ -3,5 +3,18 @@
   "title": "Global Design Foundations & Runtime",
   "label": "LAYER 01 / FOUNDATIONS",
   "styles": ["tokens.css", "base.css"],
-  "scripts": ["registry.js", "theme.js", "audio.js", "cursor.js", "motion.js"]
+  "scripts": [
+    "registry.js",
+    "theme.js",
+    "audio.js",
+    "cursor.js",
+    "motion.js",
+    "cmsStorage.js",
+    "cmsValidator.js",
+    "caseStudyModules.js",
+    "caseStudyCardRenderer.js",
+    "caseStudyReaderRenderer.js",
+    "caseStudiesStore.js",
+    "caseStudyStudio.js"
+  ]
 }

@@ -1,0 +1,8 @@
+/* [CASE STUDY: __ID__] Isolated Styles — Strictly scoped to this study's card & reader */
+#case-study-modal[data-case-study="__ID__"] {
+  /* Add reader-scoped custom properties, typography, or block overrides here */
+}
+
+#work .project-editorial-card[data-case-id="__ID__"] {
+  /* Add gallery card-scoped overrides here */
+}

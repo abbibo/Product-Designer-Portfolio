@@ -37,7 +37,7 @@ const CONTENT_TYPES = {
   '.xml': 'application/xml; charset=utf-8'
 };
 
-buildPortfolio({ quiet: false });
+await buildPortfolio({ quiet: false });
 
 const cmsHandler = createCmsMiddleware({
   onRebuildPortfolio: () => buildPortfolio({ quiet: true })
