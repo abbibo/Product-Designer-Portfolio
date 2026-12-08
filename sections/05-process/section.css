@@ -61,7 +61,7 @@ html:has(#process) body {
   }
 
   .plan-design-title-box {
-    max-width: 780px;
+    max-width: none;
   }
 
   #process .section-kicker {
@@ -70,7 +70,7 @@ html:has(#process) body {
 
   .plan-design-title {
     margin: 0;
-    font-size: clamp(28px, 4.4vw, 72px);
+    font-size: clamp(24px, 3.2vw, 56px);
     font-weight: 400;
     line-height: 108%;
     letter-spacing: -0.055em;
@@ -78,7 +78,13 @@ html:has(#process) body {
   }
 
   .span-title {
-    display: block;
+    display: inline;
+  }
+
+  @media (min-width: 768px) {
+    .plan-design-title {
+      white-space: nowrap;
+    }
   }
 
   .plan-design-title em {

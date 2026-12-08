@@ -206,7 +206,7 @@
 
   .marquee-logo-img {
     pointer-events: none;
-    height: 16px;
+    height: 32px;
     width: auto;
     max-width: none;
     flex-shrink: 0;
@@ -222,7 +222,7 @@
 
   @media (min-width: 768px) {
     .marquee-logo-img {
-      height: 20px;
+      height: 40px;
     }
   }
 
@@ -361,6 +361,12 @@
 
 [data-theme="dark"] #hero .hero-portrait-frame {
   border-color: var(--border-card);
+}
+
+:root:not([data-theme="dark"]) #hero .marquee-logo-img[src*="vercel.svg"],
+:root:not([data-theme="dark"]) #hero .marquee-logo-img[src*="framer.svg"],
+:root:not([data-theme="dark"]) #hero .marquee-logo-img[src*="Cursor.svg"] {
+  filter: brightness(0);
 }
 
 [data-theme="dark"] #hero .marquee-logo-img {

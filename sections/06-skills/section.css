@@ -9,23 +9,16 @@
 
   .skills-statement-grid {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: clamp(24px, 4vw, 64px);
+    grid-template-columns: 1fr;
     align-items: center;
   }
 
-  .expertise-number {
-    font-family: var(--font-primary);
-    font-weight: 400;
-    font-size: clamp(92px, 16vw, 240px);
-    line-height: 86%;
-    letter-spacing: -0.08em;
-    color: var(--text-main);
-    user-select: none;
+  .skills-statement-right {
+    max-width: 100%;
   }
 
-  .skills-statement-right {
-    max-width: 780px;
+  .skills-statement-br {
+    display: none;
   }
 
   .skills-statement-title {
@@ -35,6 +28,16 @@
     line-height: 116%;
     letter-spacing: -0.045em;
     color: var(--text-main);
+  }
+
+  @media (min-width: 1024px) {
+    .skills-statement-title {
+      font-size: clamp(28px, 2.55vw, 46px);
+    }
+
+    .skills-statement-br {
+      display: inline;
+    }
   }
 
   .skills-statement-title em {
@@ -243,11 +246,6 @@
   }
 
   @media (max-width: 767px) {
-    .skills-statement-grid {
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-
     .skills-matrix-grid {
       grid-template-columns: 1fr;
     }
