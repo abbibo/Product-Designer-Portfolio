@@ -4,9 +4,7 @@
   "order": [
     "supergig",
     "zaptockz-crm",
-    "supercharger",
-    "ese-agency",
-    "dark-redone"
+    "supercharger"
   ],
   "studies": {
     "supergig": {
@@ -34,24 +32,6 @@
       "year": "2026",
       "status": "published",
       "updatedAt": "2026-12-07T19:06:23.906Z",
-      "revision": 1
-    },
-    "ese-agency": {
-      "id": "ese-agency",
-      "title": "Ese Agency",
-      "category": "Creative Studio • Web",
-      "year": "2026",
-      "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.881Z",
-      "revision": 1
-    },
-    "dark-redone": {
-      "id": "dark-redone",
-      "title": "Dark RedOne",
-      "category": "Enterprise B2B • Hardware Portal",
-      "year": "2026",
-      "status": "published",
-      "updatedAt": "2026-12-05T12:23:06.901Z",
       "revision": 1
     }
   }

@@ -99,6 +99,8 @@
     z-index: 2;
     width: 100%;
     max-width: min(1344px, 92vw);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
     background: var(--canvas);
     border: 1px solid var(--border-card);
     color: var(--text-main);
@@ -182,6 +184,21 @@
     .life-board-shell .reg-bracket--tr { top: 8px; right: 8px; }
     .life-board-shell .reg-bracket--bl { bottom: 8px; left: 8px; }
     .life-board-shell .reg-bracket--br { bottom: 8px; right: 8px; }
+  }
+
+  @media (max-height: 560px) {
+    .life-lightbox {
+      padding: 12px;
+    }
+
+    .life-lb-media,
+    .life-lb-media img {
+      max-height: 56dvh;
+    }
+
+    .life-lb-meta {
+      padding: 14px 18px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

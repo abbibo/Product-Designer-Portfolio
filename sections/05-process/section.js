@@ -98,6 +98,8 @@ export function mount(sectionEl, ctx) {
   const cards = Array.from(sectionEl.querySelectorAll('[data-process-card]'));
   const stepButtons = Array.from(sectionEl.querySelectorAll('[data-process-step-btn]'));
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const shortViewportQuery = window.matchMedia ? window.matchMedia('(max-height: 520px)') : null;
+  const isStaticLayout = () => Boolean((reducedMotionQuery && reducedMotionQuery.matches) || (shortViewportQuery && shortViewportQuery.matches));
 
   if (!trackEl || !stickyEl || !wheelEl || cards.length !== 4) {
     ctx.registerSection(meta, sectionEl);
@@ -109,8 +111,7 @@ export function mount(sectionEl, ctx) {
   let lastProgress = -1;
 
   function applyVisualState(progress) {
-    const isReduced = reducedMotionQuery && reducedMotionQuery.matches;
-    if (isReduced) {
+    if (isStaticLayout()) {
       wheelEl.style.transform = '';
       cards.forEach((card) => {
         card.style.opacity = '';
@@ -176,11 +177,10 @@ export function mount(sectionEl, ctx) {
 
   function scrollToStep(stepIdx) {
     const clampedIdx = Math.max(0, Math.min(3, stepIdx));
-    const isReduced = reducedMotionQuery && reducedMotionQuery.matches;
 
     ctx.audio?.click();
 
-    if (isReduced) {
+    if (isStaticLayout()) {
       const card = cards[clampedIdx];
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
@@ -214,6 +214,9 @@ export function mount(sectionEl, ctx) {
   if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
     reducedMotionQuery.addEventListener('change', onResizeOrMotion);
   }
+  if (shortViewportQuery && shortViewportQuery.addEventListener) {
+    shortViewportQuery.addEventListener('change', onResizeOrMotion);
+  }
 
   updateFromScroll(true);
 
@@ -223,6 +226,9 @@ export function mount(sectionEl, ctx) {
     window.removeEventListener('load', onResizeOrMotion);
     if (reducedMotionQuery && reducedMotionQuery.removeEventListener) {
       reducedMotionQuery.removeEventListener('change', onResizeOrMotion);
+    }
+    if (shortViewportQuery && shortViewportQuery.removeEventListener) {
+      shortViewportQuery.removeEventListener('change', onResizeOrMotion);
     }
     if (rafId !== null) cancelAnimationFrame(rafId);
     buttonHandlers.forEach(({ btn, handler }) => btn.removeEventListener('click', handler));

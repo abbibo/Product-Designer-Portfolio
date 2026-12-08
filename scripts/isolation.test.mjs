@@ -41,7 +41,7 @@ function makeEventBus() {
 
 test('SuperGIG module structure, ordering, explicit standard card layout, and assets remain intact', () => {
   const manifest = JSON.parse(fs.readFileSync(CMS_PATHS.caseStudiesManifest, 'utf8'));
-  assert.ok(Array.isArray(manifest.studies) && manifest.studies.length >= 5);
+  assert.ok(Array.isArray(manifest.studies) && manifest.studies.length >= 3);
   assert.equal(manifest.studies[0].id, 'supergig');
 
   const sgDir = path.join(CMS_PATHS.caseStudiesDir, 'supergig');

@@ -34,6 +34,7 @@ export function mount(headerEl, ctx) {
     document.body.style.overflow = '';
   }
 
+  let onResize = null;
   if (trigger && menu) {
     trigger.addEventListener('click', () => {
       const isExp = trigger.getAttribute('aria-expanded') === 'true';
@@ -49,6 +50,13 @@ export function mount(headerEl, ctx) {
         trigger.focus();
       }
     });
+
+    onResize = () => {
+      if (window.innerWidth > 1080 && menu.classList.contains('active')) {
+        closeMenu();
+      }
+    };
+    window.addEventListener('resize', onResize, { passive: true });
   }
 
   // Adaptive ScrollSpy automatically tracks whichever sections are mounted in <main> plus footer contact
@@ -67,5 +75,8 @@ export function mount(headerEl, ctx) {
     pageSections.forEach((s) => spy.observe(s));
   }
 
-  ctx.registerSection(meta, headerEl, () => window.removeEventListener('scroll', onScroll));
+  ctx.registerSection(meta, headerEl, () => {
+    window.removeEventListener('scroll', onScroll);
+    if (onResize) window.removeEventListener('resize', onResize);
+  });
 }

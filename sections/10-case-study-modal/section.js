@@ -76,9 +76,12 @@ export function mount(modalOverlay, ctx) {
       return false;
     }
     const topOffset = targetEl.getBoundingClientRect().top - readerScroll.getBoundingClientRect().top + readerScroll.scrollTop;
+    const stickyBar = modalContent.querySelector('.cs-mobile-sticky-bar');
+    const stickyH = stickyBar && getComputedStyle(stickyBar).display !== 'none' ? stickyBar.offsetHeight : 0;
+    const offsetPad = stickyH > 0 ? stickyH + 16 : 24;
     const prevBehavior = readerScroll.style.scrollBehavior;
     readerScroll.style.scrollBehavior = 'auto';
-    readerScroll.scrollTop = Math.max(0, topOffset - 24);
+    readerScroll.scrollTop = Math.max(0, topOffset - offsetPad);
     readerScroll.style.scrollBehavior = prevBehavior;
     return true;
   }
@@ -173,12 +176,22 @@ export function mount(modalOverlay, ctx) {
     const tocButtons = Array.from(modalContent.querySelectorAll('[data-toc-target]'));
     if (sections.length === 0 || tocButtons.length === 0) return;
 
+    const mobilePillsWrap = modalContent.querySelector('.cs-mobile-pills');
+
     function setActiveSection(secId) {
+      let activeMobilePill = null;
       tocButtons.forEach((btn) => {
         const isMatch = btn.getAttribute('data-toc-target') === secId;
         btn.classList.toggle('is-active', isMatch);
         btn.setAttribute('aria-current', isMatch ? 'true' : 'false');
+        if (isMatch && btn.classList.contains('cs-mobile-pill')) {
+          activeMobilePill = btn;
+        }
       });
+      if (activeMobilePill && mobilePillsWrap) {
+        const targetLeft = activeMobilePill.offsetLeft - (mobilePillsWrap.clientWidth - activeMobilePill.offsetWidth) / 2;
+        mobilePillsWrap.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      }
       if (study && modalOverlay.classList.contains('open')) {
         updateModalDocumentTitle(study, secId);
       }

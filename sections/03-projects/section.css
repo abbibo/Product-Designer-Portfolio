@@ -792,6 +792,31 @@
 
     .project-info-col {
       padding: 8px 12px;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+
+    .mockup-placeholder-slot {
+      padding: 8px 10px;
+      gap: 3px;
+    }
+
+    .mockup-placeholder-kicker {
+      font-size: 9px;
+    }
+
+    .mockup-placeholder-title {
+      font-size: 15px;
+    }
+
+    .mockup-placeholder-desc {
+      display: none;
+    }
+
+    .mockup-placeholder-spec {
+      margin-top: 2px;
+      padding: 2px 8px;
+      font-size: 8.5px;
     }
 
     .project-meta-pill-strip,
@@ -822,6 +847,16 @@
     .project-details-grid,
     .project-stack-tags {
       margin-bottom: 6px;
+    }
+
+    .project-stack-tags {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .project-stack-tags::-webkit-scrollbar {
+      display: none;
     }
 
     .detail-cell {
@@ -856,6 +891,8 @@
     }
 
     .projects-sticky-viewport {
+      flex: none;
+      height: auto;
       overflow: visible;
       display: block;
     }
@@ -878,6 +915,7 @@
 
     .project-editorial-card,
     .project-editorial-card.reverse-grid {
+      flex: 0 0 auto;
       width: 100%;
       height: auto;
     }

@@ -98,6 +98,50 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 720px) {
+  #work .project-editorial-card[data-case-id="zaptockz-crm"] {
+    .zc-card-hud {
+      bottom: 6px;
+      right: 6px;
+      left: 6px;
+      max-width: none;
+      padding: 6px 9px;
+      gap: 1px;
+    }
+
+    .zc-hud-kicker {
+      font-size: 8.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .zc-hud-metric {
+      font-size: 12.5px;
+      line-height: 1.2;
+    }
+
+    .zc-hud-detail {
+      font-size: 10px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+@media (max-width: 374px) {
+  #work .project-editorial-card[data-case-id="zaptockz-crm"] {
+    .mockup-controls-row {
+      max-width: 100%;
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+  }
+}
+
 #case-study-modal[data-case-study="zaptockz-crm"] {
   /* Hero: Responsive Desktop + 360px Phone Duo */
   .zc-hero-duo {
@@ -609,9 +653,6 @@
 
 @media (max-width: 760px) {
   #case-study-modal[data-case-study="zaptockz-crm"] {
-    .cs-hero {
-      padding-top: 132px;
-    }
     .zc-hero-badge {
       display: none;
     }

@@ -31,26 +31,6 @@
       "entryScript": "study.js",
       "isolated": true,
       "enabled": true
-    },
-    {
-      "id": "ese-agency",
-      "title": "Ese Agency",
-      "path": "case-studies/ese-agency",
-      "entryData": "study.json",
-      "entryStyle": "study.css",
-      "entryScript": "study.js",
-      "isolated": true,
-      "enabled": true
-    },
-    {
-      "id": "dark-redone",
-      "title": "Dark RedOne",
-      "path": "case-studies/dark-redone",
-      "entryData": "study.json",
-      "entryStyle": "study.css",
-      "entryScript": "study.js",
-      "isolated": true,
-      "enabled": true
     }
   ]
 }

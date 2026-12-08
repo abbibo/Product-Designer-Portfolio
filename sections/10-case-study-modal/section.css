@@ -425,7 +425,7 @@
   .cs-slide-frame { width: 100%; display: flex; justify-content: center; cursor: zoom-in; }
   .cs-slide-frame.is-browser { border-radius: 0px; overflow: hidden; border: 1px solid var(--cs-border); }
   .cs-slide-frame.is-browser img { width: 100%; height: auto; max-height: 410px; object-fit: cover; }
-  .cs-slide-frame.is-phone { width: 220px; aspect-ratio: 9 / 17.5; border-radius: 24px; padding: 7px; background: #141414; border: 2px solid rgba(255, 255, 255, 0.18); }
+  .cs-slide-frame.is-phone { width: min(220px, 100%); aspect-ratio: 9 / 17.5; border-radius: 24px; padding: 7px; background: #141414; border: 2px solid rgba(255, 255, 255, 0.18); }
   .cs-slide-frame.is-phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
   .cs-slide-frame.is-none img { width: 100%; height: auto; max-height: 420px; object-fit: cover; border-radius: 0px; }
   .cs-slide-meta { text-align: center; max-width: 58ch; }
@@ -442,9 +442,11 @@
   .cs-carousel-arrow:hover { border-color: var(--cs-ink-strong); }
   .cs-carousel-dots { display: flex; gap: 8px; align-items: center; }
   .cs-carousel-dot {
+    position: relative;
     width: 8px; height: 8px; border-radius: 100px; background: var(--cs-muted); opacity: 0.35;
     transition: all 0.25s ease;
   }
+  .cs-carousel-dot::after { content: ''; position: absolute; inset: -12px -8px; }
   .cs-carousel-dot.is-active { width: 22px; opacity: 1; background: var(--cs-ink-strong); }
 
   .cs-image-showcase { display: flex; flex-direction: column; gap: 10px; }
@@ -775,7 +777,7 @@
 
   /* Attachments & Missing Asset Reader Primitives */
   .cs-attachments-block { display: flex; flex-direction: column; gap: 12px; }
-  .cs-attachments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .cs-attachments-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
   .cs-attachment-card {
     display: flex; align-items: center; gap: 12px; padding: 14px 16px;
     border: 1px solid var(--cs-border); background: var(--cs-card);
@@ -839,8 +841,9 @@
   }
   .cs-lightbox.is-open { display: flex; }
   .cs-lightbox-close {
-    position: absolute; top: 20px; right: 24px; width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14); color: #FFFFFF; font-size: 24px; display: grid; place-items: center;
+    position: absolute; top: 20px; right: 24px; z-index: 2; width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(15, 16, 19, 0.72); border: 1px solid rgba(255, 255, 255, 0.25); backdrop-filter: blur(8px);
+    color: #FFFFFF; font-size: 24px; display: grid; place-items: center;
   }
   .cs-lightbox-figure { max-width: min(1100px, 92vw); max-height: 86vh; display: flex; flex-direction: column; gap: 10px; align-items: center; }
   .cs-lightbox-img { max-width: 100%; max-height: 74vh; border-radius: 0px; object-fit: contain; }
@@ -861,15 +864,23 @@
     .cs-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 760px) {
-    .cs-hero { min-height: 360px; padding: 76px 16px 36px; }
+    .cs-hero { min-height: 360px; padding: 0 0 36px; justify-content: flex-start; }
+    .cs-topbar {
+      position: relative; width: 100%; padding: 14px 16px 12px; gap: 8px; flex-wrap: wrap;
+      background: transparent;
+    }
+    .cs-topbar-left, .cs-topbar-right { gap: 6px; }
+    .cs-topbar-btn { white-space: nowrap; padding: 7px 11px; font-size: 11px; gap: 5px; }
+    .cs-hero-stage { padding: 12px 16px 0; margin: auto 0; }
     .cs-hero-triple { gap: 10px; }
-    .cs-phone-mockup { border-radius: 20px; padding: 5px; }
+    .cs-phone-mockup { width: clamp(96px, 28vw, 240px); border-radius: 20px; padding: 5px; }
     .cs-phone-mockup img { border-radius: 15px; }
     .cs-step-grid, .cs-media-grid, .cs-split-grid, .cs-metadata-grid { grid-template-columns: 1fr; }
     .cs-media-grid.is-phone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .cs-meta-col { border-right: none; border-bottom: 1px solid var(--cs-border); }
     .cs-meta-col:last-child { border-bottom: none; }
     .cs-topbar-brand { display: none; }
+    .cs-lightbox-close { top: 12px; right: 12px; }
   }
 }
 

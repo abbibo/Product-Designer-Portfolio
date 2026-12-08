@@ -1,8 +1,0 @@
-/* [CASE STUDY: ese-agency] Isolated Styles */
-#case-study-modal[data-case-study="ese-agency"] {
-  /* Study-scoped reader overrides */
-}
-
-#work .project-editorial-card[data-case-id="ese-agency"] {
-  /* Study-scoped card overrides */
-}

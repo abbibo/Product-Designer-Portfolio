@@ -125,20 +125,20 @@ test('caseStudiesStore CRUD, drag-and-drop moves, undo/redo, missing-asset detec
     missingReferences: diskState.missingReferences
   });
 
-  assert.equal(store.getAll().length, 5);
+  assert.equal(store.getAll().length, 3);
   assert.equal(store.scanMissingAssets().length, 0);
 
   // Create appends by default so SuperGIG remains pinned at index 0; position: 'start' is opt-in
   const created = store.createCaseStudy('editorial', { title: 'Test CMS Study', category: 'Test • UI' });
-  assert.equal(store.getAll().length, 6);
+  assert.equal(store.getAll().length, 4);
   assert.equal(store.getAll()[0].id, 'supergig');
-  assert.equal(store.getAll()[5].id, created.id);
+  assert.equal(store.getAll()[3].id, created.id);
 
   const prepended = store.createCaseStudy('blank', { title: 'Front Study', position: 'start' });
-  assert.equal(store.getAll().length, 7);
+  assert.equal(store.getAll().length, 5);
   assert.equal(store.getAll()[0].id, prepended.id);
   store.undo(); // Undo prepended study so subsequent checks run cleanly on created
-  assert.equal(store.getAll().length, 6);
+  assert.equal(store.getAll().length, 4);
 
   // Reorder section & block
   const beforeOrder = store.getById(created.id).sections.map((s) => s.id);
@@ -221,7 +221,7 @@ test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF uploa
     // 2. State
     const state = await fetch(`${baseUrl}/__api/cms/state`).then((r) => r.json());
     assert.equal(state.ok, true);
-    assert.equal(state.studies.length, 5);
+    assert.equal(state.studies.length, 3);
 
     // 3. Upload PNG binary (1x1 valid PNG) scoped to supergig subfolder
     const png1x1 = Buffer.from(
@@ -321,7 +321,7 @@ test('CMS HTTP API endpoints handle health, state, draft, binary image/PDF uploa
     syncAssetsToAa();
   }
 
-  assert.equal(readAllPublishedStudies().studies.length, 5);
+  assert.equal(readAllPublishedStudies().studies.length, 3);
 });
 
 test('caseStudyStudio renders all 5 tabs and all 14 block types without errors', () => {

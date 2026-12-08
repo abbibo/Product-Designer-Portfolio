@@ -240,6 +240,50 @@
   }
 }
 
+@media (max-width: 767px) and (max-height: 720px) {
+  #work .project-editorial-card[data-case-id="supercharger"] {
+    .sc-card-stage {
+      padding: 6px 10px;
+      gap: 8px;
+    }
+
+    .sc-card-hud {
+      width: 60%;
+      padding: 6px 8px;
+      gap: 2px;
+    }
+
+    .sc-hud-kicker {
+      font-size: 8.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sc-hud-metric {
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    .sc-hud-detail {
+      font-size: 9.5px;
+      line-height: 1.25;
+      -webkit-line-clamp: 2;
+    }
+  }
+}
+
+@media (max-width: 374px) {
+  #work .project-editorial-card[data-case-id="supercharger"] {
+    .mockup-controls-row {
+      max-width: 100%;
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+  }
+}
+
 /* =========================================================================
    CASE STUDY MODAL READER (#case-study-modal[data-case-study="supercharger"])
    ========================================================================= */
