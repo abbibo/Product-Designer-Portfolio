@@ -65,6 +65,22 @@
     display: block;
   }
 
+  [data-cs-blk-id="sg-live-test-link"] .cs-attachment-card {
+    border-color: var(--cs-border-strong);
+  }
+
+  [data-cs-blk-id="sg-live-test-link"] .cs-attachment-link {
+    background: var(--cs-pill-bg);
+    color: var(--cs-pill-ink);
+    border-color: var(--cs-border-strong);
+    padding: 8px 16px;
+    font-weight: 500;
+  }
+
+  [data-cs-blk-id="sg-live-test-link"] .cs-attachment-link:hover {
+    opacity: 0.9;
+  }
+
   @media (max-width: 760px) {
     .cs-topbar {
       background: #14161A;

@@ -13,7 +13,7 @@
     "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
     "image": "images/supergig/hero-presentation-mockup.png",
     "imageAlt": "SuperGIG presentation mockup showcasing 4 mobile UI screens",
-    "urlBar": "supergig.in/case-study",
+    "urlBar": "super-gig.vercel.app",
     "roleLabel": "UI/UX Product Designer",
     "impactLabel": "Ecosystem",
     "impactValue": "390px Mobile + 1280px Ops",
@@ -31,9 +31,9 @@
     "layout": "single-frame",
     "backdropImage": "images/supergig/hero-presentation-mockup.png",
     "accentColor": "#7D39EB",
-    "urlBar": "supergig.in/case-study",
-    "ctaLabel": "Explore Core Screens",
-    "ctaUrl": "#ui-designs",
+    "urlBar": "super-gig.vercel.app",
+    "ctaLabel": "Test Live App",
+    "ctaUrl": "https://super-gig.vercel.app",
     "frames": [
       {
         "image": "images/supergig/hero-presentation-mockup.png",
@@ -50,6 +50,19 @@
       "heading": "SuperGIG — Designing a Better Shift-Based Gig Marketplace",
       "variant": "default",
       "blocks": [
+        {
+          "id": "sg-live-test-link",
+          "type": "attachments",
+          "title": "Test Live Product",
+          "items": [
+            {
+              "id": "sg-live-app",
+              "title": "SuperGIG Live Web App",
+              "caption": "Test the live product directly at https://super-gig.vercel.app",
+              "url": "https://super-gig.vercel.app"
+            }
+          ]
+        },
         {
           "id": "sg-ov-p1",
           "type": "paragraph",
