@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-09T11:06:06.205Z",
+  "updatedAt": "2026-12-09T15:16:22.161Z",
   "order": [
     "supergig",
     "zaptockz-crm",
@@ -13,8 +13,8 @@
       "category": "Gig Marketplace • 3-Role Staffing",
       "year": "2026",
       "status": "published",
-      "updatedAt": "2026-12-09T11:06:03.659Z",
-      "revision": 23
+      "updatedAt": "2026-12-09T12:03:40.048Z",
+      "revision": 26
     },
     "zaptockz-crm": {
       "id": "zaptockz-crm",

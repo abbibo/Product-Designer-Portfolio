@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-08T18:48:14.276Z",
+  "updatedAt": "2026-12-09T15:16:22.236Z",
   "assets": [
     {
       "id": "ast-04a236e1f7f0",
@@ -1911,6 +1911,42 @@
       "updatedAt": "2026-12-02T16:22:47.427Z"
     },
     {
+      "id": "ast-6282332fb158",
+      "path": "images/supergig/hero-presentation-mockup.jpg",
+      "filename": "hero-presentation-mockup.jpg",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/jpeg",
+      "size": 264709,
+      "width": 1740,
+      "height": 960,
+      "alt": "hero presentation mockup",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": false,
+      "createdAt": "2026-12-09T11:56:11.327Z",
+      "updatedAt": "2026-12-09T12:04:55.816Z"
+    },
+    {
+      "id": "ast-126b876c1ee5",
+      "path": "images/supergig/hero-presentation-mockup.png",
+      "filename": "hero-presentation-mockup.png",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/png",
+      "size": 95214,
+      "width": null,
+      "height": null,
+      "alt": "hero presentation mockup",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": true,
+      "createdAt": "2026-12-09T12:26:06.115Z",
+      "updatedAt": "2026-12-09T12:24:19.524Z"
+    },
+    {
       "id": "ast-2a52c6237d9a",
       "path": "images/supergig/hero-seeker-dashboard.png",
       "filename": "hero-seeker-dashboard.png",
@@ -2467,6 +2503,24 @@
       "existsOnDisk": true,
       "createdAt": "2026-12-04T20:30:15.571Z",
       "updatedAt": "2026-12-04T20:27:56.598Z"
+    },
+    {
+      "id": "ast-17a882b243e5",
+      "path": "images/supergig/whatsapp-gig-groups.jpg",
+      "filename": "whatsapp-gig-groups.jpg",
+      "folder": "images/supergig",
+      "kind": "image",
+      "mimeType": "image/jpeg",
+      "size": 158638,
+      "width": 1024,
+      "height": 564,
+      "alt": "whatsapp gig groups",
+      "tags": [],
+      "isResponsiveVariant": false,
+      "uploaded": false,
+      "existsOnDisk": true,
+      "createdAt": "2026-12-09T15:16:09.158Z",
+      "updatedAt": "2026-12-09T15:14:44.636Z"
     },
     {
       "id": "ast-6bfff7ace4dc",

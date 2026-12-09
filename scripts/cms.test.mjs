@@ -35,9 +35,10 @@ test('cmsValidator normalizes, preserves custom fields, validates, and scans ass
   assert.ok(supergig, 'SuperGIG study must exist in seed');
 
   const norm = validator.normalizeStudy(supergig);
-  assert.equal(norm.card.mockupPlaceholder, true);
-  assert.equal(norm.hero.layout, 'mockup-placeholder');
-  assert.equal(norm.hero.slotDimensions, '1740 × 960 px (16:9)');
+  assert.equal(norm.card.mockupPlaceholder, false);
+  assert.equal(norm.card.image, 'images/supergig/hero-presentation-mockup.png');
+  assert.equal(norm.hero.layout, 'single-frame');
+  assert.equal(norm.hero.frames[0]?.image, 'images/supergig/hero-presentation-mockup.png');
   assert.equal(norm.status, 'published');
 
   const valOk = validator.validateStudy(norm);

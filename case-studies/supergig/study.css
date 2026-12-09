@@ -11,8 +11,86 @@
     display: block;
     border-radius: 0px;
   }
+
+  .cs-hero {
+    min-height: 0;
+    padding: 86px clamp(20px, 4vw, 48px) 40px;
+    background: #EFEED9;
+  }
+
+  .cs-topbar {
+    background: #14161A;
+  }
+
+  .cs-hero-backdrop,
+  .cs-hero-scrim {
+    display: none;
+  }
+
+  .cs-hero-stage {
+    width: 100%;
+    max-width: 1024px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .cs-hero-single {
+    width: fit-content;
+    max-width: min(100%, 1024px);
+    margin: 0 auto;
+    border: none;
+    background: #EFEED9;
+  }
+
+  .cs-hero-single img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    display: block;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  #cs-sec-problem .cs-image-wrap {
+    background: #EFEED9;
+    border-color: var(--cs-border);
+  }
+
+  #cs-sec-problem .cs-image-wrap img {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+    display: block;
+  }
+
+  @media (max-width: 760px) {
+    .cs-topbar {
+      background: #14161A;
+    }
+
+    .cs-hero {
+      min-height: 0;
+      padding: 0 0 24px;
+    }
+
+    .cs-hero-stage {
+      padding: 16px 16px 0;
+      margin: 0;
+    }
+  }
 }
 
 #work .project-editorial-card[data-case-id="supergig"] {
-  /* SuperGIG gallery card uses standard architectural slot layout */
+  .mockup-browser-body {
+    background: #EFEED9;
+  }
+
+  .mockup-project-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
 }

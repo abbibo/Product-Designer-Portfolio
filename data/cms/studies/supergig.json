@@ -11,8 +11,8 @@
   "duration": "390px Mobile + 1280px Ops",
   "card": {
     "summary": "Designing shift integrity, fair pay, and multi-role trust for an Indian short-term staffing marketplace across Job Seekers, Job Creators, and Operations Admins.",
-    "image": "",
-    "imageAlt": "SuperGIG presentation mockup slot",
+    "image": "images/supergig/hero-presentation-mockup.png",
+    "imageAlt": "SuperGIG presentation mockup showcasing 4 mobile UI screens",
     "urlBar": "supergig.in/case-study",
     "roleLabel": "UI/UX Product Designer",
     "impactLabel": "Ecosystem",
@@ -25,26 +25,20 @@
     ],
     "hudType": "none",
     "layout": "standard",
-    "mockupPlaceholder": true,
-    "placeholderLabel": "SuperGIG presentation mockup",
-    "placeholderNote": "Add a custom showcase mockup here (1740 × 960 px). Live screens, flows, and V2 explorations open inside the case study."
+    "mockupPlaceholder": false
   },
   "hero": {
-    "layout": "mockup-placeholder",
-    "backdropImage": "",
+    "layout": "single-frame",
+    "backdropImage": "images/supergig/hero-presentation-mockup.png",
     "accentColor": "#7D39EB",
     "urlBar": "supergig.in/case-study",
     "ctaLabel": "Explore Core Screens",
     "ctaUrl": "#ui-designs",
-    "placeholderTitle": "SuperGIG presentation mockup",
-    "placeholderNote": "Space reserved for a custom presentation mockup. Add an asset in Customize Studio to display it here. All 9 chapters and 27 visuals appear below.",
-    "slotDimensions": "1740 × 960 px (16:9)",
-    "captureSummary": "9 chapters • 27 visuals below",
     "frames": [
       {
-        "image": "",
-        "caption": "Reserved presentation mockup slot",
-        "deviceLabel": "Mockup slot"
+        "image": "images/supergig/hero-presentation-mockup.png",
+        "caption": "SuperGIG presentation mockup — Landing, Choose Your Journey, Seeker Home, and Browse Gigs",
+        "deviceLabel": "SuperGIG presentation mockup"
       }
     ]
   },
@@ -214,10 +208,10 @@
           "id": "blk-mx9hkhtj-h2tf",
           "type": "image-showcase",
           "title": "",
-          "image": "images/cdn/69c770d5c2abd7bc03bd4690_Work_1.jpg",
-          "frame": "browser",
+          "image": "images/supergig/whatsapp-gig-groups.jpg",
+          "frame": "none",
           "fit": "cover",
-          "caption": "Full-width product showcase visual with subtle editorial framing."
+          "caption": "Field reference from local Bengaluru & Kerala gig WhatsApp groups — staffing leads arrive as unstructured chat blasts bundling headcount, reporting times, 12-hour duty, spot pay (₹1,000–₹1,100), grooming, and ID rules with no eligibility gating or application tracking."
         },
         {
           "id": "blk-mxak9sp6-dcdq",
@@ -865,8 +859,8 @@
     }
   ],
   "status": "published",
-  "updatedAt": "2026-12-09T11:06:03.659Z",
-  "revision": 23,
+  "updatedAt": "2026-12-09T12:03:40.048Z",
+  "revision": 26,
   "attachments": [],
   "_partial": false
 }

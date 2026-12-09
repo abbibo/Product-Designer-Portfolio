@@ -52,9 +52,10 @@ test('SuperGIG module structure, ordering, explicit standard card layout, and as
   const sg = JSON.parse(fs.readFileSync(path.join(sgDir, 'study.json'), 'utf8'));
   assert.equal(sg.id, 'supergig');
   assert.equal(sg.status, 'published');
-  assert.equal(sg.card.mockupPlaceholder, true);
+  assert.equal(sg.card.mockupPlaceholder, false);
+  assert.equal(sg.card.image, 'images/supergig/hero-presentation-mockup.png');
   assert.equal(sg.card.layout, 'standard');
-  assert.equal(sg.hero.layout, 'mockup-placeholder');
+  assert.equal(sg.hero.layout, 'single-frame');
   assert.equal(sg.sections.length, 9);
   assert.equal(sg.sections[0].navLabel, '1. Overview');
   assert.equal(sg.sections[8].navLabel, '9. Outcomes');
