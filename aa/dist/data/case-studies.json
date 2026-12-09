@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updatedAt": "2026-12-07T19:06:23.918Z",
+  "updatedAt": "2026-12-09T11:06:03.667Z",
   "caseStudies": [
     {
       "id": "supergig",
@@ -115,17 +115,17 @@
                 {
                   "image": "images/supergig/hero-seeker-dashboard.png",
                   "title": "Job Seeker",
-                  "caption": "Status counters, 40% profile prompt & matched shifts."
+                  "caption": "Track applications, complete your profile and discover shifts that match your skills and availability."
                 },
                 {
                   "image": "images/supergig/hero-creator-dashboard.png",
                   "title": "Job Creator",
-                  "caption": "Active (5), pending (2), applicants (9) & hired (8)."
+                  "caption": "Post jobs, review applicants and track hiring activity from one workspace."
                 },
                 {
                   "image": "images/supergig/hero-admin-dashboard.png",
                   "title": "Operations Admin",
-                  "caption": "Users (6), review queue (2), live jobs (5) & bids (9)."
+                  "caption": "Oversee users, review job postings and manage applications across the platform."
                 }
               ]
             }
@@ -408,7 +408,7 @@
             {
               "id": "blk-mx97kiz4-nbwg",
               "type": "paragraph",
-              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation.\n\n01/ Job Seeker - Discover jobs, manage profile information, check eligibility, apply for shifts and track applications.\n02/ Job Creator - Create job postings, manage published jobs, review applicants and track hiring activity.\n03/ Operations Admin - Review job submissions, manage users, monitor marketplace activity and maintain platform standards.\n\nShared Foundation: Authentication, account management, notifications and consistent design patterns support all three workspaces. The information architecture aims to keep navigation focused while allowing users to access the right tools for their role."
+              "text": "SuperGIG is structured around three interconnected workspaces — Seeker, Creator, and Admin. Each workspace has a distinct purpose, navigation system, and set of permissions, while sharing a unified authentication and marketplace foundation.\n\n01/ Job Seeker - Discover jobs, manage profile information, check eligibility, apply for shifts and track applications.\n\n02/ Job Creator - Create job postings, manage published jobs, review applicants and track hiring activity.\n\n03/ Operations Admin - Review job submissions, manage users, monitor marketplace activity and maintain platform standards.\n\nShared Foundation: Authentication, account management, notifications and consistent design patterns support all three workspaces. The information architecture aims to keep navigation focused while allowing users to access the right tools for their role."
             },
             {
               "id": "sg-ia-img",
@@ -869,9 +869,10 @@
         }
       ],
       "status": "published",
-      "updatedAt": "2026-12-05T17:18:46.021Z",
-      "revision": 21,
-      "attachments": []
+      "updatedAt": "2026-12-09T11:06:03.659Z",
+      "revision": 23,
+      "attachments": [],
+      "_partial": false
     },
     {
       "id": "zaptockz-crm",
