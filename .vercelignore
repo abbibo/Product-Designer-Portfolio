@@ -1,0 +1,14 @@
+.git/
+.vercel/
+.vite/
+node_modules/
+aa/
+agent skills/
+components/
+templates/
+scripts/
+*.bak
+*.tmp-*
+data/cms/drafts/
+data/cms/revisions/
+ARCHITECTURE.md
