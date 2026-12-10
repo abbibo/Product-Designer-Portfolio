@@ -8484,6 +8484,15 @@ function mount(modalOverlay, ctx) {
       : `${study.title} | Abey Paul`;
   }
 
+  function scrollReaderToTopInstant() {
+    const prevBehavior = readerScroll.style.scrollBehavior;
+    readerScroll.style.scrollBehavior = 'auto';
+    readerScroll.scrollTop = 0;
+    if (shell) shell.scrollTop = 0;
+    modalOverlay.scrollTop = 0;
+    readerScroll.style.scrollBehavior = prevBehavior;
+  }
+
   function scrollToSectionInstant(secId) {
     if (!secId) {
       readerScroll.scrollTop = 0;
@@ -8658,6 +8667,9 @@ function mount(modalOverlay, ctx) {
     cleanupReaderModule();
 
     const prevScroll = preserveScroll ? readerScroll.scrollTop : 0;
+    if (!preserveScroll && !targetSection) {
+      scrollReaderToTopInstant();
+    }
     const nextStudy = ctx.caseStudies?.getNext(study.id);
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const studyModule = ctx.caseStudyModules?.get(study.id) || null;
@@ -8697,7 +8709,7 @@ function mount(modalOverlay, ctx) {
     } else if (targetSection) {
       scrollToSectionInstant(targetSection);
     } else {
-      readerScroll.scrollTop = 0;
+      scrollReaderToTopInstant();
     }
   }
 
@@ -8782,7 +8794,8 @@ function mount(modalOverlay, ctx) {
       btn.addEventListener('click', () => {
         const nextId = btn.getAttribute('data-cs-next');
         ctx.audio?.chime(true);
-        openCaseStudy(nextId, { keepStudio: studioOpen });
+        scrollReaderToTopInstant();
+        openCaseStudy(nextId, { keepStudio: studioOpen, targetSection: null });
       });
     });
 
@@ -8919,6 +8932,9 @@ function mount(modalOverlay, ctx) {
     lastFocusedEl = options.returnFocusEl || lastFocusedEl || document.activeElement;
     pendingTargetSection = options.targetSection || null;
     userManuallyScrolled = false;
+    if (!pendingTargetSection) {
+      scrollReaderToTopInstant();
+    }
 
     modalOverlay.classList.add('open');
     modalOverlay.setAttribute('aria-hidden', 'false');
@@ -8961,6 +8977,13 @@ function mount(modalOverlay, ctx) {
           scrollToSectionInstant(pendingTargetSection);
         }
       });
+    } else {
+      scrollReaderToTopInstant();
+      requestAnimationFrame(() => {
+        if (!userManuallyScrolled && !pendingTargetSection) {
+          scrollReaderToTopInstant();
+        }
+      });
     }
 
     if (needsStudioAll) {
@@ -8975,8 +8998,7 @@ function mount(modalOverlay, ctx) {
     } catch (_) {}
 
     ctx.audio?.chime(true);
-    if (!pendingTargetSection) readerScroll.focus();
-    else readerScroll.focus({ preventScroll: true });
+    readerScroll.focus({ preventScroll: true });
     ctx.cursor?.rebind();
   }
 
