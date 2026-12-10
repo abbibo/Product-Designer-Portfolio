@@ -1802,6 +1802,7 @@ function createCaseStudyRenderer() {
       currentTheme = 'light',
       inlineEditing = false,
       studioOpen = false,
+      editingEnabled = false,
       carouselIndexMap
     } = state;
     const { resolveImg } = helpers;
@@ -1826,6 +1827,9 @@ function createCaseStudyRenderer() {
       </button>
     `).join('');
 
+    const activeInlineEditing = Boolean(editingEnabled && inlineEditing);
+    const activeStudioOpen = Boolean(editingEnabled && studioOpen);
+
     const sectionsHtml = sections.map((sec, sIdx) => {
       const bandClass = sec.variant === 'callout-band' ? 'cs-section--callout-band' : '';
       const blocks = sec.blocks || [];
@@ -1833,20 +1837,20 @@ function createCaseStudyRenderer() {
         sIdx,
         bIdx,
         totalBlocks: blocks.length,
-        inlineEditing,
+        inlineEditing: activeInlineEditing,
         carouselIndexMap,
         study
       }, helpers)).join('');
-      const inline = (p) => inlineAttr(inlineEditing, p);
+      const inline = (p) => inlineAttr(activeInlineEditing, p);
 
       return `
         <section class="cs-section ${bandClass}" id="cs-sec-${esc(sec.id)}" data-cs-section-id="${esc(sec.id)}">
           <header class="cs-section-head">
-            ${(sec.eyebrow || inlineEditing) ? `<div class="cs-eyebrow" ${inline(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
-            ${(sec.heading || inlineEditing) ? `<h2 class="cs-section-heading" ${inline(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
+            ${(sec.eyebrow || activeInlineEditing) ? `<div class="cs-eyebrow" ${inline(`sec:${sIdx}.eyebrow`)}>${esc(sec.eyebrow)}</div>` : ''}
+            ${(sec.heading || activeInlineEditing) ? `<h2 class="cs-section-heading" ${inline(`sec:${sIdx}.heading`)}>${esc(sec.heading)}</h2>` : ''}
           </header>
           <div class="cs-section-blocks">${blocksHtml}</div>
-          ${inlineEditing ? `
+          ${activeInlineEditing ? `
             <div class="cs-inline-sec-add">
               <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="paragraph">+ Paragraph</button>
               <button type="button" class="cs-inline-add-btn" data-inline-add-blk="${sIdx}" data-blk-type="subheading">+ Subheading</button>
@@ -1885,7 +1889,7 @@ function createCaseStudyRenderer() {
       </section>
     ` : '';
 
-    const inlineBanner = inlineEditing ? `
+    const inlineBanner = activeInlineEditing ? `
       <div class="cs-inline-edit-banner">
         <span><strong>Inline Edit Mode Active</strong> &mdash; Click any heading, paragraph, callout, metric, or caption to edit directly. Changes autosave automatically.</span>
         <button type="button" class="cs-topbar-btn" data-cs-toggle-inline>Done Editing</button>
@@ -1906,12 +1910,14 @@ function createCaseStudyRenderer() {
             <button type="button" class="cs-topbar-btn" data-cs-theme-swap="${nextTheme}" title="Switch Light / Dark Editorial Paper Mode">
               <span>${currentTheme === 'light' ? 'Dark Mode' : 'Paper Light'}</span>
             </button>
-            <button type="button" class="cs-topbar-btn ${inlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
-              <span>${inlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
-            </button>
-            <button type="button" class="cs-topbar-btn ${studioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
-              <span>Studio CMS</span>
-            </button>
+            ${editingEnabled ? `
+              <button type="button" class="cs-topbar-btn ${activeInlineEditing ? 'is-active' : ''}" data-cs-toggle-inline title="Toggle Inline Editing on this Page">
+                <span>${activeInlineEditing ? 'Inline: ON' : 'Inline Edit'}</span>
+              </button>
+              <button type="button" class="cs-topbar-btn ${activeStudioOpen ? 'is-active' : ''}" data-cs-toggle-studio>
+                <span>Studio CMS</span>
+              </button>
+            ` : ''}
             <button type="button" class="cs-topbar-btn" data-cs-close aria-label="Close Case Study">
               <span>ESC &times;</span>
             </button>
@@ -1932,7 +1938,7 @@ function createCaseStudyRenderer() {
         <div class="cs-mobile-bar-top">
           <button type="button" class="cs-mobile-back" data-cs-close>&larr; Back</button>
           <div class="cs-mobile-title">${esc(study.title)}</div>
-          <button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>
+          ${editingEnabled ? `<button type="button" class="cs-mobile-back" data-cs-toggle-studio>CMS</button>` : ''}
         </div>
         <div class="cs-mobile-pills" role="navigation" aria-label="Case Study Chapters">
           ${mobilePillsHtml}
@@ -1963,9 +1969,11 @@ function createCaseStudyRenderer() {
                 ? `<button type="button" class="cs-sidebar-cta" data-toc-target="${esc(ctaUrl.replace(/^#/, ''))}">${esc(study.hero.ctaLabel)}</button>`
                 : `<a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" class="cs-sidebar-cta">${esc(study.hero.ctaLabel)} &nearr;</a>`
             ) : ''}
-            <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
-              <span>Open Case Study CMS</span>
-            </button>
+            ${editingEnabled ? `
+              <button type="button" class="cs-sidebar-edit-btn" data-cs-toggle-studio>
+                <span>Open Case Study CMS</span>
+              </button>
+            ` : ''}
           </div>
         </aside>
 
@@ -1994,7 +2002,7 @@ function createCaseStudyRenderer() {
               <div class="cs-footer-col-label">Navigate</div>
               <div class="cs-footer-links">
                 <button type="button" class="cs-footer-link" data-cs-close>All Case Studies</button>
-                <button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>
+                ${editingEnabled ? `<button type="button" class="cs-footer-link" data-cs-toggle-studio>Open Case Study CMS</button>` : ''}
               </div>
             </div>
             <div>
@@ -8432,6 +8440,7 @@ function mount(modalOverlay, ctx) {
 
   if (!modalContent || !readerScroll) return;
 
+  const CMS_EDITING_ENABLED = false;
   const baseDocTitle = document.title;
   let activeStudyId = null;
   let studioOpen = false;
@@ -8521,7 +8530,7 @@ function mount(modalOverlay, ctx) {
     return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${dimAttrs}${extraAttrs} />`;
   }
 
-  const studio = typeof ctx.createStudio === 'function'
+  const studio = (CMS_EDITING_ENABLED && typeof ctx.createStudio === 'function')
     ? ctx.createStudio(ctx, {
         onMutate(studyId) {
           if (studyId === activeStudyId && !isTypingInline) {
@@ -8555,7 +8564,7 @@ function mount(modalOverlay, ctx) {
     : null;
 
   function setStudioOpen(open, tab = null) {
-    studioOpen = Boolean(open);
+    studioOpen = CMS_EDITING_ENABLED ? Boolean(open) : false;
     if (!studioOpen) blurFocusedDescendant(studioDrawer);
     shell?.classList.toggle('has-studio', studioOpen);
     studioDrawer?.setAttribute('aria-hidden', studioOpen ? 'false' : 'true');
@@ -8569,7 +8578,7 @@ function mount(modalOverlay, ctx) {
   }
 
   function setInlineEditing(val) {
-    inlineEditing = Boolean(val);
+    inlineEditing = CMS_EDITING_ENABLED ? Boolean(val) : false;
     modalOverlay.classList.toggle('is-inline-editing', inlineEditing);
     if (activeStudyId) {
       renderCaseStudyView(activeStudyId, { preserveScroll: true });
@@ -8660,6 +8669,7 @@ function mount(modalOverlay, ctx) {
         currentTheme,
         inlineEditing,
         studioOpen,
+        editingEnabled: CMS_EDITING_ENABLED,
         carouselIndexMap
       },
       {
@@ -8916,7 +8926,7 @@ function mount(modalOverlay, ctx) {
     modalContent.setAttribute('data-case-study', targetId);
     document.body.style.overflow = 'hidden';
 
-    const needsStudioAll = Boolean(options.openStudio || options.keepStudio);
+    const needsStudioAll = CMS_EDITING_ENABLED && Boolean(options.openStudio || options.keepStudio);
     const initialStudy = ctx.caseStudies?.getById(targetId);
     const hasLoadedStudy = Boolean(initialStudy && !initialStudy._partial);
     const hasLoadedMod = Boolean(!ctx.caseStudyModules || ctx.caseStudyModules.get(targetId));
@@ -9006,6 +9016,7 @@ function mount(modalOverlay, ctx) {
   });
 
   ctx.events.on('case-study:studio', (payload = {}) => {
+    if (!CMS_EDITING_ENABLED) return;
     const first = ctx.caseStudies?.getAll()[0];
     openCaseStudy(payload.id || activeStudyId || first?.id, {
       openStudio: true,

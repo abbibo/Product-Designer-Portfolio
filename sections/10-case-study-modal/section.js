@@ -22,6 +22,7 @@ export function mount(modalOverlay, ctx) {
 
   if (!modalContent || !readerScroll) return;
 
+  const CMS_EDITING_ENABLED = false;
   const baseDocTitle = document.title;
   let activeStudyId = null;
   let studioOpen = false;
@@ -111,7 +112,7 @@ export function mount(modalOverlay, ctx) {
     return `<img src="${esc(resolved)}" data-raw-src="${esc(rawSrc)}" alt="${esc(alt)}" ${dimAttrs}${extraAttrs} />`;
   }
 
-  const studio = typeof ctx.createStudio === 'function'
+  const studio = (CMS_EDITING_ENABLED && typeof ctx.createStudio === 'function')
     ? ctx.createStudio(ctx, {
         onMutate(studyId) {
           if (studyId === activeStudyId && !isTypingInline) {
@@ -145,7 +146,7 @@ export function mount(modalOverlay, ctx) {
     : null;
 
   function setStudioOpen(open, tab = null) {
-    studioOpen = Boolean(open);
+    studioOpen = CMS_EDITING_ENABLED ? Boolean(open) : false;
     if (!studioOpen) blurFocusedDescendant(studioDrawer);
     shell?.classList.toggle('has-studio', studioOpen);
     studioDrawer?.setAttribute('aria-hidden', studioOpen ? 'false' : 'true');
@@ -159,7 +160,7 @@ export function mount(modalOverlay, ctx) {
   }
 
   function setInlineEditing(val) {
-    inlineEditing = Boolean(val);
+    inlineEditing = CMS_EDITING_ENABLED ? Boolean(val) : false;
     modalOverlay.classList.toggle('is-inline-editing', inlineEditing);
     if (activeStudyId) {
       renderCaseStudyView(activeStudyId, { preserveScroll: true });
@@ -250,6 +251,7 @@ export function mount(modalOverlay, ctx) {
         currentTheme,
         inlineEditing,
         studioOpen,
+        editingEnabled: CMS_EDITING_ENABLED,
         carouselIndexMap
       },
       {
@@ -506,7 +508,7 @@ export function mount(modalOverlay, ctx) {
     modalContent.setAttribute('data-case-study', targetId);
     document.body.style.overflow = 'hidden';
 
-    const needsStudioAll = Boolean(options.openStudio || options.keepStudio);
+    const needsStudioAll = CMS_EDITING_ENABLED && Boolean(options.openStudio || options.keepStudio);
     const initialStudy = ctx.caseStudies?.getById(targetId);
     const hasLoadedStudy = Boolean(initialStudy && !initialStudy._partial);
     const hasLoadedMod = Boolean(!ctx.caseStudyModules || ctx.caseStudyModules.get(targetId));
@@ -596,6 +598,7 @@ export function mount(modalOverlay, ctx) {
   });
 
   ctx.events.on('case-study:studio', (payload = {}) => {
+    if (!CMS_EDITING_ENABLED) return;
     const first = ctx.caseStudies?.getAll()[0];
     openCaseStudy(payload.id || activeStudyId || first?.id, {
       openStudio: true,

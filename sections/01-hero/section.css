@@ -74,12 +74,12 @@
   .hero-role-headline {
     font-family: var(--font-primary);
     font-weight: 400;
-    font-size: clamp(35.2px, 4.08vw, 62.4px);
+    font-size: clamp(24px, 3.25vw, 56px);
     line-height: 1.15;
     letter-spacing: -0.04em;
     color: var(--text-main);
     margin: clamp(12px, 1.4vw, 22px) 0 0;
-    text-wrap: balance;
+    white-space: nowrap;
   }
 
   .hero-role-headline em {
@@ -237,7 +237,8 @@
     }
 
     .hero-role-headline {
-      font-size: clamp(32px, 3.76vw, 51.2px);
+      font-size: clamp(22px, 3.05vw, 38px);
+      white-space: nowrap;
     }
 
     .hero-ctas-group .btn-primary-pill,
@@ -253,21 +254,35 @@
     padding-top: calc(var(--layout-navbar-height) + 24px);
 
     .hero-telemetry-bar {
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .hero-split-grid {
       grid-template-columns: 1fr;
-      gap: 28px;
+      gap: 24px;
     }
 
     .hero-main-title {
-      font-size: clamp(76.8px, 14.72vw, 121.6px);
-      white-space: normal;
+      font-size: clamp(64px, 13.5vw, 114px);
+      white-space: nowrap;
+      letter-spacing: -0.055em;
     }
 
     .hero-role-headline {
-      font-size: clamp(35.2px, 6.08vw, 51.2px);
+      font-size: clamp(24px, 4.9vw, 44px);
+      white-space: nowrap;
+      margin-top: 12px;
+    }
+
+    .hero-statement-lead {
+      font-size: clamp(18px, 2.6vw, 24px);
+      line-height: 1.45;
+      margin-top: 16px;
+      max-width: 100%;
+    }
+
+    .hero-ctas-group {
+      margin-top: 24px;
     }
 
     .hero-portrait-frame {
@@ -281,8 +296,41 @@
   }
 
   @media (max-width: 767px) {
+    .hero-telemetry-bar {
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
     .hero-location-pill {
-      font-size: 11.5px;
+      font-size: clamp(9.5px, 2.4vw, 11.5px);
+      white-space: nowrap;
+      letter-spacing: 0.015em;
+      gap: 5px;
+    }
+
+    .hero-main-title {
+      font-size: clamp(52px, 14vw, 96px);
+      white-space: nowrap;
+      letter-spacing: -0.05em;
+    }
+
+    .hero-role-headline {
+      font-size: clamp(16px, 4.95vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+      margin-top: 10px;
+    }
+
+    .hero-statement-lead {
+      font-size: clamp(15px, 3.2vw, 18px);
+      line-height: 1.48;
+      margin-top: 14px;
+    }
+
+    .hero-ctas-group {
+      margin-top: 20px;
+      gap: 10px;
     }
 
     .hero-portrait-frame {
@@ -290,8 +338,10 @@
     }
 
     .marquee {
-      -webkit-mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
-      mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
+      padding-top: 12px;
+      padding-bottom: 12px;
+      -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+      mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
     }
 
     .marquee-track {
@@ -300,38 +350,89 @@
   }
 
   @media (max-width: 479px) {
-    padding-top: 88px;
+    padding-top: 86px;
 
     .hero-telemetry-bar {
+      flex-direction: column;
+      align-items: flex-start;
       gap: 8px;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
+    }
+
+    .hero-section-kicker {
+      font-size: 12px;
+      gap: 8px;
+    }
+
+    .hero-location-pill {
+      align-items: center;
+      gap: 5px;
+      font-size: clamp(7.8px, 2.42vw, 11px);
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .hero-location-pill svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    .hero-split-grid {
+      gap: 22px;
     }
 
     .hero-main-title {
-      font-size: 21.12vw;
+      font-size: clamp(38px, 14.5vw, 68px);
+      white-space: nowrap;
       letter-spacing: -0.05em;
+      line-height: 1;
     }
 
     .hero-role-headline {
-      font-size: clamp(32px, 8.64vw, 41.6px);
+      font-size: clamp(15px, 4.95vw, 23.5px);
+      line-height: 1.16;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+      margin-top: 10px;
+    }
+
+    .hero-statement-lead {
+      font-size: clamp(14.5px, 3.85vw, 16px);
+      line-height: 1.48;
+      margin-top: 12px;
     }
 
     .hero-ctas-group {
       width: 100%;
+      margin-top: 18px;
       gap: 8px;
     }
 
     .hero-ctas-group .btn-primary-pill {
       width: 100%;
+      height: 46px;
+      min-height: 46px;
+      font-size: 14px;
     }
 
     .hero-ctas-group .btn-secondary-pill {
       flex: 1 1 calc(50% - 4px);
+      height: 42px;
+      min-height: 42px;
+      padding: 0 10px;
+      font-size: clamp(12px, 3.4vw, 13.5px);
     }
 
     .hero-portrait-frame {
       border-radius: 10px;
       aspect-ratio: 4 / 3;
+    }
+
+    .hero-marquee-band {
+      margin-top: 22px;
+      padding-top: 4px;
     }
   }
 
