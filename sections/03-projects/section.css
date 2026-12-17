@@ -212,7 +212,7 @@
     width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: x proximity;
     scroll-padding-left: var(--projects-track-pad-x);
     scroll-padding-right: var(--projects-track-pad-x);
     scroll-behavior: auto;
@@ -657,6 +657,10 @@
 
     .projects-step-dots {
       display: none;
+    }
+
+    .projects-sticky-viewport {
+      scroll-snap-type: x mandatory;
     }
 
     .project-editorial-card,

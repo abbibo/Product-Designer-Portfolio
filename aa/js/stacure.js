@@ -7619,8 +7619,7 @@ return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mou
 
   // [03 / SIGNATURE CASE STUDIES] Featured Case Studies
   const Section_projects = (() => {
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Native Horizontal Swipe Case Studies Carousel */
-const meta = {
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Native Horizontal Swipe Case Studies Carousel */const meta = {
   id: 'projects',
   anchor: 'work',
   layerId: 'layer-03-content',
@@ -7630,8 +7629,7 @@ const meta = {
 
 function clamp01(val) {
   return Math.max(0, Math.min(1, val));
-}
-function mount(sectionEl, ctx) {
+}function mount(sectionEl, ctx) {
   if (!sectionEl) return;
 
   const viewportEl = sectionEl.querySelector('[data-projects-viewport]');
@@ -7647,9 +7645,13 @@ function mount(sectionEl, ctx) {
 
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-  const DRAG_THRESHOLD = 6;
-  const FLICK_VELOCITY = 0.35;
+  const DRAG_THRESHOLD = 7;
+  const HORIZONTAL_LOCK_RATIO = 1.25;
+  const FLICK_VELOCITY = 0.32;
   const DRAG_ADVANCE_RATIO = 0.16;
+  const TOUCH_THRESHOLD = 10;
+  const TOUCH_ASSIST_DIST = 56;
+  const TOUCH_ASSIST_VELOCITY = 0.28;
 
   let maxScrollLeft = 0;
   let cardStops = [];
@@ -7661,6 +7663,7 @@ function mount(sectionEl, ctx) {
   let suppressClickTimer = null;
   let suppressNextClick = false;
   let dragState = null;
+  let touchAssist = null;
   let cardCleanups = [];
 
   function cleanupCardInteractions() {
@@ -7983,7 +7986,21 @@ function mount(sectionEl, ctx) {
     });
   }
 
-  // Native horizontal scroll sync & snap lifecycle (touch/trackpad remain 100% native)
+  function getNearestStopIndex(scrollX, stops) {
+    if (stops.length === 0) return 0;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < stops.length; i++) {
+      const dist = Math.abs(stops[i] - scrollX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  // Native horizontal scroll sync & snap lifecycle (touch/trackpad remain 100% passive & native)
   const onViewportScroll = () => scheduleScrollUpdate();
   const onViewportScrollEnd = () => {
     if (snapClearTimer !== null) {
@@ -7993,20 +8010,106 @@ function mount(sectionEl, ctx) {
     viewportEl?.classList.remove('is-snapping');
     updateFromScroll(true);
   };
-  const onUserScrollInterrupt = () => {
+  const onWheelInterrupt = () => {
     if (viewportEl?.classList.contains('is-snapping')) {
       cancelPendingSnap();
     }
   };
+
+  // Passive touch gesture tracker: never calls preventDefault() so vertical page scroll and
+  // horizontal touch panning stay compositor-driven. Assists short intentional horizontal
+  // finger swipes that fall between 56px and native scroll-snap's 50% threshold.
+  const onTouchStart = (e) => {
+    if (!viewportEl || !e.touches || e.touches.length !== 1) return;
+    if (e.target.closest('input, textarea, select')) return;
+
+    const t = e.touches[0];
+    const now = performance.now();
+    touchAssist = {
+      startX: t.clientX,
+      startY: t.clientY,
+      startScrollLeft: viewportEl.scrollLeft,
+      lastX: t.clientX,
+      lastTime: now,
+      velocity: 0,
+      lockedAxis: null
+    };
+  };
+
+  const onTouchMove = (e) => {
+    if (!touchAssist || !e.touches || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touchAssist.startX;
+    const dy = t.clientY - touchAssist.startY;
+
+    if (!touchAssist.lockedAxis) {
+      if (Math.hypot(dx, dy) < TOUCH_THRESHOLD) return;
+      if (Math.abs(dx) > Math.abs(dy) * HORIZONTAL_LOCK_RATIO) {
+        touchAssist.lockedAxis = 'x';
+      } else {
+        touchAssist.lockedAxis = 'y';
+        touchAssist = null;
+        return;
+      }
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - touchAssist.lastTime);
+    const instantV = (t.clientX - touchAssist.lastX) / dt;
+    touchAssist.velocity = dt > 90 ? 0 : (instantV * 0.65 + touchAssist.velocity * 0.35);
+    touchAssist.lastX = t.clientX;
+    touchAssist.lastTime = now;
+  };
+
+  const onTouchEnd = () => {
+    if (!viewportEl || !touchAssist) return;
+    const state = touchAssist;
+    touchAssist = null;
+
+    if (state.lockedAxis !== 'x') return;
+
+    const dx = state.lastX - state.startX;
+    const idleMs = performance.now() - state.lastTime;
+    const velocity = idleMs > 90 ? 0 : state.velocity;
+
+    const localMax = getMaxScrollLeft();
+    if (localMax <= 1) return;
+
+    const snapStops = getSnapStops();
+    if (snapStops.length === 0) return;
+
+    const startStopIdx = getNearestStopIndex(state.startScrollLeft, snapStops);
+    const currentStopIdx = getNearestStopIndex(viewportEl.scrollLeft, snapStops);
+    if (currentStopIdx !== startStopIdx) {
+      return;
+    }
+
+    const isStrongLeftSwipe = dx <= -TOUCH_ASSIST_DIST || (dx < -24 && velocity <= -TOUCH_ASSIST_VELOCITY);
+    const isStrongRightSwipe = dx >= TOUCH_ASSIST_DIST || (dx > 24 && velocity >= TOUCH_ASSIST_VELOCITY);
+
+    if (isStrongLeftSwipe && startStopIdx < snapStops.length - 1) {
+      smoothScrollToLeft(snapStops[startStopIdx + 1], 'smooth');
+    } else if (isStrongRightSwipe && startStopIdx > 0) {
+      smoothScrollToLeft(snapStops[startStopIdx - 1], 'smooth');
+    }
+  };
+
+  const onTouchCancel = () => {
+    touchAssist = null;
+  };
+
   viewportEl?.addEventListener('scroll', onViewportScroll, { passive: true });
   viewportEl?.addEventListener('scrollend', onViewportScrollEnd, { passive: true });
-  viewportEl?.addEventListener('wheel', onUserScrollInterrupt, { passive: true });
-  viewportEl?.addEventListener('touchstart', onUserScrollInterrupt, { passive: true });
+  viewportEl?.addEventListener('wheel', onWheelInterrupt, { passive: true });
+  viewportEl?.addEventListener('touchstart', onTouchStart, { passive: true });
+  viewportEl?.addEventListener('touchmove', onTouchMove, { passive: true });
+  viewportEl?.addEventListener('touchend', onTouchEnd, { passive: true });
+  viewportEl?.addEventListener('touchcancel', onTouchCancel, { passive: true });
 
-  // Desktop mouse click-and-drag only (never intercepts touch or pen swipes)
+  // Desktop mouse & stylus click-and-drag (never intercepts finger touch swipes)
   const onPointerDown = (e) => {
     if (!viewportEl) return;
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || e.button !== 0) return;
     if (e.target.closest('button, a, input, select, textarea, label, [data-card-interactive], .mockup-controls-row')) return;
 
     cancelPendingSnap();
@@ -8030,7 +8133,7 @@ function mount(sectionEl, ctx) {
 
     if (!dragState.lockedAxis) {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+      if (Math.abs(dx) > Math.abs(dy) * HORIZONTAL_LOCK_RATIO) {
         dragState.lockedAxis = 'x';
         dragState.active = true;
         viewportEl.classList.add('is-dragging');
@@ -8048,7 +8151,8 @@ function mount(sectionEl, ctx) {
       e.preventDefault();
       const now = performance.now();
       const dt = Math.max(1, now - dragState.lastTime);
-      dragState.velocity = (e.clientX - dragState.lastX) / dt;
+      const instantV = (e.clientX - dragState.lastX) / dt;
+      dragState.velocity = dt > 90 ? 0 : (instantV * 0.65 + dragState.velocity * 0.35);
       dragState.lastX = e.clientX;
       dragState.lastTime = now;
       viewportEl.scrollLeft = dragState.startScrollLeft - dx;
@@ -8078,26 +8182,10 @@ function mount(sectionEl, ctx) {
     const snapStops = getSnapStops();
     if (snapStops.length === 0) return;
 
-    let startStopIdx = 0;
-    let bestStartDist = Infinity;
-    for (let i = 0; i < snapStops.length; i++) {
-      const dist = Math.abs(snapStops[i] - state.startScrollLeft);
-      if (dist < bestStartDist) {
-        bestStartDist = dist;
-        startStopIdx = i;
-      }
-    }
-
+    const startStopIdx = getNearestStopIndex(state.startScrollLeft, snapStops);
     const currentScrollLeft = viewportEl.scrollLeft;
-    let nearestIdx = 0;
-    let bestEndDist = Infinity;
-    for (let i = 0; i < snapStops.length; i++) {
-      const dist = Math.abs(snapStops[i] - currentScrollLeft);
-      if (dist < bestEndDist) {
-        bestEndDist = dist;
-        nearestIdx = i;
-      }
-    }
+    const nearestIdx = getNearestStopIndex(currentScrollLeft, snapStops);
+    const velocity = (performance.now() - state.lastTime) > 90 ? 0 : state.velocity;
 
     let targetStopIdx = nearestIdx;
     if (!cancelled && targetStopIdx === startStopIdx) {
@@ -8105,9 +8193,9 @@ function mount(sectionEl, ctx) {
       const cards = getCards();
       const refCardW = cards[0]?.offsetWidth || viewportEl.clientWidth * 0.75;
       const advanceDist = Math.min(180, refCardW * DRAG_ADVANCE_RATIO);
-      if (state.velocity < -FLICK_VELOCITY || dragDelta > advanceDist) {
+      if (velocity < -FLICK_VELOCITY || dragDelta > advanceDist) {
         targetStopIdx = Math.min(snapStops.length - 1, startStopIdx + 1);
-      } else if (state.velocity > FLICK_VELOCITY || dragDelta < -advanceDist) {
+      } else if (velocity > FLICK_VELOCITY || dragDelta < -advanceDist) {
         targetStopIdx = Math.max(0, startStopIdx - 1);
       }
     }
@@ -8288,8 +8376,11 @@ function mount(sectionEl, ctx) {
     window.removeEventListener('load', onResizeOrReady);
     viewportEl?.removeEventListener('scroll', onViewportScroll);
     viewportEl?.removeEventListener('scrollend', onViewportScrollEnd);
-    viewportEl?.removeEventListener('wheel', onUserScrollInterrupt);
-    viewportEl?.removeEventListener('touchstart', onUserScrollInterrupt);
+    viewportEl?.removeEventListener('wheel', onWheelInterrupt);
+    viewportEl?.removeEventListener('touchstart', onTouchStart);
+    viewportEl?.removeEventListener('touchmove', onTouchMove);
+    viewportEl?.removeEventListener('touchend', onTouchEnd);
+    viewportEl?.removeEventListener('touchcancel', onTouchCancel);
     viewportEl?.removeEventListener('pointerdown', onPointerDown);
     viewportEl?.removeEventListener('pointermove', onPointerMove);
     viewportEl?.removeEventListener('pointerup', onPointerUp);
