@@ -1,4 +1,4 @@
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Dual-Axis Case Studies Carousel Controller */
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Native Horizontal Swipe Case Studies Carousel */
 export const meta = {
   id: 'projects',
   anchor: 'work',
@@ -26,7 +26,6 @@ export function mount(sectionEl, ctx) {
   const bridgeBtn = sectionEl.querySelector('[data-projects-to-about]');
 
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  const shortViewportQuery = window.matchMedia ? window.matchMedia('(max-height: 560px)') : null;
 
   const DRAG_THRESHOLD = 6;
   const FLICK_VELOCITY = 0.35;
@@ -43,13 +42,8 @@ export function mount(sectionEl, ctx) {
   let suppressNextClick = false;
   let dragState = null;
   let cardCleanups = [];
-  let infoResizeObserver = null;
 
   function cleanupCardInteractions() {
-    if (infoResizeObserver) {
-      infoResizeObserver.disconnect();
-      infoResizeObserver = null;
-    }
     while (cardCleanups.length > 0) {
       const fn = cardCleanups.pop();
       try {
@@ -65,10 +59,6 @@ export function mount(sectionEl, ctx) {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  }
-
-  function isVerticalStackMode() {
-    return Boolean(shortViewportQuery && shortViewportQuery.matches);
   }
 
   function prefersReducedMotion() {
@@ -148,53 +138,6 @@ export function mount(sectionEl, ctx) {
     }, 850);
   }
 
-  function isPointerOnScrollbar(el, clientX) {
-    if (!el || el.scrollHeight <= el.clientHeight + 1) return false;
-    const rect = el.getBoundingClientRect();
-    const scrollbarLeft = rect.left + el.clientLeft + el.clientWidth;
-    return clientX >= scrollbarLeft && clientX <= rect.right + 2;
-  }
-
-  function syncInfoColScrollState(infoCol, cardTitle = 'Case study') {
-    if (!infoCol) return;
-    if (isVerticalStackMode()) {
-      infoCol.removeAttribute('data-scrollable-y');
-      infoCol.removeAttribute('data-can-scroll-up');
-      infoCol.removeAttribute('data-can-scroll-down');
-      infoCol.removeAttribute('tabindex');
-      infoCol.removeAttribute('role');
-      infoCol.removeAttribute('aria-label');
-      return;
-    }
-
-    const overflowY = infoCol.scrollHeight - infoCol.clientHeight;
-    const isScrollable = overflowY > 2;
-    infoCol.setAttribute('data-scrollable-y', isScrollable ? 'true' : 'false');
-
-    if (isScrollable) {
-      infoCol.setAttribute('data-can-scroll-up', infoCol.scrollTop > 2 ? 'true' : 'false');
-      infoCol.setAttribute('data-can-scroll-down', infoCol.scrollTop < overflowY - 2 ? 'true' : 'false');
-      if (infoCol.getAttribute('tabindex') !== '0') infoCol.setAttribute('tabindex', '0');
-      if (infoCol.getAttribute('role') !== 'region') infoCol.setAttribute('role', 'region');
-      const label = `${cardTitle} details`;
-      if (infoCol.getAttribute('aria-label') !== label) infoCol.setAttribute('aria-label', label);
-    } else {
-      infoCol.removeAttribute('data-can-scroll-up');
-      infoCol.removeAttribute('data-can-scroll-down');
-      infoCol.removeAttribute('tabindex');
-      infoCol.removeAttribute('role');
-      infoCol.removeAttribute('aria-label');
-    }
-  }
-
-  function syncAllCardScrollStates() {
-    getCards().forEach((card) => {
-      const infoCol = card.querySelector('.project-info-col');
-      const title = card.querySelector('.project-title-editorial')?.textContent?.trim() || 'Case study';
-      syncInfoColScrollState(infoCol, title);
-    });
-  }
-
   function syncStepDots() {
     if (!dotsEl) return;
     const cards = getCards();
@@ -215,20 +158,10 @@ export function mount(sectionEl, ctx) {
       sectionEl.style.setProperty('--projects-viewport-w', `${viewportW}px`);
     }
 
-    if (isVerticalStackMode()) {
-      maxScrollLeft = 0;
-      cardStops = [];
-      viewportEl.scrollLeft = 0;
-      if (progressEl) progressEl.style.transform = 'scaleX(0)';
-      syncAllCardScrollStates();
-      return;
-    }
-
     maxScrollLeft = getMaxScrollLeft();
     const cards = getCards();
     cardStops = cards.map((card, idx) => getCardScrollLeft(card, idx, cards.length));
 
-    syncAllCardScrollStates();
     updateFromScroll(true);
   }
 
@@ -283,7 +216,7 @@ export function mount(sectionEl, ctx) {
   }
 
   function updateFromScroll(force = false) {
-    if (!viewportEl || isVerticalStackMode()) return;
+    if (!viewportEl) return;
 
     const localMax = getMaxScrollLeft();
     maxScrollLeft = localMax;
@@ -330,13 +263,8 @@ export function mount(sectionEl, ctx) {
 
   function scrollToCard(index, behavior = 'smooth') {
     const cards = getCards();
-    if (cards.length === 0) return;
+    if (cards.length === 0 || !viewportEl) return;
     const clampedIdx = Math.max(0, Math.min(cards.length - 1, index));
-
-    if (isVerticalStackMode() || !viewportEl) {
-      cards[clampedIdx].scrollIntoView({ behavior: getScrollBehavior(behavior), block: 'center' });
-      return;
-    }
 
     maxScrollLeft = getMaxScrollLeft();
     const targetX = getCardScrollLeft(cards[clampedIdx], clampedIdx, cards.length);
@@ -385,17 +313,6 @@ export function mount(sectionEl, ctx) {
     cleanupCardInteractions();
 
     const cards = getCards();
-    if ('ResizeObserver' in window) {
-      infoResizeObserver = new ResizeObserver((entries) => {
-        entries.forEach((entry) => {
-          const infoCol = entry.target;
-          const card = infoCol.closest('.project-editorial-card');
-          const title = card?.querySelector('.project-title-editorial')?.textContent?.trim() || 'Case study';
-          syncInfoColScrollState(infoCol, title);
-        });
-      });
-    }
-
     cards.forEach((card, idx) => {
       const id = card.getAttribute('data-case-id');
       const study = ctx.caseStudies?.getById(id) || { id, card: {} };
@@ -408,25 +325,6 @@ export function mount(sectionEl, ctx) {
       if (ctx.caseStudyModules?.mountCard) {
         const modCleanup = ctx.caseStudyModules.mountCard(card, study, ctx);
         if (typeof modCleanup === 'function') cardCleanups.push(modCleanup);
-      }
-
-      const infoCol = card.querySelector('.project-info-col');
-      if (infoCol) {
-        let infoRafId = null;
-        const onInfoScroll = () => {
-          if (infoRafId !== null) return;
-          infoRafId = requestAnimationFrame(() => {
-            infoRafId = null;
-            syncInfoColScrollState(infoCol, title);
-          });
-        };
-        infoCol.addEventListener('scroll', onInfoScroll, { passive: true });
-        if (infoResizeObserver) infoResizeObserver.observe(infoCol);
-        cardCleanups.push(() => {
-          infoCol.removeEventListener('scroll', onInfoScroll);
-          if (infoRafId !== null) cancelAnimationFrame(infoRafId);
-        });
-        syncInfoColScrollState(infoCol, title);
       }
 
       const triggerPrefetch = () => {
@@ -451,8 +349,6 @@ export function mount(sectionEl, ctx) {
 
       const onCardClick = (e) => {
         if (e.target.closest('button, a, [data-card-interactive], .mockup-controls-row')) return;
-        const clickedInfoCol = e.target.closest('.project-info-col');
-        if (clickedInfoCol && isPointerOnScrollbar(clickedInfoCol, e.clientX)) return;
         ctx.events.emit('case-study:open', { id, returnFocusEl: triggerBtn || card });
       };
 
@@ -467,7 +363,7 @@ export function mount(sectionEl, ctx) {
     });
   }
 
-  // Native horizontal scroll sync & snap lifecycle
+  // Native horizontal scroll sync & snap lifecycle (touch/trackpad remain 100% native)
   const onViewportScroll = () => scheduleScrollUpdate();
   const onViewportScrollEnd = () => {
     if (snapClearTimer !== null) {
@@ -487,14 +383,11 @@ export function mount(sectionEl, ctx) {
   viewportEl?.addEventListener('wheel', onUserScrollInterrupt, { passive: true });
   viewportEl?.addEventListener('touchstart', onUserScrollInterrupt, { passive: true });
 
-  // Desktop mouse click-and-drag horizontal carousel interaction (does not hijack touch/pen or vertical gestures)
+  // Desktop mouse click-and-drag only (never intercepts touch or pen swipes)
   const onPointerDown = (e) => {
-    if (!viewportEl || isVerticalStackMode()) return;
+    if (!viewportEl) return;
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     if (e.target.closest('button, a, input, select, textarea, label, [data-card-interactive], .mockup-controls-row')) return;
-
-    const infoCol = e.target.closest('.project-info-col');
-    if (infoCol && isPointerOnScrollbar(infoCol, e.clientX)) return;
 
     cancelPendingSnap();
     dragState = {
@@ -565,7 +458,6 @@ export function mount(sectionEl, ctx) {
     const snapStops = getSnapStops();
     if (snapStops.length === 0) return;
 
-    // Locate starting stop index nearest to where the drag began
     let startStopIdx = 0;
     let bestStartDist = Infinity;
     for (let i = 0; i < snapStops.length; i++) {
@@ -576,7 +468,6 @@ export function mount(sectionEl, ctx) {
       }
     }
 
-    // Locate nearest stop to where the drag ended
     const currentScrollLeft = viewportEl.scrollLeft;
     let nearestIdx = 0;
     let bestEndDist = Infinity;
@@ -628,9 +519,8 @@ export function mount(sectionEl, ctx) {
   viewportEl?.addEventListener('click', onViewportClickCapture, true);
   viewportEl?.addEventListener('dragstart', onDragStart);
 
-  // Keyboard navigation for horizontal carousel (never overrides ArrowUp/ArrowDown inside scrollable card info)
+  // Keyboard navigation for horizontal carousel
   const onViewportKeyDown = (e) => {
-    if (isVerticalStackMode()) return;
     if (e.target.closest('input, textarea, select, [contenteditable]')) return;
     const cards = getCards();
     if (cards.length === 0) return;
@@ -709,7 +599,7 @@ export function mount(sectionEl, ctx) {
 
   // Keep keyboard-focused cards horizontally visible inside the carousel viewport
   const onFocusIn = (e) => {
-    if (!viewportEl || isVerticalStackMode()) return;
+    if (!viewportEl) return;
     const focusedCard = e.target.closest('.project-editorial-card');
     if (!focusedCard) return;
     const cards = getCards();
@@ -757,9 +647,6 @@ export function mount(sectionEl, ctx) {
   if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
     reducedMotionQuery.addEventListener('change', onResizeOrReady);
   }
-  if (shortViewportQuery && shortViewportQuery.addEventListener) {
-    shortViewportQuery.addEventListener('change', onResizeOrReady);
-  }
 
   let resizeObserver = null;
   if ('ResizeObserver' in window && viewportEl && trackEl) {
@@ -797,9 +684,6 @@ export function mount(sectionEl, ctx) {
     bridgeBtn?.removeEventListener('click', onBridgeClick);
     if (reducedMotionQuery && reducedMotionQuery.removeEventListener) {
       reducedMotionQuery.removeEventListener('change', onResizeOrReady);
-    }
-    if (shortViewportQuery && shortViewportQuery.removeEventListener) {
-      shortViewportQuery.removeEventListener('change', onResizeOrReady);
     }
     if (resizeObserver) resizeObserver.disconnect();
     if (typeof unsubscribeStore === 'function') unsubscribeStore();
