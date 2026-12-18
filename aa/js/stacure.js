@@ -7619,7 +7619,8 @@ return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mou
 
   // [03 / SIGNATURE CASE STUDIES] Featured Case Studies
   const Section_projects = (() => {
-/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Native Horizontal Swipe Case Studies Carousel */const meta = {
+/* [SECTION: projects | 03 / SIGNATURE CASE STUDIES] Desktop Sticky Gallery + Mobile/Tablet Horizontal Swipe Carousel */
+const meta = {
   id: 'projects',
   anchor: 'work',
   layerId: 'layer-03-content',
@@ -7629,13 +7630,15 @@ return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mou
 
 function clamp01(val) {
   return Math.max(0, Math.min(1, val));
-}function mount(sectionEl, ctx) {
+}
+function mount(sectionEl, ctx) {
   if (!sectionEl) return;
 
+  const stickyParentEl = sectionEl.querySelector('[data-projects-sticky-parent]');
+  const stickyEl = sectionEl.querySelector('[data-projects-sticky]');
   const viewportEl = sectionEl.querySelector('[data-projects-viewport]');
   const trackEl = sectionEl.querySelector('[data-projects-track]');
   const listEl = sectionEl.querySelector('#projects-cards-list');
-  const bridgeEl = sectionEl.querySelector('.projects-next-bridge');
   const dotsEl = sectionEl.querySelector('[data-projects-dots]');
   const counterEl = sectionEl.querySelector('[data-projects-counter]');
   const progressEl = sectionEl.querySelector('[data-projects-progress]');
@@ -7643,7 +7646,9 @@ function clamp01(val) {
   const nextBtn = sectionEl.querySelector('[data-projects-next]');
   const bridgeBtn = sectionEl.querySelector('[data-projects-to-about]');
 
+  const mobileCarouselQuery = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
   const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const shortViewportQuery = window.matchMedia ? window.matchMedia('(max-height: 560px)') : null;
 
   const DRAG_THRESHOLD = 7;
   const HORIZONTAL_LOCK_RATIO = 1.25;
@@ -7653,17 +7658,21 @@ function clamp01(val) {
   const TOUCH_ASSIST_DIST = 56;
   const TOUCH_ASSIST_VELOCITY = 0.28;
 
+  let maxTranslateX = 0;
+  let verticalTravel = 0;
   let maxScrollLeft = 0;
   let cardStops = [];
-  let activeCardIndex = 0;
   let lastProgress = -1;
   let lastViewportW = -1;
-  let scrollRafId = null;
+  let activeCardIndex = 0;
+  let rafId = null;
+  let mobileScrollRafId = null;
   let snapClearTimer = null;
   let suppressClickTimer = null;
   let suppressNextClick = false;
   let dragState = null;
   let touchAssist = null;
+  let activeMode = null; // 'desktop' | 'mobile'
   let cardCleanups = [];
 
   function cleanupCardInteractions() {
@@ -7684,11 +7693,19 @@ function clamp01(val) {
       .replace(/'/g, '&#39;');
   }
 
+  function isMobileMode() {
+    return mobileCarouselQuery ? mobileCarouselQuery.matches : window.innerWidth <= 1023;
+  }
+
   function prefersReducedMotion() {
     return Boolean(reducedMotionQuery && reducedMotionQuery.matches);
   }
 
-  function getScrollBehavior(requested = 'smooth') {
+  function isDesktopHorizontalDisabled() {
+    return Boolean((reducedMotionQuery && reducedMotionQuery.matches) || (shortViewportQuery && shortViewportQuery.matches));
+  }
+
+  function getMobileScrollBehavior(requested = 'smooth') {
     return prefersReducedMotion() ? 'auto' : requested;
   }
 
@@ -7696,14 +7713,18 @@ function clamp01(val) {
     return listEl ? Array.from(listEl.querySelectorAll('.project-editorial-card')) : [];
   }
 
-  function isBridgeVisible() {
-    if (!bridgeEl) return false;
-    return getComputedStyle(bridgeEl).display !== 'none';
-  }
-
-  function getMaxScrollLeft() {
-    if (!viewportEl) return 0;
-    return Math.max(0, viewportEl.scrollWidth - viewportEl.clientWidth);
+  function getNearestStopIndex(scrollX, stops) {
+    if (stops.length === 0) return 0;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < stops.length; i++) {
+      const dist = Math.abs(stops[i] - scrollX);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
   }
 
   function getTrackPaddingLeft() {
@@ -7713,24 +7734,21 @@ function clamp01(val) {
       || 0;
   }
 
-  function getCardScrollLeft(card, idx, total) {
+  function getMaxScrollLeft() {
+    if (!viewportEl) return 0;
+    return Math.max(0, viewportEl.scrollWidth - viewportEl.clientWidth);
+  }
+
+  function getMobileCardScrollLeft(card, idx, total) {
     if (!viewportEl || !card) return 0;
     const localMax = getMaxScrollLeft();
     if (localMax <= 0) return 0;
-    if (!isBridgeVisible() && idx === total - 1) return localMax;
+    if (idx === total - 1) return localMax;
     const viewportRect = viewportEl.getBoundingClientRect();
     const cardRect = card.getBoundingClientRect();
     const padLeft = getTrackPaddingLeft();
     const rawTarget = viewportEl.scrollLeft + (cardRect.left - viewportRect.left) - padLeft;
     return Math.min(localMax, Math.max(0, rawTarget));
-  }
-
-  function getSnapStops() {
-    const stops = [...cardStops];
-    if (isBridgeVisible() && stops.length > 0 && maxScrollLeft - stops[stops.length - 1] > 16) {
-      stops.push(maxScrollLeft);
-    }
-    return stops;
   }
 
   function cancelPendingSnap() {
@@ -7741,15 +7759,31 @@ function clamp01(val) {
     viewportEl?.classList.remove('is-snapping');
   }
 
-  function smoothScrollToLeft(targetLeft, behavior = 'smooth') {
-    if (!viewportEl) return;
+  function clearDragState() {
+    touchAssist = null;
+    if (dragState && dragState.active) {
+      try {
+        viewportEl?.releasePointerCapture(dragState.pointerId);
+      } catch (_) {}
+    }
+    dragState = null;
+    viewportEl?.classList.remove('is-dragging');
+    if (suppressClickTimer !== null) {
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = null;
+    }
+    suppressNextClick = false;
+  }
+
+  function smoothScrollToLeftMobile(targetLeft, behavior = 'smooth') {
+    if (!viewportEl || !isMobileMode()) return;
     const clampedTarget = Math.min(getMaxScrollLeft(), Math.max(0, targetLeft));
-    const resolvedBehavior = getScrollBehavior(behavior);
+    const resolvedBehavior = getMobileScrollBehavior(behavior);
     cancelPendingSnap();
 
     if (resolvedBehavior === 'auto' || Math.abs(clampedTarget - viewportEl.scrollLeft) < 1) {
       viewportEl.scrollLeft = clampedTarget;
-      updateFromScroll(true);
+      updateFromMobileScroll(true);
       return;
     }
 
@@ -7759,6 +7793,21 @@ function clamp01(val) {
       snapClearTimer = null;
       viewportEl?.classList.remove('is-snapping');
     }, 850);
+  }
+
+  function syncViewportA11y(mobile) {
+    if (!viewportEl) return;
+    if (mobile) {
+      viewportEl.setAttribute('role', 'region');
+      viewportEl.setAttribute('aria-roledescription', 'carousel');
+      viewportEl.setAttribute('aria-label', 'Signature case studies carousel');
+      viewportEl.setAttribute('tabindex', '0');
+    } else {
+      viewportEl.removeAttribute('role');
+      viewportEl.removeAttribute('aria-roledescription');
+      viewportEl.removeAttribute('aria-label');
+      viewportEl.removeAttribute('tabindex');
+    }
   }
 
   function syncStepDots() {
@@ -7772,23 +7821,7 @@ function clamp01(val) {
     }).join('');
   }
 
-  function measureAndLayout() {
-    if (!viewportEl || !trackEl) return;
-
-    const viewportW = viewportEl.clientWidth;
-    if (viewportW > 0 && viewportW !== lastViewportW) {
-      lastViewportW = viewportW;
-      sectionEl.style.setProperty('--projects-viewport-w', `${viewportW}px`);
-    }
-
-    maxScrollLeft = getMaxScrollLeft();
-    const cards = getCards();
-    cardStops = cards.map((card, idx) => getCardScrollLeft(card, idx, cards.length));
-
-    updateFromScroll(true);
-  }
-
-  function updateHudState(nextIdx, progress, scrollLeft, localMax) {
+  function updateHudStateDesktop(nextIdx, progress) {
     const cards = getCards();
     if (cards.length === 0) return;
     const clampedIdx = Math.max(0, Math.min(cards.length - 1, nextIdx));
@@ -7814,23 +7847,49 @@ function clamp01(val) {
       counterEl.textContent = `${num} / ${total} • ${title.toUpperCase()}`;
     }
 
-    const atStart = scrollLeft <= 2 || localMax <= 1;
-    const atEnd = localMax <= 1 || scrollLeft >= localMax - 4;
-
     if (prevBtn) {
-      prevBtn.disabled = atStart;
+      prevBtn.disabled = clampedIdx === 0 && progress < 0.02;
     }
     if (nextBtn) {
-      if (isBridgeVisible()) {
-        nextBtn.disabled = false;
-        const label = atEnd
-          ? 'Continue to 04 / About Me'
-          : (clampedIdx === cards.length - 1 ? 'Scroll to next chapter' : 'Next case study');
-        nextBtn.setAttribute('aria-label', label);
-      } else {
-        nextBtn.disabled = atEnd && clampedIdx === cards.length - 1;
-        nextBtn.setAttribute('aria-label', 'Next case study');
-      }
+      nextBtn.disabled = false;
+      const atEnd = clampedIdx === cards.length - 1 && progress > 0.96;
+      nextBtn.setAttribute('aria-label', atEnd ? 'Continue to 04 / About Me' : 'Next case study');
+    }
+  }
+
+  function updateHudStateMobile(nextIdx, progress, scrollLeft, localMax) {
+    const cards = getCards();
+    if (cards.length === 0) return;
+    const clampedIdx = Math.max(0, Math.min(cards.length - 1, nextIdx));
+    activeCardIndex = clampedIdx;
+
+    cards.forEach((card, idx) => {
+      card.classList.toggle('is-active', idx === clampedIdx);
+    });
+
+    if (dotsEl) {
+      dotsEl.querySelectorAll('[data-project-step]').forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-project-step'));
+        const isMatch = idx === clampedIdx;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+    }
+
+    if (counterEl) {
+      const num = String(clampedIdx + 1).padStart(2, '0');
+      const total = String(cards.length).padStart(2, '0');
+      const title = cards[clampedIdx]?.querySelector('.project-title-editorial')?.textContent?.trim() || 'SELECTED WORKS';
+      counterEl.textContent = `${num} / ${total} • ${title.toUpperCase()}`;
+    }
+
+    if (prevBtn) {
+      prevBtn.disabled = scrollLeft <= 2 || localMax <= 1;
+    }
+    if (nextBtn) {
+      const atEnd = localMax <= 1 || scrollLeft >= localMax - 4;
+      nextBtn.disabled = atEnd && clampedIdx === cards.length - 1;
+      nextBtn.setAttribute('aria-label', 'Next case study');
     }
 
     if (progressEl && Number.isFinite(progress)) {
@@ -7838,8 +7897,39 @@ function clamp01(val) {
     }
   }
 
-  function updateFromScroll(force = false) {
-    if (!viewportEl) return;
+  // Desktop vertical-scroll -> horizontal translate3d (exact original fa8bf03 behavior)
+  function updateFromPageScroll(force = false) {
+    if (isMobileMode()) return;
+    if (!stickyParentEl || !stickyEl || !trackEl || !viewportEl) return;
+    if (isDesktopHorizontalDisabled() || verticalTravel <= 0) return;
+
+    const stickyTop = parseFloat(getComputedStyle(stickyEl).top) || 0;
+    const parentRect = stickyParentEl.getBoundingClientRect();
+    const scrolled = stickyTop - parentRect.top;
+    const progress = clamp01(scrolled / verticalTravel);
+
+    if (!force && Math.abs(progress - lastProgress) < 0.0002) return;
+    lastProgress = progress;
+
+    const translateX = progress * maxTranslateX;
+    trackEl.style.transform = `translate3d(${(-translateX).toFixed(2)}px, 0, 0)`;
+
+    if (progressEl) {
+      progressEl.style.transform = `scaleX(${progress.toFixed(4)})`;
+    }
+
+    const viewportW = viewportEl.clientWidth;
+    const focalX = translateX + viewportW * 0.35;
+    let nextIdx = 0;
+    for (let i = 0; i < cardStops.length; i++) {
+      if (cardStops[i] <= focalX) nextIdx = i;
+    }
+    updateHudStateDesktop(nextIdx, progress);
+  }
+
+  // Mobile/Tablet native horizontal scroll sync
+  function updateFromMobileScroll(force = false) {
+    if (!isMobileMode() || !viewportEl) return;
 
     const localMax = getMaxScrollLeft();
     maxScrollLeft = localMax;
@@ -7851,36 +7941,109 @@ function clamp01(val) {
 
     let nextIdx = 0;
     if (cardStops.length > 0) {
-      if (localMax > 1 && scrollLeft >= localMax - 4) {
-        nextIdx = cardStops.length - 1;
-      } else {
-        let bestDist = Infinity;
-        for (let i = 0; i < cardStops.length; i++) {
-          const dist = Math.abs(cardStops[i] - scrollLeft);
-          if (dist < bestDist) {
-            bestDist = dist;
-            nextIdx = i;
-          }
-        }
-      }
+      nextIdx = (localMax > 1 && scrollLeft >= localMax - 4)
+        ? cardStops.length - 1
+        : getNearestStopIndex(scrollLeft, cardStops);
     }
 
-    updateHudState(nextIdx, progress, scrollLeft, localMax);
+    updateHudStateMobile(nextIdx, progress, scrollLeft, localMax);
   }
 
-  function scheduleScrollUpdate() {
-    if (scrollRafId !== null) return;
-    scrollRafId = requestAnimationFrame(() => {
-      scrollRafId = null;
-      updateFromScroll(false);
+  function schedulePageScrollUpdate() {
+    if (isMobileMode()) return;
+    updateFromPageScroll(false);
+    if (rafId === null) {
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+      });
+    }
+  }
+
+  function scheduleMobileScrollUpdate() {
+    if (!isMobileMode() || mobileScrollRafId !== null) return;
+    mobileScrollRafId = requestAnimationFrame(() => {
+      mobileScrollRafId = null;
+      updateFromMobileScroll(false);
     });
+  }
+
+  function measureAndLayout() {
+    if (!stickyParentEl || !stickyEl || !viewportEl || !trackEl) return;
+
+    const mobile = isMobileMode();
+    const modeChanged = activeMode !== (mobile ? 'mobile' : 'desktop');
+    activeMode = mobile ? 'mobile' : 'desktop';
+
+    if (modeChanged) {
+      cancelPendingSnap();
+      clearDragState();
+      lastProgress = -1;
+      syncViewportA11y(mobile);
+    }
+
+    const viewportW = viewportEl.clientWidth;
+    if (viewportW > 0 && viewportW !== lastViewportW) {
+      lastViewportW = viewportW;
+      stickyEl.style.setProperty('--projects-viewport-w', `${viewportW}px`);
+    }
+
+    if (mobile) {
+      // Mobile / Tablet: native horizontal carousel + normal vertical page scroll
+      maxTranslateX = 0;
+      verticalTravel = 0;
+      stickyParentEl.style.height = 'auto';
+      trackEl.style.transform = '';
+
+      maxScrollLeft = getMaxScrollLeft();
+      const cards = getCards();
+      cardStops = cards.map((card, idx) => getMobileCardScrollLeft(card, idx, cards.length));
+      updateFromMobileScroll(true);
+      return;
+    }
+
+    // Desktop (>= 1024px): exact original sticky vertical-scroll-to-horizontal-translate effect
+    if (viewportEl.scrollLeft !== 0) {
+      viewportEl.scrollLeft = 0;
+    }
+
+    if (isDesktopHorizontalDisabled()) {
+      maxTranslateX = 0;
+      verticalTravel = 0;
+      cardStops = [];
+      stickyParentEl.style.height = 'auto';
+      trackEl.style.transform = '';
+      if (progressEl) progressEl.style.transform = 'scaleX(0)';
+      return;
+    }
+
+    const trackW = trackEl.scrollWidth;
+    const stickyHeight = stickyEl.offsetHeight;
+    maxTranslateX = Math.max(0, trackW - viewportW);
+
+    if (maxTranslateX <= 1) {
+      verticalTravel = 0;
+      stickyParentEl.style.height = 'auto';
+      trackEl.style.transform = 'translate3d(0, 0, 0)';
+    } else {
+      verticalTravel = Math.max(1, Math.round(maxTranslateX * 0.92));
+      stickyParentEl.style.height = `${stickyHeight + verticalTravel}px`;
+    }
+
+    const cards = getCards();
+    const trackPadLeft = parseFloat(getComputedStyle(trackEl).paddingLeft) || 0;
+    cardStops = cards.map((card, idx) => {
+      if (idx === 0 || maxTranslateX <= 0) return 0;
+      return Math.min(maxTranslateX, Math.max(0, card.offsetLeft - trackPadLeft));
+    });
+
+    updateFromPageScroll(true);
   }
 
   function scrollToAbout() {
     const aboutEl = document.getElementById('about');
     if (aboutEl) {
       ctx.audio?.click();
-      aboutEl.scrollIntoView({ behavior: getScrollBehavior('smooth'), block: 'start' });
+      aboutEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     }
   }
 
@@ -7889,9 +8052,23 @@ function clamp01(val) {
     if (cards.length === 0 || !viewportEl) return;
     const clampedIdx = Math.max(0, Math.min(cards.length - 1, index));
 
-    maxScrollLeft = getMaxScrollLeft();
-    const targetX = getCardScrollLeft(cards[clampedIdx], clampedIdx, cards.length);
-    smoothScrollToLeft(targetX, behavior);
+    if (isMobileMode()) {
+      maxScrollLeft = getMaxScrollLeft();
+      const targetX = getMobileCardScrollLeft(cards[clampedIdx], clampedIdx, cards.length);
+      smoothScrollToLeftMobile(targetX, behavior);
+      return;
+    }
+
+    if (isDesktopHorizontalDisabled() || verticalTravel <= 0 || maxTranslateX <= 0) {
+      cards[clampedIdx].scrollIntoView({ behavior, block: 'center' });
+      return;
+    }
+
+    const stickyTop = parseFloat(getComputedStyle(stickyEl).top) || 0;
+    const parentDocTop = stickyParentEl.getBoundingClientRect().top + window.scrollY;
+    const targetProgress = clamp01((cardStops[clampedIdx] || 0) / maxTranslateX);
+    const targetY = Math.max(0, parentDocTop - stickyTop + targetProgress * verticalTravel);
+    window.scrollTo({ top: targetY, behavior });
   }
 
   function renderCardsFromStore() {
@@ -7986,41 +8163,34 @@ function clamp01(val) {
     });
   }
 
-  function getNearestStopIndex(scrollX, stops) {
-    if (stops.length === 0) return 0;
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < stops.length; i++) {
-      const dist = Math.abs(stops[i] - scrollX);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
+  // Mobile/Tablet ONLY horizontal carousel listeners (strictly gated on isMobileMode())
+  const onViewportScroll = () => {
+    if (!isMobileMode()) {
+      if (viewportEl && viewportEl.scrollLeft !== 0) viewportEl.scrollLeft = 0;
+      return;
     }
-    return bestIdx;
-  }
+    scheduleMobileScrollUpdate();
+  };
 
-  // Native horizontal scroll sync & snap lifecycle (touch/trackpad remain 100% passive & native)
-  const onViewportScroll = () => scheduleScrollUpdate();
   const onViewportScrollEnd = () => {
+    if (!isMobileMode()) return;
     if (snapClearTimer !== null) {
       clearTimeout(snapClearTimer);
       snapClearTimer = null;
     }
     viewportEl?.classList.remove('is-snapping');
-    updateFromScroll(true);
+    updateFromMobileScroll(true);
   };
+
   const onWheelInterrupt = () => {
+    if (!isMobileMode()) return;
     if (viewportEl?.classList.contains('is-snapping')) {
       cancelPendingSnap();
     }
   };
 
-  // Passive touch gesture tracker: never calls preventDefault() so vertical page scroll and
-  // horizontal touch panning stay compositor-driven. Assists short intentional horizontal
-  // finger swipes that fall between 56px and native scroll-snap's 50% threshold.
   const onTouchStart = (e) => {
-    if (!viewportEl || !e.touches || e.touches.length !== 1) return;
+    if (!isMobileMode() || !viewportEl || !e.touches || e.touches.length !== 1) return;
     if (e.target.closest('input, textarea, select')) return;
 
     const t = e.touches[0];
@@ -8037,7 +8207,7 @@ function clamp01(val) {
   };
 
   const onTouchMove = (e) => {
-    if (!touchAssist || !e.touches || e.touches.length !== 1) return;
+    if (!isMobileMode() || !touchAssist || !e.touches || e.touches.length !== 1) return;
     const t = e.touches[0];
     const dx = t.clientX - touchAssist.startX;
     const dy = t.clientY - touchAssist.startY;
@@ -8062,7 +8232,10 @@ function clamp01(val) {
   };
 
   const onTouchEnd = () => {
-    if (!viewportEl || !touchAssist) return;
+    if (!isMobileMode() || !viewportEl || !touchAssist) {
+      touchAssist = null;
+      return;
+    }
     const state = touchAssist;
     touchAssist = null;
 
@@ -8075,22 +8248,17 @@ function clamp01(val) {
     const localMax = getMaxScrollLeft();
     if (localMax <= 1) return;
 
-    const snapStops = getSnapStops();
-    if (snapStops.length === 0) return;
-
-    const startStopIdx = getNearestStopIndex(state.startScrollLeft, snapStops);
-    const currentStopIdx = getNearestStopIndex(viewportEl.scrollLeft, snapStops);
-    if (currentStopIdx !== startStopIdx) {
-      return;
-    }
+    const startStopIdx = getNearestStopIndex(state.startScrollLeft, cardStops);
+    const currentStopIdx = getNearestStopIndex(viewportEl.scrollLeft, cardStops);
+    if (currentStopIdx !== startStopIdx) return;
 
     const isStrongLeftSwipe = dx <= -TOUCH_ASSIST_DIST || (dx < -24 && velocity <= -TOUCH_ASSIST_VELOCITY);
     const isStrongRightSwipe = dx >= TOUCH_ASSIST_DIST || (dx > 24 && velocity >= TOUCH_ASSIST_VELOCITY);
 
-    if (isStrongLeftSwipe && startStopIdx < snapStops.length - 1) {
-      smoothScrollToLeft(snapStops[startStopIdx + 1], 'smooth');
+    if (isStrongLeftSwipe && startStopIdx < cardStops.length - 1) {
+      smoothScrollToLeftMobile(cardStops[startStopIdx + 1], 'smooth');
     } else if (isStrongRightSwipe && startStopIdx > 0) {
-      smoothScrollToLeft(snapStops[startStopIdx - 1], 'smooth');
+      smoothScrollToLeftMobile(cardStops[startStopIdx - 1], 'smooth');
     }
   };
 
@@ -8098,17 +8266,9 @@ function clamp01(val) {
     touchAssist = null;
   };
 
-  viewportEl?.addEventListener('scroll', onViewportScroll, { passive: true });
-  viewportEl?.addEventListener('scrollend', onViewportScrollEnd, { passive: true });
-  viewportEl?.addEventListener('wheel', onWheelInterrupt, { passive: true });
-  viewportEl?.addEventListener('touchstart', onTouchStart, { passive: true });
-  viewportEl?.addEventListener('touchmove', onTouchMove, { passive: true });
-  viewportEl?.addEventListener('touchend', onTouchEnd, { passive: true });
-  viewportEl?.addEventListener('touchcancel', onTouchCancel, { passive: true });
-
-  // Desktop mouse & stylus click-and-drag (never intercepts finger touch swipes)
+  // Stylus / narrow-viewport mouse drag ONLY in mobile mode (<= 1023px); desktop has zero horizontal drag
   const onPointerDown = (e) => {
-    if (!viewportEl) return;
+    if (!isMobileMode() || !viewportEl) return;
     if ((e.pointerType !== 'mouse' && e.pointerType !== 'pen') || e.button !== 0) return;
     if (e.target.closest('button, a, input, select, textarea, label, [data-card-interactive], .mockup-controls-row')) return;
 
@@ -8127,7 +8287,7 @@ function clamp01(val) {
   };
 
   const onPointerMove = (e) => {
-    if (!viewportEl || !dragState || e.pointerId !== dragState.pointerId) return;
+    if (!isMobileMode() || !viewportEl || !dragState || e.pointerId !== dragState.pointerId) return;
     const dx = e.clientX - dragState.startX;
     const dy = e.clientY - dragState.startY;
 
@@ -8156,7 +8316,7 @@ function clamp01(val) {
       dragState.lastX = e.clientX;
       dragState.lastTime = now;
       viewportEl.scrollLeft = dragState.startScrollLeft - dx;
-      scheduleScrollUpdate();
+      scheduleMobileScrollUpdate();
     }
   };
 
@@ -8172,6 +8332,8 @@ function clamp01(val) {
       viewportEl.releasePointerCapture(state.pointerId);
     } catch (_) {}
 
+    if (!isMobileMode()) return;
+
     suppressNextClick = true;
     if (suppressClickTimer !== null) clearTimeout(suppressClickTimer);
     suppressClickTimer = window.setTimeout(() => {
@@ -8179,12 +8341,11 @@ function clamp01(val) {
       suppressNextClick = false;
     }, 60);
 
-    const snapStops = getSnapStops();
-    if (snapStops.length === 0) return;
+    if (cardStops.length === 0) return;
 
-    const startStopIdx = getNearestStopIndex(state.startScrollLeft, snapStops);
+    const startStopIdx = getNearestStopIndex(state.startScrollLeft, cardStops);
     const currentScrollLeft = viewportEl.scrollLeft;
-    const nearestIdx = getNearestStopIndex(currentScrollLeft, snapStops);
+    const nearestIdx = getNearestStopIndex(currentScrollLeft, cardStops);
     const velocity = (performance.now() - state.lastTime) > 90 ? 0 : state.velocity;
 
     let targetStopIdx = nearestIdx;
@@ -8194,13 +8355,13 @@ function clamp01(val) {
       const refCardW = cards[0]?.offsetWidth || viewportEl.clientWidth * 0.75;
       const advanceDist = Math.min(180, refCardW * DRAG_ADVANCE_RATIO);
       if (velocity < -FLICK_VELOCITY || dragDelta > advanceDist) {
-        targetStopIdx = Math.min(snapStops.length - 1, startStopIdx + 1);
+        targetStopIdx = Math.min(cardStops.length - 1, startStopIdx + 1);
       } else if (velocity > FLICK_VELOCITY || dragDelta < -advanceDist) {
         targetStopIdx = Math.max(0, startStopIdx - 1);
       }
     }
 
-    smoothScrollToLeft(snapStops[targetStopIdx], 'smooth');
+    smoothScrollToLeftMobile(cardStops[targetStopIdx], 'smooth');
   };
 
   const onPointerUp = (e) => finishPointerDrag(e, false);
@@ -8217,18 +8378,11 @@ function clamp01(val) {
     }
   };
   const onDragStart = (e) => {
-    if (e.target.closest('img')) e.preventDefault();
+    if (isMobileMode() && e.target.closest('img')) e.preventDefault();
   };
 
-  viewportEl?.addEventListener('pointerdown', onPointerDown);
-  viewportEl?.addEventListener('pointermove', onPointerMove);
-  viewportEl?.addEventListener('pointerup', onPointerUp);
-  viewportEl?.addEventListener('pointercancel', onPointerCancel);
-  viewportEl?.addEventListener('click', onViewportClickCapture, true);
-  viewportEl?.addEventListener('dragstart', onDragStart);
-
-  // Keyboard navigation for horizontal carousel
   const onViewportKeyDown = (e) => {
+    if (!isMobileMode()) return;
     if (e.target.closest('input, textarea, select, [contenteditable]')) return;
     const cards = getCards();
     if (cards.length === 0) return;
@@ -8251,6 +8405,20 @@ function clamp01(val) {
       scrollToCard(cards.length - 1);
     }
   };
+
+  viewportEl?.addEventListener('scroll', onViewportScroll, { passive: true });
+  viewportEl?.addEventListener('scrollend', onViewportScrollEnd, { passive: true });
+  viewportEl?.addEventListener('wheel', onWheelInterrupt, { passive: true });
+  viewportEl?.addEventListener('touchstart', onTouchStart, { passive: true });
+  viewportEl?.addEventListener('touchmove', onTouchMove, { passive: true });
+  viewportEl?.addEventListener('touchend', onTouchEnd, { passive: true });
+  viewportEl?.addEventListener('touchcancel', onTouchCancel, { passive: true });
+  viewportEl?.addEventListener('pointerdown', onPointerDown);
+  viewportEl?.addEventListener('pointermove', onPointerMove);
+  viewportEl?.addEventListener('pointerup', onPointerUp);
+  viewportEl?.addEventListener('pointercancel', onPointerCancel);
+  viewportEl?.addEventListener('click', onViewportClickCapture, true);
+  viewportEl?.addEventListener('dragstart', onDragStart);
   viewportEl?.addEventListener('keydown', onViewportKeyDown);
 
   // Step dots, arrow controls & bridge navigation
@@ -8266,31 +8434,17 @@ function clamp01(val) {
   dotsEl?.addEventListener('click', onDotsClick);
 
   const onPrevClick = () => {
-    if (!viewportEl) return;
-    const localMax = getMaxScrollLeft();
-    const lastCardStop = cardStops[cardStops.length - 1] ?? 0;
     ctx.audio?.click();
-    if (isBridgeVisible() && viewportEl.scrollLeft - lastCardStop > 16 && localMax > lastCardStop + 16) {
-      scrollToCard(Math.max(0, cardStops.length - 1));
-      return;
-    }
     scrollToCard(Math.max(0, activeCardIndex - 1));
   };
-
   const onNextClick = () => {
-    if (!viewportEl) return;
     const cards = getCards();
-    const localMax = getMaxScrollLeft();
-    const atEnd = localMax <= 1 || viewportEl.scrollLeft >= localMax - 4;
-    if (activeCardIndex >= cards.length - 1) {
-      if (isBridgeVisible()) {
-        if (!atEnd) {
-          ctx.audio?.click();
-          smoothScrollToLeft(localMax, 'smooth');
-        } else {
-          scrollToAbout();
-        }
+    if (!isMobileMode()) {
+      if (activeCardIndex >= cards.length - 1 && lastProgress > 0.92) {
+        scrollToAbout();
+        return;
       }
+    } else if (activeCardIndex >= cards.length - 1) {
       return;
     }
     ctx.audio?.click();
@@ -8305,7 +8459,7 @@ function clamp01(val) {
   };
   bridgeBtn?.addEventListener('click', onBridgeClick);
 
-  // Keep keyboard-focused cards horizontally visible inside the carousel viewport
+  // Keep keyboard-focused cards visible inside the viewport in both modes
   const onFocusIn = (e) => {
     if (!viewportEl) return;
     const focusedCard = e.target.closest('.project-editorial-card');
@@ -8314,11 +8468,23 @@ function clamp01(val) {
     const idx = cards.indexOf(focusedCard);
     if (idx === -1) return;
 
-    const viewportRect = viewportEl.getBoundingClientRect();
-    const cardRect = focusedCard.getBoundingClientRect();
-    const pad = getTrackPaddingLeft();
-    if (cardRect.left < viewportRect.left + pad - 4 || cardRect.right > viewportRect.right - pad + 4) {
-      scrollToCard(idx, 'smooth');
+    if (isMobileMode()) {
+      const viewportRect = viewportEl.getBoundingClientRect();
+      const cardRect = focusedCard.getBoundingClientRect();
+      const pad = getTrackPaddingLeft();
+      if (cardRect.left < viewportRect.left + pad - 4 || cardRect.right > viewportRect.right - pad + 4) {
+        scrollToCard(idx, 'smooth');
+      }
+      return;
+    }
+
+    if (isDesktopHorizontalDisabled() || maxTranslateX <= 0) return;
+    viewportEl.scrollLeft = 0;
+    const currentX = clamp01(lastProgress) * maxTranslateX;
+    const cardStart = focusedCard.offsetLeft;
+    const cardEnd = cardStart + focusedCard.offsetWidth;
+    if (cardStart < currentX || cardEnd > currentX + viewportEl.clientWidth) {
+      scrollToCard(idx, 'auto');
     }
   };
   viewportEl?.addEventListener('focusin', onFocusIn);
@@ -8346,14 +8512,21 @@ function clamp01(val) {
   });
 
   const onResizeOrReady = () => measureAndLayout();
+  window.addEventListener('scroll', schedulePageScrollUpdate, { passive: true });
   window.addEventListener('resize', onResizeOrReady, { passive: true });
   window.addEventListener('load', onResizeOrReady);
 
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(onResizeOrReady).catch(() => {});
   }
+  if (mobileCarouselQuery && mobileCarouselQuery.addEventListener) {
+    mobileCarouselQuery.addEventListener('change', onResizeOrReady);
+  }
   if (reducedMotionQuery && reducedMotionQuery.addEventListener) {
     reducedMotionQuery.addEventListener('change', onResizeOrReady);
+  }
+  if (shortViewportQuery && shortViewportQuery.addEventListener) {
+    shortViewportQuery.addEventListener('change', onResizeOrReady);
   }
 
   let resizeObserver = null;
@@ -8368,10 +8541,8 @@ function clamp01(val) {
   ctx.registerSection(meta, sectionEl, () => {
     cleanupCardInteractions();
     cancelPendingSnap();
-    if (suppressClickTimer !== null) {
-      clearTimeout(suppressClickTimer);
-      suppressClickTimer = null;
-    }
+    clearDragState();
+    window.removeEventListener('scroll', schedulePageScrollUpdate);
     window.removeEventListener('resize', onResizeOrReady);
     window.removeEventListener('load', onResizeOrReady);
     viewportEl?.removeEventListener('scroll', onViewportScroll);
@@ -8393,12 +8564,19 @@ function clamp01(val) {
     prevBtn?.removeEventListener('click', onPrevClick);
     nextBtn?.removeEventListener('click', onNextClick);
     bridgeBtn?.removeEventListener('click', onBridgeClick);
+    if (mobileCarouselQuery && mobileCarouselQuery.removeEventListener) {
+      mobileCarouselQuery.removeEventListener('change', onResizeOrReady);
+    }
     if (reducedMotionQuery && reducedMotionQuery.removeEventListener) {
       reducedMotionQuery.removeEventListener('change', onResizeOrReady);
     }
+    if (shortViewportQuery && shortViewportQuery.removeEventListener) {
+      shortViewportQuery.removeEventListener('change', onResizeOrReady);
+    }
     if (resizeObserver) resizeObserver.disconnect();
     if (typeof unsubscribeStore === 'function') unsubscribeStore();
-    if (scrollRafId !== null) cancelAnimationFrame(scrollRafId);
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    if (mobileScrollRafId !== null) cancelAnimationFrame(mobileScrollRafId);
   });
 }
 return { meta: typeof meta !== 'undefined' ? meta : undefined, mount: typeof mount !== 'undefined' ? mount : undefined };
